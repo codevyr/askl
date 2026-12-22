@@ -44,7 +44,10 @@
   (`a -> DEVICE_NAME -> b`) may join two unrelated files.
   What REFERS is one instance, though: `"main" { "print_version" }` keeps the
   `main` that makes the call, not every program's `main`, and a header
-  declaration is not a caller.
+  declaration is not a caller. A required child asks only an instance that
+  has a body (a definition, a file that was read): a prototype, an `extern`
+  or a comment is never kept through it, even where its signature names the
+  child; write `symbol` on the parent to ask its definition elsewhere.
 - **`search()` is literal.** No regex — the query matches an exact byte sequence.
 - **A `search()` match has one place.** Text inside a macro invocation that
   generated several declarations is reported under one of them. Scope by the

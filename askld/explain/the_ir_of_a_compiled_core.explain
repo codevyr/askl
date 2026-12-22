@@ -17,6 +17,6 @@
      own      `"b"`
      relates  has|refs|declares|holds bare
      context  none
-%4 = condition %2 in=%1 edge=has|refs|declares|holds visits=Reference,Instance : Set<Instance>
-%5 = condition %3 in=%2 edge=has|refs|declares|holds visits=Reference,Instance : Set<Instance>
+%4 = condition %2 in=%1 edge=has|refs|declares|holds visits=Reference,Instance bodies : Set<Instance>
+%5 = condition %3 in=%2 edge=has|refs|declares|holds visits=Reference,Instance bodies : Set<Instance>
 core %1 %2 %3 lines=%4,%5

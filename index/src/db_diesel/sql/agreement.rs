@@ -58,14 +58,14 @@ fn extra_rows() -> String {
                 (61, 'caller', 1, 1, 1, {ROOT_LAYER}),
                 (62, 'helper', 1, 1, 1, {ROOT_LAYER});
          INSERT INTO symbol_instances
-             (id, symbol, object_id, offset_range, instance_type, layer, nesting_level, dfs_enter, dfs_exit)
-         VALUES (600, 60, 2, int4range(0, 2000), 6, {ROOT_LAYER}, 0, 1024, 20480),
-                (610, 61, 2, int4range(100, 500), 1, {ROOT_LAYER}, 1, 2048, 8192),
-                (620, 62, 2, int4range(200, 300), 1, {ROOT_LAYER}, 2, 3072, 4096),
-                (-620, 62, 2, int4range(400, 450), 1, {EPH_LAYER}, 2, 5120, 6144),
-                (41, 4, 2, int4range(600, 700), 1, {ROOT_LAYER}, 1, 9216, 10240),
-                (31, 3, 2, int4range(800, 850), 1, {ROOT_LAYER}, 1, 11264, 12288),
-                (-41, 4, 2, int4range(900, 950), 1, {EPH_LAYER}, 1, 13312, 14336);
+             (id, symbol, object_id, offset_range, content_range, instance_type, layer, nesting_level, dfs_enter, dfs_exit)
+         VALUES (600, 60, 2, int4range(0, 2000), int4range(0, 2000), 6, {ROOT_LAYER}, 0, 1024, 20480),
+                (610, 61, 2, int4range(100, 500), int4range(100, 500), 1, {ROOT_LAYER}, 1, 2048, 8192),
+                (620, 62, 2, int4range(200, 300), int4range(200, 300), 1, {ROOT_LAYER}, 2, 3072, 4096),
+                (-620, 62, 2, int4range(400, 450), int4range(400, 450), 1, {EPH_LAYER}, 2, 5120, 6144),
+                (41, 4, 2, int4range(600, 700), int4range(600, 700), 1, {ROOT_LAYER}, 1, 9216, 10240),
+                (31, 3, 2, int4range(800, 850), int4range(800, 850), 1, {ROOT_LAYER}, 1, 11264, 12288),
+                (-41, 4, 2, int4range(900, 950), int4range(900, 950), 1, {EPH_LAYER}, 1, 13312, 14336);
          INSERT INTO symbol_refs
              (id, to_symbol, from_object, from_offset_range, layer, nesting_level, dfs_enter, roles, relation)
          OVERRIDING SYSTEM VALUE
@@ -191,19 +191,21 @@ pub(super) fn with<ST>(relations: Vec<Relation>, sql: &str) -> With<Raw<ST>> {
 
 /// A relation of the instances of `set`, under `vis`, with the columns of a
 /// compiled core's step: `(id, symbol, thing, object_id, dfs_enter, dfs_exit,
-/// nesting_level)`.
+/// nesting_level, body)`.
 pub(super) fn extents(name: &str, set: &InstanceSet, vis: &EphVisibility) -> Relation {
     Relation::new(
         name.to_string(),
         EphSqlFragment::<diesel::sql_types::BigInt>::builder()
             .sql("SELECT x.id AS id, x.symbol AS symbol, ")
             .thing("x")
-            .sql(
+            .sql(format!(
                 " AS thing, x.object_id AS object_id, \
                         x.dfs_enter AS dfs_enter, x.dfs_exit AS dfs_exit, \
-                        x.nesting_level AS nesting_level \
+                        x.nesting_level AS nesting_level, {} AS {} \
                  FROM index.symbol_instances x WHERE ",
-            )
+                super::super::fragments::has_body("x"),
+                super::super::fragments::BODY
+            ))
             .eph_visibility("x.layer", vis)
             .sql(" AND ")
             .in_set("x.id", set)

@@ -7,7 +7,7 @@ use diesel::Connection;
 use testcontainers::{clients, core::WaitFor, Container, GenericImage};
 use tokio::time::{sleep, Duration};
 
-use crate::db_diesel::{BySymbol, Operand, Set, Whole};
+use crate::db_diesel::{BySymbol, Operand, Set, Way, Whole};
 use crate::symbols::SymbolInstanceId;
 
 /// Instance ids, as a test writes them.
@@ -620,6 +620,7 @@ async fn asking_which_rows_relate_agrees_with_the_whole_lists() -> anyhow::Resul
                     want,
                     BySymbol::default(),
                     edge,
+                    Way::SelectsParent,
                     eph,
                 )
                 .await
@@ -667,6 +668,7 @@ async fn asking_which_rows_relate_agrees_with_the_whole_lists() -> anyhow::Resul
             AskSide::Parents,
             BySymbol::default(),
             Edge::ALL,
+            Way::SelectsParent,
             &eph,
         )
         .await?;
@@ -710,6 +712,7 @@ async fn an_ask_that_runs_out_of_references_does_not_know() -> anyhow::Result<()
             AskSide::Parents,
             BySymbol::default(),
             Edge::EVERY_REFERENCE,
+            Way::SelectsParent,
             &eph,
         )
         .await?;
@@ -725,6 +728,7 @@ async fn an_ask_that_runs_out_of_references_does_not_know() -> anyhow::Result<()
             AskSide::Parents,
             BySymbol::default(),
             Edge::EVERY_REFERENCE,
+            Way::SelectsParent,
             &eph,
         )
         .await?;
@@ -740,6 +744,7 @@ async fn an_ask_that_runs_out_of_references_does_not_know() -> anyhow::Result<()
             AskSide::Parents,
             BySymbol::default(),
             Edge::EVERY_REFERENCE,
+            Way::SelectsParent,
             &eph,
         )
         .await?;
@@ -754,6 +759,7 @@ async fn an_ask_that_runs_out_of_references_does_not_know() -> anyhow::Result<()
             AskSide::Children,
             BySymbol::default(),
             Edge::HAS,
+            Way::SelectsParent,
             &eph,
         )
         .await?;
@@ -1937,6 +1943,7 @@ async fn a_relation_row_is_attributed_to_the_declaration_it_sits_in() -> anyhow:
             AskSide::Parents,
             BySymbol::default(),
             Edge::EVERY_REFERENCE,
+            Way::SelectsParent,
             &eph,
         )
         .await?;
@@ -1948,6 +1955,7 @@ async fn a_relation_row_is_attributed_to_the_declaration_it_sits_in() -> anyhow:
             AskSide::Children,
             BySymbol::default(),
             Edge::EVERY_REFERENCE,
+            Way::SelectsParent,
             &eph,
         )
         .await?;
@@ -2779,6 +2787,7 @@ async fn an_ask_reads_under_the_edges_test() -> anyhow::Result<()> {
                 want,
                 BySymbol::default(),
                 edge,
+                Way::SelectsParent,
                 &eph,
             )
             .await?;

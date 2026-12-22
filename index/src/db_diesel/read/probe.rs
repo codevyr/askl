@@ -169,6 +169,13 @@ impl Index {
     /// `edge` is what "relate" means here: containment if it accepts it, and
     /// the references that pass its test, read under that test.
     ///
+    /// `way` is which way the line is followed (`DECISIONS.md` §4j, unit
+    /// BE): where it SELECTS the parent, a place of a parent's thing relates
+    /// only when it has a body ([`fragments::has_body`]), as the statement's
+    /// own read asks; where it LISTS the child from a parent that is there
+    /// already, every place does.  So a notice counts what the line would
+    /// relate, by the same rule.
+    ///
     /// Either side may be cut: the rows asked about are then some of their
     /// statement's, and what relates is found among those.
     pub async fn which_relate(
@@ -178,6 +185,7 @@ impl Index {
         want: AskSide,
         by_symbol: BySymbol,
         edge: Edge,
+        way: Way,
         eph: &EphContext,
     ) -> Result<Related> {
         use super::relation::PROBE_OVERFLOW;
@@ -224,6 +232,7 @@ impl Index {
                     &children,
                     want,
                     by_symbol,
+                    way,
                     AskStep::Containment,
                     RefTest::EVERY,
                     budget,
@@ -250,7 +259,7 @@ impl Index {
             for step in order {
                 let rows: std::sync::Arc<Vec<i64>> = self
                     .cached_load(ask_statement(
-                        &parents, &children, want, by_symbol, step, test, budget, &vis,
+                        &parents, &children, want, by_symbol, way, step, test, budget, &vis,
                     ))
                     .await
                     .map_err(|e| anyhow::anyhow!("Failed to ask which rows refer: {}", e))?;
@@ -496,6 +505,22 @@ impl diesel::query_builder::QueryFragment<Pg> for ProbeSurvivors {
 /// for reading them all.
 pub const PROBE_ROLE_ROWS_PER_CAP: usize = 10;
 
+/// WHICH WAY A LINE IS FOLLOWED (`DECISIONS.md` §4j, unit BE): it selects
+/// its parent, or it lists its child from a parent that is there already.
+/// A line selects its parent only from an instance at its parent end that
+/// has a body ([`fragments::has_body`]); a line that lists asks nothing of
+/// it.  The reference evaluator states the same (`Way` there).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Way {
+    /// The line is the reason the parent statement's row is kept: the line
+    /// of a required child, and the line through which an optional
+    /// statement is found from its child.
+    SelectsParent,
+    /// The parent is there; the line finds an optional child listed from
+    /// it (`"a" { }`, `"a" { func }`).
+    ListsChild,
+}
+
 /// Whose rows [`Index::which_relate`] names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AskSide {
@@ -562,6 +587,7 @@ fn ask_statement(
     children: &[SymbolInstanceId],
     want: AskSide,
     by_symbol: BySymbol,
+    way: Way,
     step: AskStep,
     test: RefTest,
     budget: Option<i64>,
@@ -583,6 +609,12 @@ fn ask_statement(
             .thing_in(x, marked)
             .sql(" AS thing")
     };
+    // Whether a place of a parent's thing may start the line (unit BE): one
+    // with a body where the line selects its parent, any where it lists.
+    let body = |x: &str| match way {
+        Way::SelectsParent => format!(", {} AS {}", fragments::has_body(x), fragments::BODY),
+        Way::ListsChild => format!(", true AS {}", fragments::BODY),
+    };
     // The parents asked about, and the places of their things (unit W2,
     // W1's point 4: a given container row stands for every place of its
     // container; unit M2: a row of a statement that says `symbol` for every
@@ -602,6 +634,7 @@ fn ask_statement(
             .build(),
     );
     let places = columns("x", by_symbol.parents)
+        .sql(body("x"))
         .sql(" FROM index.symbol_instances x WHERE ")
         .eph_visibility("x.layer", vis)
         .sql(" AND ")
@@ -611,12 +644,13 @@ fn ask_statement(
              CROSS JOIN LATERAL (",
             given.name()
         ))
-        .sql(
+        .sql(format!(
             "SELECT p.id AS id, p.symbol AS symbol, p.object_id AS object_id, \
              p.dfs_enter AS dfs_enter, p.dfs_exit AS dfs_exit, \
-             p.nesting_level AS nesting_level, 0::bigint AS thing \
+             p.nesting_level AS nesting_level, 0::bigint AS thing{} \
              FROM index.symbol_instances p WHERE p.symbol = g.symbol AND ",
-        );
+            body("p")
+        ));
     let places = if by_symbol.parents {
         places
     } else {
@@ -819,6 +853,7 @@ mod tests {
                     &SymbolInstanceId::all([2]),
                     AskSide::Parents,
                     BySymbol::default(),
+                    Way::SelectsParent,
                     step,
                     test,
                     Some(10),

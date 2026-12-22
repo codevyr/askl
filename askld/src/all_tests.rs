@@ -11868,6 +11868,9 @@ fn uploading_references_records_what_the_index_states() {
                     dfs_enter: 0,
                     dfs_exit: 8192,
                     nesting_level: 0,
+                    // A definition has a body, which a line from it selects
+                    // it by (unit BE).
+                    content: Some(crate::proto::askl::index::Span { start: 0, end: 100 }),
                     ..Default::default()
                 }],
                 refs: row
@@ -13901,6 +13904,20 @@ fn a_capped_provider_is_flagged_through_the_label_path() {
     );
 }
 
+/// Whether the answer of `query` (on the search fixture) draws a containment
+/// edge from the instance `holder` to a match (an ephemeral row): where a
+/// match sits, seen without asking the holder of its braces.
+fn holds_a_match(holder: i64, query: &str) -> bool {
+    run_query(TEST_INPUT_SEARCH, query)
+        .has_edges
+        .0
+        .iter()
+        .any(|e| {
+            <SymbolInstanceId as Into<i64>>::into(e.parent_instance) == holder
+                && <SymbolInstanceId as Into<i64>>::into(e.child_instance) < 0
+        })
+}
+
 #[test]
 fn eph_owner_is_the_innermost_instance_in_the_tree() {
     // Which persistent instance a query-time row sits in, when several share
@@ -13936,11 +13953,17 @@ fn eph_owner_is_the_innermost_instance_in_the_tree() {
     };
 
     // Object 11: coext_show [0,21) level 1 contains coext_assert [0,21) level 2;
-    // coext_attr [0,21) level 1 is their sibling.  The owner is coext_assert.
-    assert_eq!(
-        eph(ASSERT).len(),
-        1,
+    // coext_attr [0,21) level 1 is their sibling.  The owner is coext_assert,
+    // a declaration (118): it has no body, so it selects no parent (unit BE)
+    // and its braces keep nothing; that it holds the match is drawn when both
+    // are shown, as the containment edge between them.
+    assert!(
+        holds_a_match(118, r#"func("coext_assert"); search("wq9")"#),
         "the innermost of the co-extensive tie owns the match"
+    );
+    assert!(
+        eph(ASSERT).is_empty(),
+        "and, a declaration, it is asked nothing: no body, no line selects it"
     );
     assert_eq!(
         eph(SHOW).len(),
@@ -14175,16 +14198,21 @@ fn a_match_passes_over_a_declaration_whose_bytes_are_not_its_text() {
     // NOT A DISAGREEMENT: `fam_in` lies in the bytes of `fam_a` and of `fam_b`,
     // which share one extent, and a tree gives it one parent.  A declaration
     // with that extent does contain it, so its bytes are its text and the match
-    // sits in it, the innermost, as before.
-    assert_eq!(
-        eph(r#"func("fam_in") { search("zr2") }"#),
-        1,
-        "a declaration inside one of several on one extent keeps its matches"
+    // sits in it, the innermost, as before.  Both are declarations (135, 133)
+    // with no body, so neither is asked of its braces (unit BE): that they
+    // hold the match is drawn when they are shown beside it.
+    assert!(
+        holds_a_match(135, r#"func("fam_in"); search("zr2")"#),
+        "a declaration inside one of several on one extent holds its matches"
+    );
+    assert!(
+        holds_a_match(133, r#"func("fam_a"); search("zr2")"#),
+        "and so does the one that contains it"
     );
     assert_eq!(
-        eph(r#"func("fam_a") { search("zr2") }"#),
-        1,
-        "and so does the one that contains it"
+        eph(r#"func("fam_in") { search("zr2") }"#),
+        0,
+        "and, a declaration, it is asked nothing: no body, no line selects it"
     );
 }
 

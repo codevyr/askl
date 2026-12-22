@@ -930,7 +930,9 @@ pub(crate) fn refs_children_derive(
 /// ([`containers_of_rows`]), under the listing and the statement's
 /// predicate on the container, read to the kept-rows budget as the read was
 /// before.  A row found holds one in its own interval, so it witnesses the
-/// line: of a container, the places that hold one, never every place.
+/// line: of a container, the places that hold one, never every place.  The
+/// line selects the parent (unit BE): a row found has a body
+/// ([`fragments::has_body`]), so a declaration holds nothing here.
 ///
 /// Partitioned: the given row and the instance read through its symbol are
 /// the members (a chain row of a persistent symbol is the arm it drives).
@@ -1009,7 +1011,14 @@ pub(crate) fn has_parents_derive(
     };
     let instances = read_to(Relation::new("child_instances", body), cap.rows());
     let containers = |columns, limit| {
-        let mut q = containers_of_rows(instances.name(), columns, limit, vis);
+        // The line selects its parent (unit BE): a container is found only
+        // through a place of it that has a body.
+        let mut q =
+            containers_of_rows(instances.name(), columns, limit, vis).filter(diesel::dsl::sql::<
+                diesel::sql_types::Bool,
+            >(
+                &fragments::has_body("container_instances"),
+            ));
         if let Some(expr) = listing.compose_has_parents(vis) {
             q = q.filter(expr);
         }
@@ -1262,7 +1271,10 @@ impl Index {
     /// are the rows that hold an instance of the children's things, or refer
     /// to the children's symbols, each row one that witnesses the line
     /// ([`has_parents_derive`]; a reference names a symbol, and the rows
-    /// around it are kept).
+    /// around it are kept).  The line SELECTS the parent (`DECISIONS.md`
+    /// §4j, unit BE): a parent row is found only where it has a body
+    /// ([`fragments::has_body`]): a prototype, an `extern`, a comment and a
+    /// file nothing read are never the parent found.
     pub async fn find_parent_instance_ids(
         &self,
         children: &Operand<SymbolInstanceId>,
@@ -1309,7 +1321,13 @@ impl Index {
                     // caller holds ids only, and bound symbols planned worse
                     // here (`references_to.rs`, `build_parents_query`).
                     let parents = || {
-                        let mut q = build_parents_query((&sources).into(), test, vis);
+                        // The line selects its parent (unit BE): only a
+                        // declaration that has a body is found.
+                        let mut q = build_parents_query((&sources).into(), test, vis).filter(
+                            diesel::dsl::sql::<diesel::sql_types::Bool>(&fragments::has_body(
+                                "parent_decls",
+                            )),
+                        );
                         if let Some(expr) = traversal.compose_parents(vis) {
                             q = q.filter(expr);
                         }

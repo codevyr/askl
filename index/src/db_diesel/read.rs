@@ -58,7 +58,7 @@ use super::relation::{InstanceSet, Relation, RelationName, SymbolsOf, UnionAll, 
 use super::sql_trace::{CacheBranch, SqlPath};
 use crate::edge::{Edge, RefTest};
 
-use super::{mixins, relation, selection, sql_cache, sql_trace, MIGRATIONS};
+use super::{fragments, mixins, relation, selection, sql_cache, sql_trace, MIGRATIONS};
 
 mod assembly;
 mod compiled;

@@ -10,6 +10,8 @@
 //! [`super::reference_test::passes`] are:
 //!
 //! - [`contains`]: one instance is inside another, by the numbering;
+//! - [`has_body`]: an instance has a body, where a line selects its parent
+//!   (carried by a compiled step's rows as [`BODY`], [`has_body_column`]);
 //! - [`enclosing_join`] and [`sits_in`]: the declaration a reference sits in,
 //!   read from the reference or from the declaration;
 //! - [`EphSqlBuilder::targets_symbols_of`]: a reference names one of the
@@ -40,6 +42,37 @@ use super::relation::Targets;
 /// extent, and only the numbering orders it.
 pub(crate) fn contains(outer: &str, inner: &str) -> String {
     format!("{outer}.dfs_enter < {inner}.dfs_enter AND {inner}.dfs_enter < {outer}.dfs_exit")
+}
+
+/// SQL: the instance `instance` (a `symbol_instances` row) has a body: the
+/// index records a content range for it (`DECISIONS.md` §4j).  An empty
+/// range is a body; a prototype, an `extern`, a forward declaration, a
+/// comment and a file nothing read have none.
+///
+/// A LINE SELECTS ITS PARENT ONLY WHEN THE INSTANCE AT ITS PARENT END HAS A
+/// BODY: every read where a line is the reason a parent statement's row is
+/// kept (the line of a required child, and the line through which an
+/// optional statement is found from its child) tests this of the instance
+/// the line starts at, the place of the parent thing that holds the child
+/// or that the reference sits in.  A line that LISTS its child from a
+/// parent that is there already asks nothing of it, and nor does the far
+/// end of any line.
+///
+/// A compiled core's steps carry it as a column, [`BODY`], read where the
+/// row was fetched, so a test of a step's row reads the column, not the
+/// table again.
+pub(crate) fn has_body(instance: &str) -> String {
+    format!("{instance}.content_range IS NOT NULL")
+}
+
+/// The column of a compiled step's row that says [`has_body`] of its
+/// instance: written `{has_body} AS body` where the row is fetched, read as
+/// `{row}.body` by a test of the row.
+pub(crate) const BODY: &str = "body";
+
+/// SQL: the row `row` of a step that carries [`BODY`] has a body.
+pub(crate) fn has_body_column(row: &str) -> String {
+    format!("{row}.{BODY}")
 }
 
 /// A reference row as a read names it: its alias, and the column that holds

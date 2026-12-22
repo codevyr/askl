@@ -22,7 +22,7 @@ query:
      relates  refs line=1 carried
      context
        relationship `refs` line=1
-%4 = condition %2 in=%1 edge=refs visits=Reference : Set<Instance>
+%4 = condition %2 in=%1 edge=refs visits=Reference bodies : Set<Instance>
 core %1 %2 lines=%4
 
 == execution ==
@@ -55,7 +55,7 @@ core %1 %2 root=%1
 %10 = compiled %1
      kept %1 how=ids : Set<Instance, whole> 1
      kept %2 how=ids along=%4 from=%1 : Set<Instance, whole> 1
-%11 = read %1 step=compiled:%10 cached_read plain #5baeb26db34761f9 nolimit
+%11 = read %1 step=compiled:%10 cached_read plain #4e82295b9e988dfe nolimit
 %12 = read %1 step=rows:%10 cached_read persistent #365d54287384cf2e limit=1001 rows=1 : whole
 %13 = read %1 step=rows:%10 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole
 %14 = read %1 step=rows:%10 cached_read plain #455f43fc0dc60017 nolimit

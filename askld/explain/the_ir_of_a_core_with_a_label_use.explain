@@ -24,7 +24,7 @@
      own      none
      relates  has|refs|declares|holds bare
      context  none
-%5 = condition %3 in=%2 edge=has|refs|declares|holds visits=Reference,Instance : Set<Instance>
+%5 = condition %3 in=%2 edge=has|refs|declares|holds visits=Reference,Instance bodies : Set<Instance>
 %6 = operand %3 source=label text=`#x` from=%1 : Set<Symbol>
 core %1
 core %2 %3 lines=%5

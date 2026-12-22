@@ -70,7 +70,7 @@
 //! (`DECISIONS.md` §4h, law M): its braces hold of one of what it stands
 //! for.  So a statement's rows are keyed by their THING.  Every row a step
 //! reads from the tables carries its thing beside its columns
-//! ([`ROW_COLUMNS`]): 0 for a row of type `Containment` (one place of its
+//! ([`row_columns`]): 0 for a row of type `Containment` (one place of its
 //! container, whose thing is its symbol: a container is one thing by
 //! nature), 0 for EVERY row of a statement that says `symbol`
 //! ([`CoreNode::by_symbol`]: each instance is one place of its symbol), its
@@ -121,6 +121,23 @@
 //!   hit when it is a row of the leaf (when the leaf says `symbol`, when
 //!   its symbol has one); the stream is the leaf's held rows (every row of
 //!   a held symbol, marked) and every row of the symbols referred to.
+//!
+//! A LINE SELECTS ITS PARENT ONLY WHEN THE INSTANCE AT ITS PARENT END HAS A
+//! BODY (`DECISIONS.md` §4j, unit BE; [`fragments::has_body`]).  Every
+//! line of a core is between two required statements, so every line
+//! selects its parent: a pair, a test and a hit start only at a place of
+//! the parent's thing that has a body, the place that holds the child's
+//! instance or that the reference sits in.  It is a test of that place,
+//! per line, not of the statement's rows: a prototype of a marked
+//! statement stays one of its candidates (a walk up from it to the header
+//! that holds it is a line the prototype is the CHILD end of), and starts
+//! no line.  Where the place is fetched from the tables (a walk up: the
+//! declaration around a reference, the holder; a walk down along the
+//! references: the declaration the reference sits in) the test is of that
+//! row; where it is a step's row (a walk down along containment, a test
+//! of parents, a leaf tested per row, the extents a child is tested
+//! against) it is the step's column `body` ([`row_columns`]), read where
+//! the row was fetched.  The far end of a line asks nothing.
 //!
 //! What is not keyed so here: drawing (the answer's has-edges are drawn
 //! between shown symbols, unit U5).  A label use is given its rows before
@@ -552,20 +569,30 @@ use crate::symbols::InstanceType;
 use std::collections::HashSet;
 
 /// The columns every candidates, survivors and out step has, in this order:
-/// what a test reads of a candidate `c`.  The last is its THING
-/// (`DECISIONS.md` §4g), its key with its symbol: 0 for a row of type
-/// `Containment` (one place of its container, which is its symbol), its id
-/// otherwise ([`Steps::select_rows`] adds it, the type bound).
-const ROW_COLUMNS: &str = "symbols.id AS symbol, symbol_instances.id AS id, \
-     symbol_instances.object_id AS object_id, \
-     symbol_instances.dfs_enter AS dfs_enter, \
-     symbol_instances.dfs_exit AS dfs_exit, \
-     symbol_instances.nesting_level AS nesting_level";
+/// what a test reads of a candidate `c`.  The last but one says whether the
+/// row HAS A BODY ([`fragments::has_body`], unit BE: a line selects its
+/// parent only from a row that has one), read where the row is fetched;
+/// the last is its THING (`DECISIONS.md` §4g), its key with its symbol: 0
+/// for a row of type `Containment` (one place of its container, which is
+/// its symbol), its id otherwise ([`Steps::select_rows`] adds it, the type
+/// bound).
+fn row_columns() -> String {
+    format!(
+        "symbols.id AS symbol, symbol_instances.id AS id, \
+         symbol_instances.object_id AS object_id, \
+         symbol_instances.dfs_enter AS dfs_enter, \
+         symbol_instances.dfs_exit AS dfs_exit, \
+         symbol_instances.nesting_level AS nesting_level, \
+         {} AS {}",
+        fragments::has_body("symbol_instances"),
+        fragments::BODY
+    )
+}
 
-/// [`ROW_COLUMNS`] of a step's row `c`, with its thing.
+/// [`row_columns`] of a step's row `c`, with its thing.
 const ROW_OF_C: &str = "c.symbol AS symbol, c.id AS id, c.object_id AS object_id, \
      c.dfs_enter AS dfs_enter, c.dfs_exit AS dfs_exit, c.nesting_level AS nesting_level, \
-     c.thing AS thing";
+     c.body AS body, c.thing AS thing";
 
 /// One statement of a core as the compiled read sees it: what its rows are,
 /// and the statements beyond it (away from the root).
@@ -597,7 +624,7 @@ pub struct CoreNode {
     pub childless: bool,
     /// The statement says `symbol` (`DECISIONS.md` §4h): it stands for
     /// symbols, the union of their instances, so every row of it is a place
-    /// of its symbol, thing 0, as a container's are ([`ROW_COLUMNS`]).
+    /// of its symbol, thing 0, as a container's are ([`row_columns`]).
     pub by_symbol: bool,
     /// The lines to the statements beyond it.
     pub beyond: Vec<CoreLine>,
@@ -1139,6 +1166,10 @@ struct Toward<'a> {
 /// Returned with the relations and the condition: when the candidates are
 /// a parent's rows, the steps that hold the rows of theirs that relate, by
 /// `id`: the rows that witness the line (unit W1, [`Steps::kept_test`]).
+///
+/// The line selects the parent (unit BE): a parent's row, or the seed's
+/// extent where the seed is the parent, relates only with a body (the
+/// column `body` of both, [`row_columns`]).
 fn relates(
     seed: &RelationName,
     seed_by_symbol: bool,
@@ -1154,12 +1185,14 @@ fn relates(
     let extents = Relation::new(
         format!("{prefix}_extents"),
         EphSqlFragment::<diesel::sql_types::BigInt>::builder()
-            .sql(
+            .sql(format!(
                 "SELECT x.symbol AS symbol, x.object_id AS object_id, \
                         x.dfs_enter AS dfs_enter, x.dfs_exit AS dfs_exit, \
-                        x.nesting_level AS nesting_level \
+                        x.nesting_level AS nesting_level, {} AS {} \
                  FROM index.symbol_instances x WHERE ",
-            )
+                fragments::has_body("x"),
+                fragments::BODY
+            ))
             .eph_visibility("x.layer", vis)
             .sql(" AND ")
             .in_set("x.id", &InstanceSet::Of(seed.clone()))
@@ -1325,7 +1358,7 @@ impl Steps<'_> {
     }
 
     /// The `symbols ⋈ symbol_instances` rows of `node` that pass its
-    /// predicate (and its fold rule), with the [`ROW_COLUMNS`].
+    /// predicate (and its fold rule), with the [`row_columns`].
     fn rows_of(&self, node: &CoreNode) -> CurrentIdQuery<'static> {
         let mut q = build_current_id_query(self.vis);
         if let Some(expr) = node.predicate.compose_current(self.vis) {
@@ -1339,7 +1372,7 @@ impl Steps<'_> {
         q
     }
 
-    /// [`ROW_COLUMNS`] of `q`'s rows, and their thing: one expression for
+    /// [`row_columns`] of `q`'s rows, and their thing: one expression for
     /// every row a read takes from the tables, the type `Containment` bound;
     /// 0 for every row of a statement that says `symbol` (`by_symbol`).
     fn select_rows(
@@ -1353,17 +1386,20 @@ impl Steps<'_> {
             diesel::sql_types::BigInt,
             diesel::sql_types::BigInt,
             diesel::sql_types::Integer,
+            diesel::sql_types::Bool,
             diesel::sql_types::BigInt,
         );
         if by_symbol {
             return Box::new(q.select(diesel::dsl::sql::<Row>(&format!(
-                "{ROW_COLUMNS}, 0::bigint AS thing"
+                "{}, 0::bigint AS thing",
+                row_columns()
             ))));
         }
         Box::new(
             q.select(
                 diesel::dsl::sql::<Row>(&format!(
-                    "{ROW_COLUMNS}, CASE WHEN symbol_instances.instance_type = "
+                    "{}, CASE WHEN symbol_instances.instance_type = ",
+                    row_columns()
                 ))
                 .bind::<diesel::sql_types::Integer, _>(InstanceType::Containment as i32)
                 .sql(" THEN 0 ELSE symbol_instances.id END AS thing"),
@@ -2204,11 +2240,14 @@ impl Steps<'_> {
         let vis = self.vis;
         let k = bounds.per_row;
         let total = bounds.total;
+        // The line selects its parent (unit BE): a row without a body starts
+        // no line, so it is not tested, and no hit decides it.
+        let body = fragments::has_body_column("c");
         // ROUND 1, containment: each row's first k+1 held instances, the
         // first hit deciding.
         let held = if edge.has() {
             let name = self.name("tested_held");
-            let body = relation::Spliced::new()
+            let held = relation::Spliced::new()
                 .sql(format!(
                     "SELECT {ROW_OF_C}, h.held AS held, h.held_read AS held_read \
                      FROM {rows} c CROSS JOIN LATERAL "
@@ -2226,8 +2265,8 @@ impl Steps<'_> {
                     }),
                     vis,
                 ))
-                .sql(" h");
-            Some(self.push(Relation::new(name, body)))
+                .sql(format!(" h WHERE {body}"));
+            Some(self.push(Relation::new(name, held)))
         } else {
             None
         };
@@ -2242,10 +2281,16 @@ impl Steps<'_> {
         let tested = match edge.refs() {
             Some(test) => {
                 let name = self.name("tested_pairs");
-                let gate = if held.is_some() { "c.held <> 1" } else { "true" };
+                // Without a held arm the rows are `rows`, and a row
+                // without a body is read here no further.
+                let gate = if held.is_some() {
+                    "c.held <> 1".to_string()
+                } else {
+                    body.clone()
+                };
                 let pairs = self.push(Relation::new(
                     name,
-                    references_in::prefix_pairs_from_rows(&near, gate, k, test, vis),
+                    references_in::prefix_pairs_from_rows(&near, &gate, k, test, vis),
                 ));
                 let hits = self.symbols_of_leaf("tested_hits", leaf, &pairs);
                 let counts = self.raw(
@@ -2259,7 +2304,7 @@ impl Steps<'_> {
                          CASE WHEN {held_yes} THEN 0 WHEN c.id IN (SELECT id FROM {hits}) THEN 1 \
                          WHEN coalesce(n.n, 0) <= {k} THEN 0 ELSE -1 END AS refs, \
                          coalesce(n.n, 0) AS refs_read \
-                         FROM {near} c LEFT JOIN {counts} n ON n.id = c.id",
+                         FROM {near} c LEFT JOIN {counts} n ON n.id = c.id WHERE {body}",
                         held_yes = if held.is_some() { "c.held = 1" } else { "false" },
                     ),
                 )
@@ -3344,14 +3389,28 @@ mod tests {
             sql.starts_with("WITH core_1_candidates AS MATERIALIZED (SELECT "),
             "{sql}"
         );
+        // A walk down along the references starts only at a parent's
+        // instance that has a body (unit BE).
+        assert!(
+            sql.contains(&format!(
+                "sr.to_symbol AS symbol FROM index.symbol_refs sr {} WHERE {} AND",
+                fragments::enclosing_join(
+                    fragments::RefRow::stored("sr"),
+                    "index.symbol_instances",
+                    "pd"
+                ),
+                fragments::has_body("pd")
+            )),
+            "{sql}"
+        );
         assert!(
             sql.contains(" LIMIT 500001) "),
             "the root is bounded: {sql}"
         );
         for step in [
             // Every row read from the tables has its thing, the type bound.
-            "symbol_instances.nesting_level AS nesting_level, \
-               CASE WHEN symbol_instances.instance_type = $",
+            "symbol_instances.nesting_level AS nesting_level, symbol_instances.",
+            " IS NOT NULL AS body, CASE WHEN symbol_instances.instance_type = $",
             ", core_2_walk_referred AS MATERIALIZED (SELECT pd.id AS near, \
                pd.symbol AS near_symbol, CASE WHEN pd.instance_type = $",
             " THEN 0 ELSE pd.id END AS near_thing, sr.to_symbol AS symbol ",
@@ -3362,7 +3421,7 @@ mod tests {
             " OFFSET 0) c LIMIT 500001) ",
             ", core_4_candidates AS MATERIALIZED ((SELECT c.symbol AS symbol, c.id AS id, \
                c.object_id AS object_id, c.dfs_enter AS dfs_enter, c.dfs_exit AS dfs_exit, \
-               c.nesting_level AS nesting_level, c.thing AS thing FROM core_3_driven c)) ",
+               c.nesting_level AS nesting_level, c.body AS body, c.thing AS thing FROM core_3_driven c)) ",
             ", core_5_walk_referred AS MATERIALIZED (SELECT pd.id AS near, ",
             ", core_7_candidates AS MATERIALIZED ((",
             // A parent is keyed by its thing, the child it refers to by its
@@ -3372,7 +3431,7 @@ mod tests {
                FROM core_5_walk_referred w WHERE (w.symbol IN (SELECT symbol FROM core_7_candidates)) IS TRUE)",
             ", core_9_survivors AS MATERIALIZED (SELECT c.symbol AS symbol, c.id AS id, \
                c.object_id AS object_id, c.dfs_enter AS dfs_enter, c.dfs_exit AS dfs_exit, \
-               c.nesting_level AS nesting_level, c.thing AS thing FROM core_4_candidates c \
+               c.nesting_level AS nesting_level, c.body AS body, c.thing AS thing FROM core_4_candidates c \
                WHERE (((c.symbol, c.thing) IN (SELECT near_symbol, near_thing FROM core_8_kept)) IS TRUE))",
             ", core_10_kept AS MATERIALIZED (SELECT DISTINCT w.near_symbol AS near_symbol, \
                w.near_thing AS near_thing, w.symbol AS symbol \
@@ -3394,7 +3453,7 @@ mod tests {
                (c.id IN (SELECT id FROM core_12_witness)) IS TRUE) LIMIT 9)",
             ", core_14_out_rows AS MATERIALIZED (SELECT c.symbol AS symbol, c.id AS id, \
                c.object_id AS object_id, c.dfs_enter AS dfs_enter, c.dfs_exit AS dfs_exit, \
-               c.nesting_level AS nesting_level, c.thing AS thing FROM core_11_survivors c \
+               c.nesting_level AS nesting_level, c.body AS body, c.thing AS thing FROM core_11_survivors c \
                WHERE (c.thing <> 0 OR (c.id IN (SELECT id FROM core_12_witness)) IS TRUE) \
                AND (c.symbol IN (SELECT symbol FROM core_13_kept_symbols)) IS TRUE LIMIT 81)",
             ", core_16_kept_symbols AS MATERIALIZED (SELECT DISTINCT c.symbol AS symbol \
@@ -3569,7 +3628,9 @@ mod tests {
             "core_29_test_refs AS MATERIALIZED ((SELECT c.id AS id, c.symbol AS symbol, \
                c.thing AS thing FROM (SELECT DISTINCT symbol FROM core_29_test_extents) n \
                JOIN index.symbol_refs sr ON sr.to_symbol = n.symbol JOIN core_14_candidates c ON ",
-            "WHERE NOT ((SELECT refs FROM core_29_test_visits) <= (SELECT probes FROM core_29_test_probes))))",
+            // The line selects `b`: a row of it relates only with a body
+            // (unit BE), on either side.
+            "WHERE c.body AND NOT ((SELECT refs FROM core_29_test_visits) <= (SELECT probes FROM core_29_test_probes))))",
             // ... and `b`, a parent, decided per thing.
             "WHERE (((c.symbol, c.thing) IN (SELECT symbol, thing FROM core_29_test_has)) IS TRUE \
                OR ((c.symbol, c.thing) IN (SELECT symbol, thing FROM core_29_test_refs)) IS TRUE) \
@@ -3611,6 +3672,31 @@ mod tests {
             "UNION ALL (SELECT 4294967298::bigint AS statement, c.id AS id FROM core_33_out c)",
             "UNION ALL (SELECT (-4294967298)::bigint, 0::bigint WHERE \
                (SELECT count(*) FROM core_32_kept_symbols) >= 5",
+        ] {
+            let step = step.split_whitespace().collect::<Vec<_>>().join(" ");
+            assert!(sql.contains(&step), "{step}: {sql}");
+        }
+        // A LINE SELECTS ITS PARENT ONLY FROM A BODY (unit BE): the
+        // declaration a walk up reaches, the holder it reaches, the parent's
+        // rows tested against a child read whole, and the parent's extents a
+        // child is tested against.
+        for step in [
+            format!(
+                "AS thing FROM core_4_walk_points pt JOIN index.symbol_instances pd ON \
+                 pd.object_id = pt.object_id AND {} WHERE {} AND",
+                crate::db_diesel::attribution::belongs_to("pt", "pd"),
+                fragments::has_body("pd")
+            ),
+            format!(
+                "JOIN index.symbols os ON os.id = o.symbol WHERE {} AND",
+                fragments::has_body("o")
+            ),
+            format!("{} WHERE c.body", fragments::contains("c", "n")),
+            format!(
+                "x.nesting_level AS nesting_level, {} AS body",
+                fragments::has_body("x")
+            ),
+            format!("{} WHERE n.body", fragments::contains("n", "c")),
         ] {
             let step = step.split_whitespace().collect::<Vec<_>>().join(" ");
             assert!(sql.contains(&step), "{step}: {sql}");
@@ -3900,7 +3986,7 @@ mod tests {
             " 0::bigint AS thing FROM core_1_candidates c JOIN index.symbol_instances o",
             "FROM (SELECT DISTINCT symbol FROM ((SELECT symbol FROM core_2_walk_referred) \
              UNION ALL (SELECT symbol FROM core_3_walk_held)) u) w CROSS JOIN LATERAL (SELECT ",
-            "symbol_instances.nesting_level AS nesting_level, 0::bigint AS thing FROM ",
+            " IS NOT NULL AS body, 0::bigint AS thing FROM ",
             // Its kept pairs are keyed by its thing (its symbol, thing 0).
             "w.symbol AS symbol, w.thing AS thing FROM core_3_walk_held w \
              WHERE ((w.symbol, w.thing) IN (SELECT symbol, thing FROM ",
@@ -5122,13 +5208,13 @@ chained | empty | 1 | [(-1, 1), (-1, 3)]
              INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope, layer)
              VALUES (63, '/m.c', 1, 2, NULL, 1000001), (64, 'many', 1, 1, 1, 1000001);
              INSERT INTO symbol_instances
-                 (id, symbol, object_id, offset_range, instance_type, layer, nesting_level, dfs_enter, dfs_exit)
-             VALUES (700, 63, 3, int4range(0, 4000), 6, 1000001, 0, 1024, 65536),
-                    (690, 64, 2, int4range(1000, 1050), 1, 1000001, 1, 15360, 16384)",
+                 (id, symbol, object_id, offset_range, content_range, instance_type, layer, nesting_level, dfs_enter, dfs_exit)
+             VALUES (700, 63, 3, int4range(0, 4000), int4range(0, 4000), 6, 1000001, 0, 1024, 65536),
+                    (690, 64, 2, int4range(1000, 1050), int4range(1000, 1050), 1, 1000001, 1, 15360, 16384)",
         );
         for k in 0..30 {
             many.push_str(&format!(
-                ", ({}, 64, 3, int4range({}, {}), 1, 1000001, 1, {}, {})",
+                ", ({}, 64, 3, int4range({}, {}), int4range({1}, {2}), 1, 1000001, 1, {}, {})",
                 701 + k,
                 100 * k,
                 100 * k + 50,

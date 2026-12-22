@@ -54,7 +54,7 @@ use diesel::pg::Pg;
 use diesel::prelude::*;
 use diesel::query_builder::QueryFragment;
 
-use super::fragments::contains;
+use super::fragments::{contains, has_body, has_body_column};
 use super::mixins::{
     EphSqlFragment, EphVisibility, HasChildrenQuery, HasParentsRowSqlType,
     CONTAINED_INSTANCE_ALIAS, CONTAINED_SYMBOL_ALIAS, CONTAINED_TYPE_ALIAS,
@@ -663,6 +663,11 @@ pub(crate) fn has_role_cte_body(
 /// conditions in their own step; the instance and symbol walked to name
 /// theirs here.
 ///
+/// THE HOLDER STARTS THE LINE ONLY WITH A BODY (unit BE,
+/// [`has_body`]): every walk here is a line of a core, which selects its
+/// parent; the holder is the step's row (`rows_container`, by its column
+/// [`has_body_column`]) or the instance read here.
+///
 /// [`EphSqlBuilder::thing_in`]: super::mixins::EphSqlBuilder::thing_in
 pub(crate) fn has_pairs_from_rows(
     rows: &RelationName,
@@ -670,10 +675,12 @@ pub(crate) fn has_pairs_from_rows(
     far_by_symbol: bool,
     vis: &EphVisibility,
 ) -> EphSqlFragment<diesel::sql_types::BigInt> {
-    let held = if rows_container {
-        contains("c", "o")
+    // The holder is the line's parent end, and starts it only with a body
+    // (unit BE): the step's row, by its column, or the instance read here.
+    let (held, holder_has_body) = if rows_container {
+        (contains("c", "o"), has_body_column("c"))
     } else {
-        contains("o", "c")
+        (contains("o", "c"), has_body("o"))
     };
     EphSqlFragment::<diesel::sql_types::BigInt>::builder()
         .sql(
@@ -684,7 +691,7 @@ pub(crate) fn has_pairs_from_rows(
         .sql(format!(
             " AS thing FROM {rows} c \
              JOIN index.symbol_instances o ON o.object_id = c.object_id AND {held} \
-             JOIN index.symbols os ON os.id = o.symbol WHERE "
+             JOIN index.symbols os ON os.id = o.symbol WHERE {holder_has_body} AND "
         ))
         .eph_visibility("o.layer", vis)
         .sql(" AND ")
@@ -697,7 +704,8 @@ pub(crate) fn has_pairs_from_rows(
 /// dfs_enter, dfs_exit`) around one of the extents `extents_name` (the
 /// child's instances, each of its things whole: [`instances_of_things`]),
 /// as `(id, symbol, thing)`: the caller keys the rows by their thing.  (A
-/// child against its parent is [`held_by_test`].)
+/// child against its parent is [`held_by_test`].)  A parent row relates only
+/// with a body (unit BE): `candidates` carry the column [`has_body_column`].
 pub(crate) fn held_test(
     candidates: &RelationName,
     extents_name: &RelationName,
@@ -709,8 +717,9 @@ pub(crate) fn held_test(
             "SELECT c.id AS id, c.symbol AS symbol, c.thing AS thing \
                FROM {candidates} c JOIN {extents_name} n \
                ON n.object_id = c.object_id \
-              AND {held}",
-            held = contains("c", "n")
+              AND {held} WHERE {body}",
+            held = contains("c", "n"),
+            body = has_body_column("c")
         ))
         .build()
 }
@@ -723,7 +732,8 @@ pub(crate) fn held_test(
 /// `symbol`), and the rows that witness a line (unit W1: a statement
 /// without children reached by `has` keeps the instances its parent's kept
 /// rows hold).  A join of two sets of extents on their object, as
-/// [`held_test`], the other way round.
+/// [`held_test`], the other way round.  Only an extent with a body holds
+/// (unit BE): `extents_name` carries the column [`has_body_column`].
 pub(crate) fn held_by_test(
     candidates: &RelationName,
     extents_name: &RelationName,
@@ -732,8 +742,9 @@ pub(crate) fn held_by_test(
         .sql(format!(
             "SELECT c.id AS id, c.symbol AS symbol, c.thing AS thing \
              FROM {candidates} c JOIN {extents_name} n \
-             ON n.object_id = c.object_id AND {held}",
-            held = contains("n", "c")
+             ON n.object_id = c.object_id AND {held} WHERE {body}",
+            held = contains("n", "c"),
+            body = has_body_column("n")
         ))
         .build()
 }
@@ -904,8 +915,9 @@ pub(crate) fn symbols_held_test(
         .sql(format!(
             "SELECT d.symbol AS symbol FROM (SELECT DISTINCT symbol FROM {candidates}) d \
              CROSS JOIN LATERAL (SELECT 1 FROM index.symbol_instances x JOIN {extents_name} n \
-             ON n.object_id = x.object_id AND {held} WHERE x.symbol = d.symbol AND ",
-            held = contains("n", "x")
+             ON n.object_id = x.object_id AND {held} WHERE x.symbol = d.symbol AND {body} AND ",
+            held = contains("n", "x"),
+            body = has_body_column("n")
         ))
         .eph_visibility("x.layer", vis)
         .sql(" LIMIT 1) hit")

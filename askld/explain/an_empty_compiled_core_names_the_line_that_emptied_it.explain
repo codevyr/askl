@@ -21,8 +21,8 @@ query:
      own      `"e"`
      relates  has|refs|declares|holds bare
      context  none
-%4 = condition %2 in=%1 edge=has|refs|declares|holds visits=Reference,Instance : Set<Instance>
-%5 = condition %3 in=%2 edge=has|refs|declares|holds visits=Reference,Instance : Set<Instance>
+%4 = condition %2 in=%1 edge=has|refs|declares|holds visits=Reference,Instance bodies : Set<Instance>
+%5 = condition %3 in=%2 edge=has|refs|declares|holds visits=Reference,Instance bodies : Set<Instance>
 core %1 %2 %3 lines=%4,%5
 
 == execution ==
@@ -65,18 +65,18 @@ core %1 %2 %3 root=%1
      kept %2 how=ids along=%4 from=%1 : Set<Instance, whole> 0
      kept %3 how=ids along=%5 from=%2 : Set<Instance, whole> 0
      emptied %5 receiver=%2 neighbour=%3
-%14 = read %1 step=compiled:%13 cached_read plain #59c67715acc799ed nolimit
-%15 = read %1 step=marked:%13 cached_read plain #ef4d716f3494e850 nolimit
+%14 = read %1 step=compiled:%13 cached_read plain #02450512a4582909 nolimit
+%15 = read %1 step=marked:%13 cached_read plain #0eb9e2a94d17b811 nolimit
 %16 = read %1 step=rows:%13 cached_read persistent #17adc25f033687c1 limit=1001 rows=0 : whole
 %17 = read %1 step=rows:%13 cached_read persistent #7094a47168d73c64 limit=1001 rows=0 : whole
 %18 = read %1 step=rows:%13 cached_read persistent #f943556e336374ce limit=1 rows=0 : whole
-%19 = read %2 step=marked:%13 cached_read plain #62649a572c8d366d nolimit
+%19 = read %2 step=marked:%13 cached_read plain #868ebb8fbdfb5014 nolimit
 %20 = read %2 step=rows:%13 cached_read persistent #17adc25f033687c1 limit=1001 rows=0 : whole
 %21 = read %2 step=rows:%13 cached_read persistent #6dd7c0d42956573b limit=1001 rows=0 : whole
 %22 = read %2 step=rows:%13 cached_read persistent #6e27c34ff7f4f9ac limit=1001 rows=0 : whole
 %23 = read %2 step=rows:%13 cached_read persistent #7094a47168d73c64 limit=1001 rows=0 : whole
 %24 = read %2 step=rows:%13 cached_read persistent #f943556e336374ce limit=1 rows=0 : whole
-%25 = read %3 step=marked:%13 cached_read plain #018e950a28644c9b nolimit
+%25 = read %3 step=marked:%13 cached_read plain #6f92951d5ce7ec0a nolimit
 %26 = read %3 step=rows:%13 cached_read persistent #6dd7c0d42956573b limit=1001 rows=0 : whole
 %27 = read %3 step=rows:%13 cached_read persistent #6e27c34ff7f4f9ac limit=1001 rows=0 : whole
 %28 = read %3 step=rows:%13 cached_read persistent #f943556e336374ce limit=1 rows=0 : whole

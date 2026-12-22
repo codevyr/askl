@@ -21,8 +21,8 @@ query:
      own      `"lock"`
      relates  has|refs|declares|holds bare
      context  none
-%4 = condition %2 in=%1 edge=has|refs|declares|holds visits=Reference,Instance : Set<Instance>
-%5 = condition %3 in=%2 edge=has|refs|declares|holds visits=Reference,Instance : Set<Instance>
+%4 = condition %2 in=%1 edge=has|refs|declares|holds visits=Reference,Instance bodies : Set<Instance>
+%5 = condition %3 in=%2 edge=has|refs|declares|holds visits=Reference,Instance bodies : Set<Instance>
 core %1 %2 %3 lines=%4,%5
 
 == execution ==
@@ -65,7 +65,7 @@ core %1 %2 %3 root=%1
      kept %1 how=ids : Set<Instance, whole> 1
      kept %2 how=walk along=%4 from=%1 : Set<Instance, whole> 1
      kept %3 how=ids along=%5 from=%2 : Set<Instance, whole> 1
-%17 = read %1 step=compiled:%16 cached_read plain #74be820fadbb90f1 nolimit
+%17 = read %1 step=compiled:%16 cached_read plain #845f02cb8444a896 nolimit
 %18 = read %1 step=rows:%16 cached_read persistent #17adc25f033687c1 limit=4 rows=0 : whole
 %19 = read %1 step=rows:%16 cached_read persistent #7094a47168d73c64 limit=4 rows=1 : whole
 %20 = read %1 step=rows:%16 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole

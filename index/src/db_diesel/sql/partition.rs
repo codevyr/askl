@@ -89,12 +89,12 @@ pub(super) fn single_member_rows() -> String {
          VALUES (-63, 'ephemeral', 1, 1, 1, {EPH_LAYER}, TRUE),
                 (64, 'outside', 1, 1, 1, {ROOT_LAYER}, FALSE);
          INSERT INTO symbol_instances
-             (id, symbol, object_id, offset_range, instance_type, layer, nesting_level, dfs_enter, dfs_exit)
-         VALUES (630, -63, 2, int4range(130, 140), 1, {ROOT_LAYER}, 2, 2060, 2070),
-                (660, 4, 2, int4range(134, 136), 1, {ROOT_LAYER}, 3, 2062, 2063),
-                (670, 11, 2, int4range(460, 490), 1, {ROOT_LAYER}, 2, 7000, 7100),
-                (680, 4, 2, int4range(470, 475), 1, {ROOT_LAYER}, 3, 7010, 7011),
-                (640, 64, -3, int4range(0, 100), 1, {ROOT_LAYER}, 0, 1024, 2048);
+             (id, symbol, object_id, offset_range, content_range, instance_type, layer, nesting_level, dfs_enter, dfs_exit)
+         VALUES (630, -63, 2, int4range(130, 140), int4range(130, 140), 1, {ROOT_LAYER}, 2, 2060, 2070),
+                (660, 4, 2, int4range(134, 136), int4range(134, 136), 1, {ROOT_LAYER}, 3, 2062, 2063),
+                (670, 11, 2, int4range(460, 490), int4range(460, 490), 1, {ROOT_LAYER}, 2, 7000, 7100),
+                (680, 4, 2, int4range(470, 475), int4range(470, 475), 1, {ROOT_LAYER}, 3, 7010, 7011),
+                (640, 64, -3, int4range(0, 100), int4range(0, 100), 1, {ROOT_LAYER}, 0, 1024, 2048);
          INSERT INTO symbol_refs
              (id, to_symbol, from_object, from_offset_range, layer, nesting_level, dfs_enter, roles, relation)
          OVERRIDING SYSTEM VALUE
@@ -736,8 +736,8 @@ fn a_chain_place_of_a_container() -> String {
     format!(
         "SET search_path TO index, public;
          INSERT INTO symbol_instances
-             (id, symbol, object_id, offset_range, instance_type, layer, nesting_level, dfs_enter, dfs_exit)
-         VALUES (-590, 50, 2, int4range(0, 2000), 5, {EPH_LAYER}, 0, 1000, 30000);"
+             (id, symbol, object_id, offset_range, content_range, instance_type, layer, nesting_level, dfs_enter, dfs_exit)
+         VALUES (-590, 50, 2, int4range(0, 2000), int4range(0, 2000), 5, {EPH_LAYER}, 0, 1000, 30000);"
     )
 }
 

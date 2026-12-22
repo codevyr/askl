@@ -17,7 +17,7 @@ use index::symbols::SymbolInstanceId;
 
 use super::{
     bound, ids_leaf, names_nothing, predicate, related, rows, rows_not_read_through,
-    rows_read_from_below, Asked,
+    rows_read_from_below, way_to, Asked,
 };
 use crate::cfg::ControlFlowGraph;
 use crate::diagnostic::{counted, Diagnostic};
@@ -253,6 +253,7 @@ pub(super) async fn slots_passed_over(
                 children: child.stands_for_symbols(),
             },
             holds,
+            way_to(child),
             &ctx.eph,
         )
         .await?;
@@ -331,6 +332,7 @@ async fn unchecked(
                     children: child.stands_for_symbols(),
                 },
                 holds,
+                way_to(child),
                 &ctx.eph,
             )
             .await?;
@@ -482,6 +484,7 @@ fn kept_below<'a>(
                         children: below.stands_for_symbols(),
                     },
                     edge,
+                    way_to(&below),
                     &ctx.eph,
                 )
                 .await?;

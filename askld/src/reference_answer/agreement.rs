@@ -43,34 +43,10 @@ pub(super) struct Known {
     why: &'static str,
 }
 
-/// The body rule (`DECISIONS.md` §4j; the oracle's point 8, unit BO): a
-/// line selects its parent only when the instance at its parent end has a
-/// body.  The engine does not ask it yet (unit BE): it keeps a parent
-/// through a declaration, which has no body.
-#[rustfmt::skip]
-pub(super) const KNOWN: &[Known] = &[
-    Known {
-        fixture: crate::test_util::TEST_INPUT_SEARCH,
-        query: r#"func("fam_in") { search("zr2") }"#,
-        read_cap: None,
-        unit: "BE",
-        why: "the search hit lies in the declaration 135 of `fam_in`, which has no body: the engine keeps it as the hit's holder, the oracle keeps nothing",
-    },
-    Known {
-        fixture: crate::test_util::TEST_INPUT_SEARCH,
-        query: r#"func("fam_a") { search("zr2") }"#,
-        read_cap: None,
-        unit: "BE",
-        why: "the search hit lies in the declaration 133 of `fam_a`, which has no body: the engine keeps it as the hit's holder, the oracle keeps nothing",
-    },
-    Known {
-        fixture: crate::test_util::TEST_INPUT_SEARCH,
-        query: r#"func("coext_assert") { search("wq9") }"#,
-        read_cap: None,
-        unit: "BE",
-        why: "the search hit lies in the declaration 118 of `coext_assert`, which has no body: the engine keeps it as the hit's holder, the oracle keeps nothing",
-    },
-];
+/// None: the engine asks the body rule (`DECISIONS.md` §4j, unit BE) as the
+/// oracle does, and the three search hits inside a declaration that unit
+/// BO pinned here agree.
+pub(super) const KNOWN: &[Known] = &[];
 
 /// `detail`, a disagreement another test found between the engine and the
 /// oracle on `query`, unless `query` is in [`KNOWN`] (at any read cap).

@@ -31,16 +31,16 @@ probes:
 placement:
 core %2 root=%2 why=cheapest rows=1
 R1 = read %2 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
-R2 = read %1 stage=after driver=kept from=%2 : runtime
+R2 = read %1 stage=after driver=kept from=%2 bodies : runtime
 own reads:
 %6 = read %2 step=own cached_read persistent #40fcba63cf0eafc8 limit=2 rows=1 : whole
 
 reads of %1:
 optional statements:
 %7 = read %1 step=after:%2 cached_read persistent #17adc25f033687c1 limit=4 rows=4 unordered : cut
-%8 = read %1 step=after:%2 cached_read persistent #7094a47168d73c64 limit=4 rows=0 : whole
-%9 = read %1 step=after:%2 cached_read persistent #775d25eb989ae958 nolimit
-%10 = read %1 step=after:%2 cached_read persistent #de37e284223dbd3e nolimit
+%8 = read %1 step=after:%2 cached_read persistent #2f7e1faf3cf66060 nolimit
+%9 = read %1 step=after:%2 cached_read persistent #7094a47168d73c64 limit=4 rows=0 : whole
+%10 = read %1 step=after:%2 cached_read persistent #93fe8bea533b1789 nolimit
 %11 = read %1 step=after:%2 cached_read persistent #f943556e336374ce limit=5 rows=4 : whole
 %12 = read %1 step=after:%2 cached_read plain #455f43fc0dc60017 nolimit
 

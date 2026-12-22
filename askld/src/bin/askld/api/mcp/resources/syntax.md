@@ -180,6 +180,18 @@ statements; a `{` must be on the same line as its words to attach.
   a header as an API: the 7 functions declared there whose bodies use
   `kfree`. Without `symbol`, `{ has func { } }` on a header lists what the
   prototypes name.
+- **A required child is asked of the parent's instances that have a
+  body**: a definition, a file the indexer read, a directory or a module
+  (through its files). A prototype, an `extern`, a forward declaration and
+  a comment are not asked, so
+  `file("/linux/include/linux/slab.h") { has func { "gfp_t" } }` keeps the
+  functions the header defines, not the prototypes whose signatures name
+  `gfp_t`, and a function only declared in the index relates to nothing
+  through a required child. The same holds for
+  the statements found through a named child (`{ { "kfree" } }`). A child
+  listed from its parent asks nothing: `"vfs_read" { }` lists what a
+  prototype names too. `symbol` asks the definition elsewhere:
+  `… { has func symbol { "kfree" } }`.
 - A module, a directory, a Go package is one thing, with or without the
   word, however many files it spans. A label use `#a` stands for the
   instances its label found; `#a symbol` for their symbols.

@@ -11,7 +11,8 @@ use index::edge::{Edge, RefTest};
 use index::symbols::SymbolInstanceId;
 
 use super::{
-    bound, ids_leaf, predicate, related, role_words, rows_not_read_through, Asked, RoleWords,
+    bound, ids_leaf, predicate, related, role_words, rows_not_read_through, way_to, Asked,
+    RoleWords,
 };
 use crate::cfg::ControlFlowGraph;
 use crate::diagnostic::{counted, Diagnostic};
@@ -411,6 +412,7 @@ async fn kept_by_other_edges(
                             children: neighbour.stands_for_symbols(),
                         },
                         edge,
+                        way_to(&neighbour),
                         &ctx.eph,
                     )
                     .await?
@@ -426,6 +428,7 @@ async fn kept_by_other_edges(
                             children: asked_statement.stands_for_symbols(),
                         },
                         edge,
+                        way_to(asked_statement),
                         &ctx.eph,
                     )
                     .await?

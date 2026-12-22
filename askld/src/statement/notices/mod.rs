@@ -108,14 +108,14 @@ use std::rc::Rc;
 
 use index::db_diesel::{
     CompositeFilter, Drivers, EphContext, NodePredicate, Operand, ProjectStates, Set,
-    SymbolInstanceIdMixin, Traversal, TraversalMode, Whole,
+    SymbolInstanceIdMixin, Traversal, TraversalMode, Way, Whole,
 };
 use index::edge::Edge;
 use index::roles::{Relation, Roles};
 use index::symbols::SymbolInstanceId;
 
 use super::staged::StagedHow;
-use super::Statement;
+use super::{Role, Statement};
 use crate::cfg::ControlFlowGraph;
 use crate::diagnostic::Diagnostic;
 use crate::execution_context::{statement_key, ExecutionContext};
@@ -193,6 +193,28 @@ fn answered_nothing(statement: &Rc<Statement>, ctx: &ExecutionContext) -> bool {
 /// it folded or not.
 fn names_nothing(statement: &Rc<Statement>) -> bool {
     !statement.names_a_start()
+}
+
+/// WHICH WAY THE LINE BETWEEN `child` AND ITS PARENT IS FOLLOWED (unit BE;
+/// `DECISIONS.md` §4j): it SELECTS the parent when the child is required
+/// (a named child, `some`), or when the child is optional and was found
+/// from a statement in its own braces, so that the parent is found through
+/// it (both statements above the name in `{ { "kfree" } }`: the optional
+/// statements are read from the core outward); it LISTS the child from its
+/// parent otherwise.  A notice that asks which rows relate along the line
+/// ([`index::db_diesel::Index::which_relate`]) asks it the way the
+/// statements' own reads do: where the line selects its parent, only from
+/// a parent's instance that has a body.
+fn way_to(child: &Statement) -> Way {
+    fn reaches_the_core(statement: &Statement) -> bool {
+        statement.get_state().role != Role::Optional
+            || statement.children().any(|below| reaches_the_core(&below))
+    }
+    if reaches_the_core(child) {
+        Way::SelectsParent
+    } else {
+        Way::ListsChild
+    }
 }
 
 /// What the statement itself asks for, as these notices name it

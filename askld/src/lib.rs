@@ -29,6 +29,8 @@ mod adversarial_test;
 #[cfg(test)]
 mod all_tests;
 #[cfg(test)]
+mod body_rule_test;
+#[cfg(test)]
 mod child_word_test;
 #[cfg(test)]
 mod compiled_notices_test;

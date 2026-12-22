@@ -15,7 +15,7 @@ query:
      own      `"a"`
      relates  calls line=1
      context  none
-%3 = condition %2 in=%1 edge=calls visits=Reference : Set<Instance>
+%3 = condition %2 in=%1 edge=calls visits=Reference bodies : Set<Instance>
 core %1 %2 lines=%3
 
 == execution ==
@@ -48,11 +48,11 @@ core %1 %2 root=%1
      kept %1 how=ids : Set<Instance, whole> 0
      kept %2 how=ids along=%3 from=%1 : Set<Instance, whole> 0
      emptied %3 receiver=%2 neighbour=%1
-%10 = read %1 step=compiled:%9 cached_read plain #3fc6606437c86648 nolimit
-%11 = read %1 step=marked:%9 cached_read plain #0092c1f852607a9a nolimit
+%10 = read %1 step=compiled:%9 cached_read plain #ed65ced2dd5a8b17 nolimit
+%11 = read %1 step=marked:%9 cached_read plain #b173c6a9a68911ba nolimit
 %12 = read %1 step=rows:%9 cached_read persistent #d81ad39cda666a98 limit=1001 rows=0 : whole
 %13 = read %1 step=rows:%9 cached_read persistent #f943556e336374ce limit=1 rows=0 : whole
-%14 = read %2 step=marked:%9 cached_read plain #ac8f290931f0c05f nolimit
+%14 = read %2 step=marked:%9 cached_read plain #14d3f2d7682766bb nolimit
 %15 = read %2 step=rows:%9 cached_read persistent #8edd12b4976cc681 limit=1001 rows=0 : whole
 %16 = read %2 step=rows:%9 cached_read persistent #f943556e336374ce limit=1 rows=0 : whole
 

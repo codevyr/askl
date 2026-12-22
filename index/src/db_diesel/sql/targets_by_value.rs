@@ -52,16 +52,17 @@ fn skewed_references() -> String {
          INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope, layer)
          SELECT 90000 + s, 'cold' || s, 1, 1, 1, {ROOT_LAYER} FROM generate_series(0, 19999) s;
          INSERT INTO symbol_instances
-             (id, symbol, object_id, offset_range, instance_type, layer, nesting_level, dfs_enter, dfs_exit)
-         VALUES ({HOT_INSTANCE}, {HOT}, 4, int4range(0, 5), 1, {ROOT_LAYER}, 1, 1, 2);
+             (id, symbol, object_id, offset_range, content_range, instance_type, layer, nesting_level, dfs_enter, dfs_exit)
+         VALUES ({HOT_INSTANCE}, {HOT}, 4, int4range(0, 5), int4range(0, 5), 1, {ROOT_LAYER}, 1, 1, 2);
          INSERT INTO symbol_instances
-             (id, symbol, object_id, offset_range, instance_type, layer, nesting_level, dfs_enter, dfs_exit)
-         SELECT {SCOPE} + i, 4, 4, int4range(10 + i * 10, 15 + i * 10), 1, {ROOT_LAYER}, 1,
+             (id, symbol, object_id, offset_range, content_range, instance_type, layer, nesting_level, dfs_enter, dfs_exit)
+         SELECT {SCOPE} + i, 4, 4, int4range(10 + i * 10, 15 + i * 10),
+                int4range(10 + i * 10, 15 + i * 10), 1, {ROOT_LAYER}, 1,
                 100 + i * 10, 105 + i * 10
            FROM generate_series(0, 49) i;
          INSERT INTO symbol_instances
-             (id, symbol, object_id, offset_range, instance_type, layer, nesting_level, dfs_enter, dfs_exit)
-         SELECT 320000 + f, 4, 10000 + f, int4range(0, 1000), 1, {ROOT_LAYER}, 1, 1, 100000
+             (id, symbol, object_id, offset_range, content_range, instance_type, layer, nesting_level, dfs_enter, dfs_exit)
+         SELECT 320000 + f, 4, 10000 + f, int4range(0, 1000), int4range(0, 1000), 1, {ROOT_LAYER}, 1, 1, 100000
            FROM generate_series(0, 1999) f;
          INSERT INTO symbol_refs
              (id, to_symbol, from_object, from_offset_range, layer, nesting_level, dfs_enter, roles, relation)

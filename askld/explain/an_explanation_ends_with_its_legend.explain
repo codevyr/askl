@@ -22,8 +22,8 @@ query:
      own      `"lock"`
      relates  has|refs|declares|holds bare
      context  none
-%4 = condition %2 in=%1 edge=has|refs|declares|holds visits=Reference,Instance : Set<Instance>
-%5 = condition %3 in=%2 edge=has|refs|declares|holds visits=Reference,Instance : Set<Instance>
+%4 = condition %2 in=%1 edge=has|refs|declares|holds visits=Reference,Instance bodies : Set<Instance>
+%5 = condition %3 in=%2 edge=has|refs|declares|holds visits=Reference,Instance bodies : Set<Instance>
 core %1 %2 %3 lines=%4,%5
 
 == execution ==
@@ -63,7 +63,7 @@ core %1 %2 %3 root=%1
      kept %1 how=ids : Set<Instance, whole> 1
      kept %2 how=walk along=%4 from=%1 : Set<Instance, whole> 1
      kept %3 how=ids along=%5 from=%2 : Set<Instance, whole> 1
-%15 = read %1 step=compiled:%14 cached_read plain #34502960e8dd210c nolimit
+%15 = read %1 step=compiled:%14 cached_read plain #b3e2c460d9381b45 nolimit
 %16 = read %1 step=rows:%14 cached_read persistent #17adc25f033687c1 limit=6 rows=0 : whole
 %17 = read %1 step=rows:%14 cached_read persistent #7094a47168d73c64 limit=6 rows=1 : whole
 %18 = read %1 step=rows:%14 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole
@@ -165,6 +165,7 @@ legend:
      key   why=start            it names where to start: a name, a glob, or a source that is not all
      key   work=                on a placed read, what the estimator said it reads before it ran: per arm of a walk (one for an own read), in order; on an alternative, per read its way would make (its own rows first when it reads them, then each arm of each walk from rows in hand, outward), in order; the rows over the budget they are a share of, rows/budget; the rows n measured, l..h or ..h a bound, l.. at least l, ~g a guess, ? unknown
      word  bare                 no relationship word was written: the edge read is the bare one
+     word  bodies               the line selects its parent: it starts only at an instance of the parent that has a body (a definition, a file that was read, a place of a container), never at a declaration or a comment
      word  cached_read          a read through the result cache
      word  declares             the relationship word declares: asks for what the invocations of a macro declared
      word  fenced               read apart, as a materialised part of the SQL statement: on an arm, read no further than its budget

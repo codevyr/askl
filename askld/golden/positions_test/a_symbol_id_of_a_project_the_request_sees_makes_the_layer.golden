@@ -8,11 +8,11 @@ answer:
 warnings:
     NoMatch at 0..5 "layer": "`layer` matched no symbols" token=None suggestions=[] name_exists=false
 layers:
-    Root root=1000001 truncated=false L:22442ebc7701
+    Root root=1000001 truncated=false L:9ac84d482959
 probes:
 sql:
     1x DirectLoad #8f9af0924d73fc1b "SELECT \"index\".\"symbol_instances\".\"id\" FROM \"index\".\"symbol_"
-        binds: int8[] ARRAY[L:22442ebc7701]
+        binds: int8[] ARRAY[L:9ac84d482959]
     1x DirectLoad #bf1f650d2abb068d "SELECT \"index\".\"objects\".\"id\" FROM \"index\".\"objects\" WHERE ("
         binds: int4[] ARRAY[1]; int8[] ARRAY[1000001]
     1x DirectLoad #dedb8475a80efb80 "SELECT \"index\".\"symbols\".\"id\" FROM \"index\".\"symbols\" WHERE ("
@@ -25,11 +25,11 @@ answer:
 warnings:
     NoMatch at 0..5 "layer": "`layer` matched no symbols" token=None suggestions=[] name_exists=false
 layers:
-    Root root=1000002 truncated=false L:14aa210effe9
+    Root root=1000002 truncated=false L:92f8fe2e5a22
 probes:
 sql:
     1x DirectLoad #8f9af0924d73fc1b "SELECT \"index\".\"symbol_instances\".\"id\" FROM \"index\".\"symbol_"
-        binds: int8[] ARRAY[L:14aa210effe9]
+        binds: int8[] ARRAY[L:92f8fe2e5a22]
     1x DirectLoad #bf1f650d2abb068d "SELECT \"index\".\"objects\".\"id\" FROM \"index\".\"objects\" WHERE ("
         binds: int4[] ARRAY[4]; int8[] ARRAY[1000002]
     1x DirectLoad #dedb8475a80efb80 "SELECT \"index\".\"symbols\".\"id\" FROM \"index\".\"symbols\" WHERE ("

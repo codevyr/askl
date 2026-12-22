@@ -43,8 +43,8 @@ const LONG_HEADER: &str = "SET search_path TO index, public;
      INSERT INTO objects (id, project_id, module_path, filesystem_path, filetype, content_hash, layer)
      VALUES (3, 1, 'c.h', '/c.h', 'cc', 'hc', 1000001);
      INSERT INTO symbol_instances
-         (id, symbol, object_id, offset_range, instance_type, layer, nesting_level, dfs_enter, dfs_exit)
-     SELECT 100000 + i, 4, 3, int4range(i * 10, i * 10 + 5), 1, 1000001, 1, i * 4096, i * 4096 + 1024
+         (id, symbol, object_id, offset_range, content_range, instance_type, layer, nesting_level, dfs_enter, dfs_exit)
+     SELECT 100000 + i, 4, 3, int4range(i * 10, i * 10 + 5), int4range(i * 10, i * 10 + 5), 1, 1000001, 1, i * 4096, i * 4096 + 1024
        FROM generate_series(1, 4000) i;
      INSERT INTO symbol_refs
          (id, to_symbol, from_object, from_offset_range, layer, nesting_level, dfs_enter, roles, relation)

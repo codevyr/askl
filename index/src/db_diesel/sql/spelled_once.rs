@@ -20,7 +20,8 @@
 //! - TARGETS THE SYMBOLS OF S: `R.to_symbol IN (SELECT`, `R.to_symbol + 0 IN
 //!   (SELECT`, the symbols bound as values `R.to_symbol = ANY(`,
 //!   `R.to_symbol + 0 = ANY(`, and the join form `JOIN
-//!   index.symbol_instances A ON A.symbol = R.to_symbol`.
+//!   index.symbol_instances A ON A.symbol = R.to_symbol`;
+//! - AN INSTANCE HAS A BODY (unit BE): `A.content_range IS NOT NULL`.
 //!
 //! Explicit string predicates, no regex.  A spelling these predicates do not
 //! know (a Diesel DSL chain, the comparison written the other way round) is
@@ -35,6 +36,7 @@ enum Fragment {
     Containment,
     SitsIn,
     TargetsSymbols,
+    HasBody,
 }
 
 /// Where a fragment's helper is: spelling it there is the point.
@@ -43,6 +45,7 @@ const HOMES: &[(Fragment, &str)] = &[
     (Fragment::SitsIn, "index/src/db_diesel/fragments.rs"),
     (Fragment::SitsIn, "index/src/db_diesel/attribution.rs"),
     (Fragment::TargetsSymbols, "index/src/db_diesel/fragments.rs"),
+    (Fragment::HasBody, "index/src/db_diesel/fragments.rs"),
 ];
 
 /// A place that spells a fragment out and may: the file, the item (`fn` or
@@ -126,10 +129,32 @@ const ALLOWED: &[Allowed] = &[
         why: "a named variant of the relation: the symbols are a relation of the \
               statement already, so no instance table is read",
     },
+    Allowed {
+        fragment: Fragment::HasBody,
+        file: "askld/src/reference_answer/data.rs",
+        item: "with_layers",
+        count: 1,
+        why: "the reference evaluator reads the rows of the layers a run made by \
+              itself, so that it states the rule independently of the engine it is \
+              held against",
+    },
+    Allowed {
+        fragment: Fragment::HasBody,
+        file: "index/src/db_diesel/read/fixtures_state_bodies_test.rs",
+        item: "wrong_instances",
+        count: 1,
+        why: "a test witness: the fixtures' table of bodies, written out to check the \
+              fixtures against, not a read of the engine",
+    },
 ];
 
 /// This file names the spellings it looks for.
 const SELF: &str = "index/src/db_diesel/sql/spelled_once.rs";
+
+/// `A.content_range IS NOT NULL`.
+fn has_body(text: &[char]) -> Vec<usize> {
+    find_all(text, ".content_range IS NOT NULL")
+}
 
 /// The source with string continuations joined, whitespace runs made one
 /// space and full-line comments dropped; and for each character of it, the
@@ -346,6 +371,11 @@ fn spellings(workspace: &Path) -> BTreeMap<(Fragment, String, String), Vec<usize
                     .into_iter()
                     .map(|at| (Fragment::TargetsSymbols, at)),
             )
+            .chain(
+                has_body(&text)
+                    .into_iter()
+                    .map(|at| (Fragment::HasBody, at)),
+            )
         {
             if HOMES.contains(&(fragment, file.as_str())) {
                 continue;
@@ -455,6 +485,8 @@ fn the_predicates_match_the_fragments_and_nothing_near_them() {
     assert_eq!(at(targets_symbols, "sr.to_symbol + 0 = ANY($1)"), 1);
     assert_eq!(at(targets_symbols, "sr.to_symbol = ANY(n.symbols)"), 1);
     assert_eq!(at(targets_symbols, "sr.from_object = ANY($1)"), 0);
+    assert_eq!(at(has_body, "WHERE pd.content_range IS NOT NULL AND"), 1);
+    assert_eq!(at(has_body, "pd.content_range IS NULL"), 0);
     assert_eq!(item_of("const A: &str = \"\n  x\n\";\n", 2), "A");
     assert_eq!(item_of("pub(crate) async fn f() {\n  x\n}\n", 2), "f");
 }

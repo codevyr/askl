@@ -111,8 +111,8 @@
 //!      context  none
 //! %3 = statement `"lock"` line=1 : Set<Instance>
 //!      …
-//! %4 = condition %2 in=%1 edge=has|refs|declares|holds visits=Reference,Instance : Set<Instance>
-//! %5 = condition %3 in=%2 edge=has|refs|declares|holds visits=Reference,Instance : Set<Instance>
+//! %4 = condition %2 in=%1 edge=has|refs|declares|holds visits=Reference,Instance bodies : Set<Instance>
+//! %5 = condition %3 in=%2 edge=has|refs|declares|holds visits=Reference,Instance bodies : Set<Instance>
 //! core %1 %2 %3 lines=%4,%5
 //!
 //! == execution ==
@@ -239,7 +239,11 @@
 //!   admits ([`Edge::words`]: `has`, then `refs` for every ordinary
 //!   reference or the role words `calls`, `writes`, `takes`, then
 //!   `declares`, `holds`; a bare `{ }` admits all four), `visits=` the row
-//!   types that read visits.
+//!   types that read visits, and `bodies`: both ends are required, so the
+//!   line selects its parent, and starts only at an instance of the parent
+//!   that has a body (`DECISIONS.md` §4j, unit BE).  An optional statement
+//!   found from its child says `bodies` after its `driver=kept from=`, for
+//!   the same reason; one listed from its parent does not.
 //! - **An operand** (`%n = operand %s source=… text=`…` [from=%d] :
 //!   Set<Symbol>`): a source of statement `%s`: `source=label` with the
 //!   statement `from=` that defines it, `undefined` (a label not defined),
@@ -768,15 +772,18 @@ impl IrPart {
             match &instruction.op {
                 IrOp::Condition(c) => {
                     let visits: Vec<&str> = c.visits().into_iter().map(|r| r.word()).collect();
+                    // Both ends are required: the line selects its parent,
+                    // and asks it of its bodies (unit BE).
                     let _ = writeln!(
                         out,
-                        "%{} = {} %{} {} {} {} : Set<{row}>",
+                        "%{} = {} %{} {} {} {} {} : Set<{row}>",
                         instruction.value,
                         Op::Condition,
                         c.child,
                         kv(Key::In, format!("%{}", c.parent)),
                         kv(Key::Edge, edge_words(c.edge)),
-                        kv(Key::Visits, visits.join(","))
+                        kv(Key::Visits, visits.join(",")),
+                        Flag::Bodies
                     );
                 }
                 IrOp::Operand(o) => {
@@ -1957,12 +1964,20 @@ fn placement(
         }
         // What its statement kept in the end: at most what this read kept
         // of it (unit E6).
+        // An optional statement found from its child: the line selects it,
+        // and asks it of its bodies (unit BE).
+        let bodies = matches!(
+            read.driver,
+            crate::plan::place::Driver::Kept(from)
+                if ir.statement(from).and_then(|s| s.parent) == Some(read.of)
+        );
         placed_read(
             out,
             &format!("R{}", at + 1),
             read,
             final_actual(read, finals),
             walked,
+            bodies,
         );
     }
     // What was placed nowhere (a core that stopped).
@@ -1998,6 +2013,7 @@ fn placed_read(
     read: &crate::plan::place::Read,
     actual: Option<u64>,
     walked: &[index::db_diesel::CoreWalked],
+    bodies: bool,
 ) {
     use crate::plan::place::{Driver, ReadMode, Stage, WalkKind};
     let mut arms = Vec::new();
@@ -2048,9 +2064,14 @@ fn placed_read(
             )
         }
         Driver::Kept(p) => format!(
-            "{} {}",
+            "{} {}{}",
             kv(Key::Driver, DriverWord::Kept),
-            kv(Key::From, format!("%{p}"))
+            kv(Key::From, format!("%{p}")),
+            if bodies {
+                format!(" {}", Flag::Bodies)
+            } else {
+                String::new()
+            }
         ),
     };
     let stage = match read.stage {
@@ -2211,6 +2232,7 @@ fn staged_rounds<'r>(
                         &stage.read,
                         actual,
                         &stage.walked,
+                        false,
                     );
                     let of_stage: Vec<&SqlRecord> = records
                         .iter()
@@ -2230,6 +2252,7 @@ fn staged_rounds<'r>(
                     &ring.read,
                     actual,
                     &ring.walked,
+                    false,
                 );
                 let of_ring: Vec<&SqlRecord> = records
                     .iter()

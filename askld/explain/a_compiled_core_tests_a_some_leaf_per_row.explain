@@ -16,7 +16,7 @@ query:
      own      `func`
      relates  has|refs|declares|holds bare
      context  none
-%3 = condition %2 in=%1 edge=has|refs|declares|holds visits=Reference,Instance : Set<Instance>
+%3 = condition %2 in=%1 edge=has|refs|declares|holds visits=Reference,Instance bodies : Set<Instance>
 core %1 %2 lines=%3
 
 == execution ==
@@ -44,7 +44,7 @@ core %1 %2 root=%1
 %7 = compiled %1
      kept %1 how=ids : Set<Instance, whole> 1
      kept %2 how=perrow along=%3 from=%1 per=500000 total=500000 : Set<Instance, cut> 5
-%8 = read %1 step=compiled:%7 cached_read plain #b07af343feb1cc41 nolimit
+%8 = read %1 step=compiled:%7 cached_read plain #248b2d0b4fa8b595 nolimit
 %9 = read %1 step=rows:%7 cached_read persistent #17adc25f033687c1 limit=5 rows=0 : whole
 %10 = read %1 step=rows:%7 cached_read persistent #7094a47168d73c64 limit=5 rows=5 unordered : cut
 %11 = read %1 step=rows:%7 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole

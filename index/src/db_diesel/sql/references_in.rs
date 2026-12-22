@@ -35,7 +35,8 @@ use diesel::query_builder::{
 };
 
 use super::fragments::{
-    enclosing_join, parent_decls_hold_the_reference, parent_decls_on, sits_in, Hint, RefRow,
+    enclosing_join, has_body, has_body_column, parent_decls_hold_the_reference, parent_decls_on,
+    sits_in, Hint, RefRow,
 };
 use super::mixins::{
     ChildrenQuery, EphSqlFragment, EphVisibility, PARENT_DECLS_ALIAS, PARENT_SYMBOLS_ALIAS,
@@ -574,7 +575,8 @@ pub(crate) fn role_body(
 /// symbol and its thing (`EphSqlBuilder::thing_in`: 0 for every row when the
 /// seed's statement says `symbol`, `near_by_symbol`), and the symbol the
 /// reference names.  One row per reference, as the role, so the walk's
-/// budget counts what it counted.
+/// budget counts what it counted.  The seed instance is the line's parent
+/// end and starts it only with a body ([`has_body`], unit BE).
 pub(crate) fn walk_referred_pairs(
     seed: &InstanceSet,
     test: RefTest,
@@ -587,8 +589,9 @@ pub(crate) fn walk_referred_pairs(
             .sql("SELECT pd.id AS near, pd.symbol AS near_symbol, ")
             .thing_in("pd", near_by_symbol)
             .sql(format!(
-                " AS near_thing, sr.to_symbol AS symbol FROM index.symbol_refs sr {} WHERE ",
-                enclosing_join(RefRow::stored("sr"), "index.symbol_instances", "pd")
+                " AS near_thing, sr.to_symbol AS symbol FROM index.symbol_refs sr {} WHERE {} AND ",
+                enclosing_join(RefRow::stored("sr"), "index.symbol_instances", "pd"),
+                has_body("pd")
             ))
             .eph_visibility("sr.layer", vis)
             .sql(" AND ")
@@ -644,7 +647,8 @@ pub(crate) fn prefix_pairs_from_rows(
 
 /// The test against a parent whose rows are known, as the body of a relation:
 /// the symbols of `candidates` that a reference inside `extents_name` (the
-/// neighbour's extents) names, as `symbol`.
+/// neighbour's extents) names, as `symbol`: an extent with a body (unit BE,
+/// the column [`has_body_column`] of `extents_name`).
 pub(crate) fn lateral_test(
     candidates: &RelationName,
     extents_name: &RelationName,
@@ -656,8 +660,9 @@ pub(crate) fn lateral_test(
     EphSqlFragment::<diesel::sql_types::BigInt>::builder()
         .sql(format!(
             "SELECT d.symbol AS symbol FROM (SELECT DISTINCT symbol FROM {candidates}) d \
-             CROSS JOIN LATERAL (SELECT 1 FROM index.symbol_refs sr {around} WHERE ",
-            around = enclosing_join(RefRow::stored("sr"), &extents_name.to_string(), "n")
+             CROSS JOIN LATERAL (SELECT 1 FROM index.symbol_refs sr {around} WHERE {body} AND ",
+            around = enclosing_join(RefRow::stored("sr"), &extents_name.to_string(), "n"),
+            body = has_body_column("n")
         ))
         .eph_visibility("sr.layer", vis)
         .sql(format!(
@@ -677,8 +682,9 @@ pub(crate) fn ask_inside(
     EphSqlFragment::<diesel::sql_types::BigInt>::builder()
         .sql(format!(
             "SELECT p.id AS id, t.to_symbol AS symbol \
-             FROM ask_parents p JOIN index.symbol_refs t ON {} WHERE ",
-            sits_in("t", "p")
+             FROM ask_parents p JOIN index.symbol_refs t ON {} WHERE {} AND ",
+            sits_in("t", "p"),
+            has_body_column("p")
         ))
         .eph_visibility("t.layer", vis)
         .sql(and_passes("t", test))
@@ -1310,8 +1316,8 @@ mod agreement {
         format!(
             "SET search_path TO index, public;
              INSERT INTO symbol_instances
-                 (id, symbol, object_id, offset_range, instance_type, layer, nesting_level, dfs_enter, dfs_exit)
-             VALUES (501, 50, 2, int4range(0, 2000), {containment}, {root}, 0, 1000, 30000);",
+                 (id, symbol, object_id, offset_range, content_range, instance_type, layer, nesting_level, dfs_enter, dfs_exit)
+             VALUES (501, 50, 2, int4range(0, 2000), int4range(0, 2000), {containment}, {root}, 0, 1000, 30000);",
             containment = crate::symbols::InstanceType::Containment as i32,
             root = super::super::agreement::ROOT_LAYER,
         )

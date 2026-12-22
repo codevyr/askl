@@ -416,6 +416,7 @@ tokens! {
         Bare => "bare", "no relationship word was written: the edge read is the bare one";
         Carried => "carried", "the words reach the braces below too";
         Fenced => "fenced", "read apart, as a materialised part of the SQL statement: on an arm, read no further than its budget";
+        Bodies => "bodies", "the line selects its parent: it starts only at an instance of the parent that has a body (a definition, a file that was read, a place of a container), never at a declaration or a comment";
         Nolimit => "nolimit", "no limit: it returns what it asks for";
         Ordered => "ordered", "it returned as many rows as its limit, in order";
         Unordered => "unordered", "it returned as many rows as its limit, in no order";

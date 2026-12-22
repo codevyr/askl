@@ -28,7 +28,8 @@ use diesel::pg::Pg;
 use diesel::prelude::*;
 
 use super::fragments::{
-    enclosing_join, parent_decls_hold_the_reference, parent_decls_on, sits_in, Hint, RefRow,
+    enclosing_join, has_body, has_body_column, parent_decls_hold_the_reference, parent_decls_on,
+    sits_in, Hint, RefRow,
 };
 use super::mixins::{
     EphSqlFragment, EphVisibility, ParentsQuery, PARENT_DECLS_ALIAS, PARENT_SYMBOLS_ALIAS,
@@ -173,6 +174,8 @@ pub(crate) fn walk_points_paired(
 /// and the symbol the
 /// reference names stays with the declaration it sits in, so the core keeps
 /// the seed's rows from the pairs that survive instead of testing them back.
+/// The declaration is the line's parent end and is read only with a body
+/// ([`has_body`], unit BE).
 pub(crate) fn walk_referring_paired(
     points: &Relation,
     far_by_symbol: bool,
@@ -182,17 +185,19 @@ pub(crate) fn walk_referring_paired(
         .sql("SELECT pt.near_symbol AS near_symbol, pd.symbol AS symbol, pd.id AS id, ")
         .thing_in("pd", far_by_symbol)
         .sql(format!(
-            " AS thing FROM {points} pt {around} WHERE ",
+            " AS thing FROM {points} pt {around} WHERE {body} AND ",
             points = points.name(),
-            around = enclosing_join(RefRow::projected("pt"), "index.symbol_instances", "pd")
+            around = enclosing_join(RefRow::projected("pt"), "index.symbol_instances", "pd"),
+            body = has_body("pd")
         ))
         .eph_visibility("pd.layer", vis)
         .build()
 }
 
 /// A compiled core's test of `candidates` against a statement whose rows are
-/// known (`extents_name`, its extents): the candidates whose INSTANCE
-/// encloses a reference to one of its symbols, as `{prefix}_refs (id,
+/// known (`extents_name`, its extents): the candidates whose INSTANCE has a
+/// body (unit BE, the column [`has_body_column`]) and encloses a reference
+/// to one of its symbols, as `{prefix}_refs (id,
 /// symbol, thing)` (the caller keys them by their thing), read
 /// from THE SMALLER SIDE (unit A4b).  A lateral test makes one
 /// probe per candidate and symbol; reading the references to the symbols and
@@ -280,8 +285,9 @@ fn smaller_side_arms(
                 "(SELECT c.id AS id, c.symbol AS symbol, c.thing AS thing \
                    FROM (SELECT DISTINCT symbol FROM {extents_name}) n \
                    JOIN index.symbol_refs sr ON sr.to_symbol = n.symbol \
-                   JOIN {candidates} c ON {} WHERE ",
-                sits_in("sr", "c")
+                   JOIN {candidates} c ON {} WHERE {} AND ",
+                sits_in("sr", "c"),
+                has_body_column("c")
             ))
             .eph_visibility("sr.layer", vis)
             .sql(format!(
@@ -293,9 +299,10 @@ fn smaller_side_arms(
             ))
             .eph_visibility("sr.layer", vis)
             .sql(format!(
-                " AND sr.to_symbol = n.symbol AND {}{} LIMIT 1) hit WHERE NOT ({fewer_references}))",
+                " AND sr.to_symbol = n.symbol AND {}{} LIMIT 1) hit WHERE {} AND NOT ({fewer_references}))",
                 sits_in("sr", "c"),
-                and_passes("sr", test)
+                and_passes("sr", test),
+                has_body_column("c")
             ))
             .build(),
     )
@@ -330,15 +337,16 @@ pub(crate) fn ask_points(
 /// point in a parent names.  `complete` is the points' completeness test as
 /// a conjunct, or nothing.
 pub(crate) fn ask_answer(want: AskSide, complete: &str) -> String {
-    // The parents a reference belongs to.
+    // The parents a reference belongs to, the places with a body (unit BE).
     let referred = enclosing_join(RefRow::projected("t"), "ask_parents", "p");
+    let body = has_body_column("p");
     match want {
         AskSide::Parents => {
-            format!("SELECT DISTINCT p.id FROM ask_points t {referred} WHERE TRUE{complete}")
+            format!("SELECT DISTINCT p.id FROM ask_points t {referred} WHERE {body}{complete}")
         }
         AskSide::Children => format!(
             "SELECT y.id FROM ask_children y WHERE y.symbol IN \
-               (SELECT t.symbol FROM ask_points t {referred}){complete}"
+               (SELECT t.symbol FROM ask_points t {referred} WHERE {body}){complete}"
         ),
     }
 }
