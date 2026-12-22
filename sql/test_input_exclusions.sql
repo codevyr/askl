@@ -21,10 +21,10 @@ VALUES
     (1000001, NULL, decode(md5('fixture-root-exclusions-app'), 'hex'), 'root', TRUE),
     (1000002, NULL, decode(md5('fixture-root-exclusions-other'), 'hex'), 'root', TRUE);
 
-INSERT INTO projects (id, project_name, root_path, root_layer_id)
+INSERT INTO projects (id, project_name, root_path, root_layer_id, states_bodies)
 VALUES
-    (1, 'app', '/app', 1000001),
-    (2, 'other', '/other', 1000002);
+    (1, 'app', '/app', 1000001, TRUE),
+    (2, 'other', '/other', 1000002, TRUE);
 
 ALTER TABLE symbols          ALTER COLUMN layer SET DEFAULT 1000001;
 ALTER TABLE symbol_instances ALTER COLUMN layer SET DEFAULT 1000001;
@@ -47,17 +47,17 @@ VALUES (1, 'app.main', 1, 1, 1),
        (6, 'app.stop', 1, 1, 1),
        (12, 'app.init', 1, 1, 1);
 
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-VALUES (10, 1, 1, int4range(100, 500), 1),
-       (20, 2, 2, int4range(10, 20), 1),
-       (30, 3, 2, int4range(30, 40), 1),
-       (40, 4, 2, int4range(50, 60), 1),
-       (41, 8, 2, int4range(70, 80), 1),
-       (42, 9, 2, int4range(90, 100), 1),
-       (43, 11, 2, int4range(110, 120), 1),
-       (50, 5, 1, int4range(600, 700), 1),
-       (60, 6, 1, int4range(800, 900), 1),
-       (80, 12, 1, int4range(1000, 1100), 1);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+VALUES (10, 1, 1, int4range(100, 500), int4range(100, 500), 1),
+       (20, 2, 2, int4range(10, 20), int4range(10, 20), 1),
+       (30, 3, 2, int4range(30, 40), int4range(30, 40), 1),
+       (40, 4, 2, int4range(50, 60), int4range(50, 60), 1),
+       (41, 8, 2, int4range(70, 80), int4range(70, 80), 1),
+       (42, 9, 2, int4range(90, 100), int4range(90, 100), 1),
+       (43, 11, 2, int4range(110, 120), int4range(110, 120), 1),
+       (50, 5, 1, int4range(600, 700), int4range(600, 700), 1),
+       (60, 6, 1, int4range(800, 900), int4range(800, 900), 1),
+       (80, 12, 1, int4range(1000, 1100), int4range(1000, 1100), 1);
 
 INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range)
 VALUES (2, 1, int4range(110, 115)),
@@ -82,8 +82,8 @@ VALUES (3, 2, 'x.go', '/other/x.go', 'go', 'hx');
 INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
 VALUES (7, 'other.Sprintf', 2, 1, 1);
 
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-VALUES (70, 7, 3, int4range(10, 20), 1);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+VALUES (70, 7, 3, int4range(10, 20), int4range(10, 20), 1);
 
 ALTER TABLE symbols          ALTER COLUMN layer DROP DEFAULT;
 ALTER TABLE symbol_instances ALTER COLUMN layer DROP DEFAULT;

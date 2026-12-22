@@ -145,7 +145,7 @@ funnel: roots=all
 query:
     { calls { calls { calls "plain" } } }
 answer:
-    node 90 of 9 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1900,2000) nest=0 dfs=9216..10240 name=- sig=- content=- | project=1 "stated" root=1000001 | [18..31 "calls \"plain\"" sym_lim=None list_lim=None]
+    node 90 of 9 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1900,2000) nest=0 dfs=9216..10240 name=- sig=- content=[1900,2000) | project=1 "stated" root=1000001 | [18..31 "calls \"plain\"" sym_lim=None list_lim=None]
 warnings:
     Note at 10..15 "calls": "`calls` found nothing that relates to `calls \"plain\"`" token=None suggestions=[] name_exists=false
 layers:
@@ -247,9 +247,9 @@ query:
 answer:
     edge 3/30 -> 5/50 at file 1 810..814
     edge 5/50 -> 9/90 at file 1 1020..1025
-    node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..5 "\"via\"" sym_lim=None list_lim=None]
-    node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "stated" root=1000001 | [8..13 "calls" sym_lim=None list_lim=None]
-    node 90 of 9 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1900,2000) nest=0 dfs=9216..10240 name=- sig=- content=- | project=1 "stated" root=1000001 | [16..28 "refs \"plain\"" sym_lim=None list_lim=None]
+    node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=[800,900) | project=1 "stated" root=1000001 | [0..5 "\"via\"" sym_lim=None list_lim=None]
+    node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=[1010,1030) | project=1 "stated" root=1000001 | [8..13 "calls" sym_lim=None list_lim=None]
+    node 90 of 9 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1900,2000) nest=0 dfs=9216..10240 name=- sig=- content=[1900,2000) | project=1 "stated" root=1000001 | [16..28 "refs \"plain\"" sym_lim=None list_lim=None]
     stated 3 -> 5: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
     stated 5 -> 9: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:

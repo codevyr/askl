@@ -6,8 +6,8 @@ query:
     func("foo") or func("bar")
 answer:
     edge 2/20 -> 3/30 at file 1 150..160
-    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..26 "func(\"foo\") or func(\"bar\")" sym_lim=None list_lim=None]
-    node 30 of 3 "testmodule.bar" path=testmodule.bar type=1 scope=Some(1) leaf="bar" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[200,300) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..26 "func(\"foo\") or func(\"bar\")" sym_lim=None list_lim=None]
+    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=[100,200) | project=1 "test_project" root=1000001 | [0..26 "func(\"foo\") or func(\"bar\")" sym_lim=None list_lim=None]
+    node 30 of 3 "testmodule.bar" path=testmodule.bar type=1 scope=Some(1) leaf="bar" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[200,300) nest=3 dfs=5120..6144 name=- sig=- content=[200,300) | project=1 "test_project" root=1000001 | [0..26 "func(\"foo\") or func(\"bar\")" sym_lim=None list_lim=None]
     stated 2 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
@@ -29,8 +29,8 @@ funnel: roots=all
 query:
     func("tar") or data("config.Port")
 answer:
-    node 94 of 4 "tar" path=tar type=1 scope=Some(1) leaf="tar" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=15360..16384 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..34 "func(\"tar\") or data(\"config.Port\")" sym_lim=None list_lim=None]
-    node 98 of 8 "config.Port" path=config.Port type=6 scope=Some(2) leaf="Port" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[980,989) nest=2 dfs=19456..20480 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..34 "func(\"tar\") or data(\"config.Port\")" sym_lim=None list_lim=None]
+    node 94 of 4 "tar" path=tar type=1 scope=Some(1) leaf="tar" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=15360..16384 name=- sig=- content=[940,949) | project=1 "test_project" root=1000001 | [0..34 "func(\"tar\") or data(\"config.Port\")" sym_lim=None list_lim=None]
+    node 98 of 8 "config.Port" path=config.Port type=6 scope=Some(2) leaf="Port" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[980,989) nest=2 dfs=19456..20480 name=- sig=- content=[980,989) | project=1 "test_project" root=1000001 | [0..34 "func(\"tar\") or data(\"config.Port\")" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
@@ -54,9 +54,9 @@ answer:
     edge 1/91 -> 2/92 at file 1 911..912
     edge 1/91 -> 2/92 at file 1 912..913
     edge 1/91 -> 7/97 at file 1 915..916
-    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "\"foo\"" sym_lim=None list_lim=None]
-    node 92 of 2 "foo.bar" path=foo.bar type=1 scope=Some(1) leaf="bar" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=13312..14336 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..73 "func(\"foo.bar\") or data(\"config.Debug\") or \"nothing_by_this_name\"" sym_lim=None list_lim=None]
-    node 97 of 7 "config.Debug" path=config.Debug type=6 scope=Some(2) leaf="Debug" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[970,979) nest=2 dfs=18432..19456 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..73 "func(\"foo.bar\") or data(\"config.Debug\") or \"nothing_by_this_name\"" sym_lim=None list_lim=None]
+    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=[910,919) | project=1 "test_project" root=1000001 | [0..5 "\"foo\"" sym_lim=None list_lim=None]
+    node 92 of 2 "foo.bar" path=foo.bar type=1 scope=Some(1) leaf="bar" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=13312..14336 name=- sig=- content=[920,929) | project=1 "test_project" root=1000001 | [8..73 "func(\"foo.bar\") or data(\"config.Debug\") or \"nothing_by_this_name\"" sym_lim=None list_lim=None]
+    node 97 of 7 "config.Debug" path=config.Debug type=6 scope=Some(2) leaf="Debug" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[970,979) nest=2 dfs=18432..19456 name=- sig=- content=[970,979) | project=1 "test_project" root=1000001 | [8..73 "func(\"foo.bar\") or data(\"config.Debug\") or \"nothing_by_this_name\"" sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 1 -> 7: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
@@ -96,7 +96,7 @@ funnel: roots=all
 query:
     func "tar" or "config.Port"
 answer:
-    node 94 of 4 "tar" path=tar type=1 scope=Some(1) leaf="tar" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=15360..16384 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..27 "func \"tar\" or \"config.Port\"" sym_lim=None list_lim=None]
+    node 94 of 4 "tar" path=tar type=1 scope=Some(1) leaf="tar" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=15360..16384 name=- sig=- content=[940,949) | project=1 "test_project" root=1000001 | [0..27 "func \"tar\" or \"config.Port\"" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:

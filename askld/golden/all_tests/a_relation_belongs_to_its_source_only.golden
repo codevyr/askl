@@ -7,9 +7,9 @@ query:
 answer:
     edge 2/20 -> 3/30 at file 1 160..170
     edge 2/20 -> 4/40 at file 1 172..180
-    node 20 of 2 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[150,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..13 "field(\"slot\")" sym_lim=None list_lim=None]
-    node 30 of 3 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[500,600) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..20 "func" sym_lim=None list_lim=None]
-    node 40 of 4 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[700,800) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..20 "func" sym_lim=None list_lim=None]
+    node 20 of 2 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[150,200) nest=3 dfs=4096..5120 name=- sig=- content=[150,200) | project=1 "test_project" root=1000001 | [0..13 "field(\"slot\")" sym_lim=None list_lim=None]
+    node 30 of 3 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[500,600) nest=2 dfs=5120..6144 name=- sig=- content=[500,600) | project=1 "test_project" root=1000001 | [16..20 "func" sym_lim=None list_lim=None]
+    node 40 of 4 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[700,800) nest=2 dfs=6144..7168 name=- sig=- content=[700,800) | project=1 "test_project" root=1000001 | [16..20 "func" sym_lim=None list_lim=None]
     stated 2 -> 3: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
     stated 2 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
@@ -49,8 +49,8 @@ query:
     type("ops") { refs func }
 answer:
     edge 1/10 -> 4/40 at file 1 172..180
-    node 10 of 1 "ops" path=ops type=5 scope=Some(1) leaf="ops" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[100,400) nest=2 dfs=3072..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..11 "type(\"ops\")" sym_lim=None list_lim=None]
-    node 40 of 4 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[700,800) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "refs func" sym_lim=None list_lim=None]
+    node 10 of 1 "ops" path=ops type=5 scope=Some(1) leaf="ops" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[100,400) nest=2 dfs=3072..5120 name=- sig=- content=[100,400) | project=1 "test_project" root=1000001 | [0..11 "type(\"ops\")" sym_lim=None list_lim=None]
+    node 40 of 4 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[700,800) nest=2 dfs=6144..7168 name=- sig=- content=[700,800) | project=1 "test_project" root=1000001 | [14..23 "refs func" sym_lim=None list_lim=None]
     stated 1 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
@@ -83,8 +83,8 @@ query:
     { holds "my_read" }
 answer:
     edge 2/20 -> 3/30 at file 1 160..170
-    node 20 of 2 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[150,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..19 "{ holds \"my_read\" }" sym_lim=None list_lim=None]
-    node 30 of 3 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[500,600) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..17 "holds \"my_read\"" sym_lim=None list_lim=None]
+    node 20 of 2 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[150,200) nest=3 dfs=4096..5120 name=- sig=- content=[150,200) | project=1 "test_project" root=1000001 | [0..19 "{ holds \"my_read\" }" sym_lim=None list_lim=None]
+    node 30 of 3 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[500,600) nest=2 dfs=5120..6144 name=- sig=- content=[500,600) | project=1 "test_project" root=1000001 | [2..17 "holds \"my_read\"" sym_lim=None list_lim=None]
     stated 2 -> 3: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
 warnings:
 layers:
@@ -120,10 +120,10 @@ answer:
     has 50/500 > 51/510
     has 51/510 > 2/20
     has 51/510 > 3/30
-    node 20 of 2 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[150,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..13 "{ \"my_read\" }" sym_lim=None list_lim=None]
-    node 30 of 3 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[500,600) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..11 "\"my_read\"" sym_lim=None list_lim=None]
-    node 500 of 50 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=1 "/ops.h" range=[0,2000) nest=0 dfs=1024..14336 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..13 "{ \"my_read\" }" sym_lim=None list_lim=None]
-    node 510 of 51 "/ops.h" path=ops_h type=2 scope=None leaf="ops_h" folded=false layer=1000001 | itype=6 obj=1 "/ops.h" range=[0,2000) nest=1 dfs=2048..14336 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..13 "{ \"my_read\" }" sym_lim=None list_lim=None]
+    node 20 of 2 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[150,200) nest=3 dfs=4096..5120 name=- sig=- content=[150,200) | project=1 "test_project" root=1000001 | [0..13 "{ \"my_read\" }" sym_lim=None list_lim=None]
+    node 30 of 3 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[500,600) nest=2 dfs=5120..6144 name=- sig=- content=[500,600) | project=1 "test_project" root=1000001 | [2..11 "\"my_read\"" sym_lim=None list_lim=None]
+    node 500 of 50 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=1 "/ops.h" range=[0,2000) nest=0 dfs=1024..14336 name=- sig=- content=[0,2000) | project=1 "test_project" root=1000001 | [0..13 "{ \"my_read\" }" sym_lim=None list_lim=None]
+    node 510 of 51 "/ops.h" path=ops_h type=2 scope=None leaf="ops_h" folded=false layer=1000001 | itype=6 obj=1 "/ops.h" range=[0,2000) nest=1 dfs=2048..14336 name=- sig=- content=[0,2000) | project=1 "test_project" root=1000001 | [0..13 "{ \"my_read\" }" sym_lim=None list_lim=None]
     stated 2 -> 3: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
 warnings:
 layers:
@@ -173,12 +173,12 @@ answer:
     has 51/510 > 1/10
     has 51/510 > 4/40
     has 51/510 > 5/60
-    node 10 of 1 "ops" path=ops type=5 scope=Some(1) leaf="ops" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[100,400) nest=2 dfs=3072..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..16 "{ refs \"plain\" }" sym_lim=None list_lim=None]
-    node 20 of 2 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[150,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..16 "{ refs \"plain\" }" sym_lim=None list_lim=None]
-    node 40 of 4 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[700,800) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..14 "refs \"plain\"" sym_lim=None list_lim=None]
-    node 500 of 50 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=1 "/ops.h" range=[0,2000) nest=0 dfs=1024..14336 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..16 "{ refs \"plain\" }" sym_lim=None list_lim=None]
-    node 510 of 51 "/ops.h" path=ops_h type=2 scope=None leaf="ops_h" folded=false layer=1000001 | itype=6 obj=1 "/ops.h" range=[0,2000) nest=1 dfs=2048..14336 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..16 "{ refs \"plain\" }" sym_lim=None list_lim=None]
-    node 60 of 5 "DEFINE_X" path=DEFINE_X type=7 scope=Some(1) leaf="DEFINE_X" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[900,1000) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..16 "{ refs \"plain\" }" sym_lim=None list_lim=None]
+    node 10 of 1 "ops" path=ops type=5 scope=Some(1) leaf="ops" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[100,400) nest=2 dfs=3072..5120 name=- sig=- content=[100,400) | project=1 "test_project" root=1000001 | [0..16 "{ refs \"plain\" }" sym_lim=None list_lim=None]
+    node 20 of 2 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[150,200) nest=3 dfs=4096..5120 name=- sig=- content=[150,200) | project=1 "test_project" root=1000001 | [0..16 "{ refs \"plain\" }" sym_lim=None list_lim=None]
+    node 40 of 4 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[700,800) nest=2 dfs=6144..7168 name=- sig=- content=[700,800) | project=1 "test_project" root=1000001 | [2..14 "refs \"plain\"" sym_lim=None list_lim=None]
+    node 500 of 50 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=1 "/ops.h" range=[0,2000) nest=0 dfs=1024..14336 name=- sig=- content=[0,2000) | project=1 "test_project" root=1000001 | [0..16 "{ refs \"plain\" }" sym_lim=None list_lim=None]
+    node 510 of 51 "/ops.h" path=ops_h type=2 scope=None leaf="ops_h" folded=false layer=1000001 | itype=6 obj=1 "/ops.h" range=[0,2000) nest=1 dfs=2048..14336 name=- sig=- content=[0,2000) | project=1 "test_project" root=1000001 | [0..16 "{ refs \"plain\" }" sym_lim=None list_lim=None]
+    node 60 of 5 "DEFINE_X" path=DEFINE_X type=7 scope=Some(1) leaf="DEFINE_X" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[900,1000) nest=2 dfs=7168..8192 name=- sig=- content=[900,1000) | project=1 "test_project" root=1000001 | [0..16 "{ refs \"plain\" }" sym_lim=None list_lim=None]
     stated 1 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 2 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 5 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -215,8 +215,8 @@ query:
     { declares "lock" }
 answer:
     edge 5/60 -> 6/70 at file 1 910..920
-    node 60 of 5 "DEFINE_X" path=DEFINE_X type=7 scope=Some(1) leaf="DEFINE_X" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[900,1000) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..19 "{ declares \"lock\" }" sym_lim=None list_lim=None]
-    node 70 of 6 "lock" path=lock type=6 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1100,1150) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..17 "declares \"lock\"" sym_lim=None list_lim=None]
+    node 60 of 5 "DEFINE_X" path=DEFINE_X type=7 scope=Some(1) leaf="DEFINE_X" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[900,1000) nest=2 dfs=7168..8192 name=- sig=- content=[900,1000) | project=1 "test_project" root=1000001 | [0..19 "{ declares \"lock\" }" sym_lim=None list_lim=None]
+    node 70 of 6 "lock" path=lock type=6 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1100,1150) nest=2 dfs=8192..9216 name=- sig=- content=[1100,1150) | project=1 "test_project" root=1000001 | [2..17 "declares \"lock\"" sym_lim=None list_lim=None]
     stated 5 -> 6: Stated { roles: Roles(0), plain: false, declares: true, holds: false }
 warnings:
 layers:
@@ -250,9 +250,9 @@ query:
 answer:
     edge 5/60 -> 4/40 at file 1 930..940
     edge 5/60 -> 6/70 at file 1 910..920
-    node 40 of 4 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[700,800) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [18..21 "{ }" sym_lim=None list_lim=None]
-    node 60 of 5 "DEFINE_X" path=DEFINE_X type=7 scope=Some(1) leaf="DEFINE_X" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[900,1000) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..17 "macro(\"DEFINE_X\")" sym_lim=None list_lim=None]
-    node 70 of 6 "lock" path=lock type=6 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1100,1150) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [18..21 "{ }" sym_lim=None list_lim=None]
+    node 40 of 4 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[700,800) nest=2 dfs=6144..7168 name=- sig=- content=[700,800) | project=1 "test_project" root=1000001 | [18..21 "{ }" sym_lim=None list_lim=None]
+    node 60 of 5 "DEFINE_X" path=DEFINE_X type=7 scope=Some(1) leaf="DEFINE_X" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[900,1000) nest=2 dfs=7168..8192 name=- sig=- content=[900,1000) | project=1 "test_project" root=1000001 | [0..17 "macro(\"DEFINE_X\")" sym_lim=None list_lim=None]
+    node 70 of 6 "lock" path=lock type=6 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1100,1150) nest=2 dfs=8192..9216 name=- sig=- content=[1100,1150) | project=1 "test_project" root=1000001 | [18..21 "{ }" sym_lim=None list_lim=None]
     stated 5 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 5 -> 6: Stated { roles: Roles(0), plain: false, declares: true, holds: false }
 warnings:
@@ -298,11 +298,11 @@ answer:
     has 51/510 > 1/10
     has 51/510 > 3/30
     has 51/510 > 4/40
-    node 10 of 1 "ops" path=ops type=5 scope=Some(1) leaf="ops" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[100,400) nest=2 dfs=3072..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [17..28 "type(\"ops\")" sym_lim=None list_lim=None]
-    node 20 of 2 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[150,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [31..44 "field(\"slot\")" sym_lim=None list_lim=None]
-    node 30 of 3 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[500,600) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [47..56 "\"my_read\"" sym_lim=None list_lim=None]
-    node 40 of 4 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[700,800) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [59..66 "\"plain\"" sym_lim=None list_lim=None]
-    node 510 of 51 "/ops.h" path=ops_h type=2 scope=None leaf="ops_h" folded=false layer=1000001 | itype=6 obj=1 "/ops.h" range=[0,2000) nest=1 dfs=2048..14336 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..14 "file(\"/ops.h\")" sym_lim=None list_lim=None]
+    node 10 of 1 "ops" path=ops type=5 scope=Some(1) leaf="ops" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[100,400) nest=2 dfs=3072..5120 name=- sig=- content=[100,400) | project=1 "test_project" root=1000001 | [17..28 "type(\"ops\")" sym_lim=None list_lim=None]
+    node 20 of 2 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[150,200) nest=3 dfs=4096..5120 name=- sig=- content=[150,200) | project=1 "test_project" root=1000001 | [31..44 "field(\"slot\")" sym_lim=None list_lim=None]
+    node 30 of 3 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[500,600) nest=2 dfs=5120..6144 name=- sig=- content=[500,600) | project=1 "test_project" root=1000001 | [47..56 "\"my_read\"" sym_lim=None list_lim=None]
+    node 40 of 4 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[700,800) nest=2 dfs=6144..7168 name=- sig=- content=[700,800) | project=1 "test_project" root=1000001 | [59..66 "\"plain\"" sym_lim=None list_lim=None]
+    node 510 of 51 "/ops.h" path=ops_h type=2 scope=None leaf="ops_h" folded=false layer=1000001 | itype=6 obj=1 "/ops.h" range=[0,2000) nest=1 dfs=2048..14336 name=- sig=- content=[0,2000) | project=1 "test_project" root=1000001 | [0..14 "file(\"/ops.h\")" sym_lim=None list_lim=None]
     stated 1 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 2 -> 3: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
     stated 2 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }

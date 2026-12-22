@@ -5,7 +5,7 @@ funnel: roots=all
 query:
     data { "foo" }
 answer:
-    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..12 "\"foo\"" sym_lim=None list_lim=None]
+    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=[100,200) | project=1 "test_project" root=1000001 | [7..12 "\"foo\"" sym_lim=None list_lim=None]
 warnings:
     Note at 0..4 "data": "`data` found nothing that relates to `\"foo\"`" token=None suggestions=[] name_exists=false
 layers:

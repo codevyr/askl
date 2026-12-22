@@ -5,7 +5,7 @@ funnel: roots=all
 query:
     layer { ephemeral_ref(to_symbol=5, from_object=1, start=55300, end=55310) }; layer { ephemeral_instance(symbol_id=4, object_id=1, start=55200, end=55300, instance_type=1) }; "tar"
 answer:
-    node 94 of 4 "tar" path=tar type=1 scope=Some(1) leaf="tar" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=15360..16384 name=- sig=- content=- | project=1 "test_project" root=1000001 | [174..179 "\"tar\"" sym_lim=None list_lim=None]
+    node 94 of 4 "tar" path=tar type=1 scope=Some(1) leaf="tar" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=15360..16384 name=- sig=- content=[940,949) | project=1 "test_project" root=1000001 | [174..179 "\"tar\"" sym_lim=None list_lim=None]
     node I:8d76f22b8a of 4 "tar" path=tar type=1 scope=Some(1) leaf="tar" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[55200,55300) nest=1 dfs=- name=- sig=- content=- | project=1 "test_project" root=1000001 | [77..82 "layer" sym_lim=None list_lim=None] [174..179 "\"tar\"" sym_lim=None list_lim=None]
 warnings:
     NoMatch at 0..5 "layer": "`layer` matched no symbols" token=None suggestions=[] name_exists=false

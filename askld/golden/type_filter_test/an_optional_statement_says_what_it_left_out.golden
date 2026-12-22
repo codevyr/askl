@@ -9,9 +9,9 @@ answer:
     edge 3/103 -> 6/106 at file 1 150..160
     has 3/103 > 5/105
     has 3/103 > 6/106
-    node 103 of 3 "func_a" path=func_a type=1 scope=None leaf="func_a" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[100,700) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..14 "func(\"func_a\")" sym_lim=None list_lim=None]
-    node 105 of 5 "macro_m" path=macro_m type=7 scope=None leaf="macro_m" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[500,600) nest=3 dfs=5120..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [15..17 "{}" sym_lim=None list_lim=None]
-    node 106 of 6 "data_d" path=data_d type=6 scope=None leaf="data_d" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[300,400) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [15..17 "{}" sym_lim=None list_lim=None]
+    node 103 of 3 "func_a" path=func_a type=1 scope=None leaf="func_a" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[100,700) nest=2 dfs=3072..7168 name=- sig=- content=[100,700) | project=1 "test_project" root=1000001 | [0..14 "func(\"func_a\")" sym_lim=None list_lim=None]
+    node 105 of 5 "macro_m" path=macro_m type=7 scope=None leaf="macro_m" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[500,600) nest=3 dfs=5120..7168 name=- sig=- content=[500,600) | project=1 "test_project" root=1000001 | [15..17 "{}" sym_lim=None list_lim=None]
+    node 106 of 6 "data_d" path=data_d type=6 scope=None leaf="data_d" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[300,400) nest=3 dfs=4096..5120 name=- sig=- content=[300,400) | project=1 "test_project" root=1000001 | [15..17 "{}" sym_lim=None list_lim=None]
     stated 3 -> 5: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 3 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
@@ -54,10 +54,10 @@ answer:
     has 1/101 > 2/102
     has 2/102 > 4/104
     has 4/104 > 9/109
-    node 101 of 1 "dir_root" path=dir_root type=4 scope=None leaf="dir_root" folded=false layer=1000001 | itype=5 obj=1 "/file_x.c" range=[0,20000) nest=0 dfs=1024..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..12 "{ \"data_g\" }" sym_lim=None list_lim=None]
-    node 102 of 2 "file_x" path=file_x type=2 scope=None leaf="file_x" folded=false layer=1000001 | itype=6 obj=1 "/file_x.c" range=[0,10000) nest=1 dfs=2048..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..12 "{ \"data_g\" }" sym_lim=None list_lim=None]
-    node 104 of 4 "func_b" path=func_b type=1 scope=None leaf="func_b" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[800,900) nest=2 dfs=7168..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..12 "{ \"data_g\" }" sym_lim=None list_lim=None]
-    node 109 of 9 "data_g" path=data_g type=6 scope=None leaf="data_g" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[830,840) nest=4 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..10 "\"data_g\"" sym_lim=None list_lim=None]
+    node 101 of 1 "dir_root" path=dir_root type=4 scope=None leaf="dir_root" folded=false layer=1000001 | itype=5 obj=1 "/file_x.c" range=[0,20000) nest=0 dfs=1024..10240 name=- sig=- content=[0,20000) | project=1 "test_project" root=1000001 | [0..12 "{ \"data_g\" }" sym_lim=None list_lim=None]
+    node 102 of 2 "file_x" path=file_x type=2 scope=None leaf="file_x" folded=false layer=1000001 | itype=6 obj=1 "/file_x.c" range=[0,10000) nest=1 dfs=2048..10240 name=- sig=- content=[0,10000) | project=1 "test_project" root=1000001 | [0..12 "{ \"data_g\" }" sym_lim=None list_lim=None]
+    node 104 of 4 "func_b" path=func_b type=1 scope=None leaf="func_b" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[800,900) nest=2 dfs=7168..10240 name=- sig=- content=[800,900) | project=1 "test_project" root=1000001 | [0..12 "{ \"data_g\" }" sym_lim=None list_lim=None]
+    node 109 of 9 "data_g" path=data_g type=6 scope=None leaf="data_g" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[830,840) nest=4 dfs=9216..10240 name=- sig=- content=[830,840) | project=1 "test_project" root=1000001 | [2..10 "\"data_g\"" sym_lim=None list_lim=None]
 warnings:
     LeftOut at 0..12 "{ \"data_g\" }": "`{ \"data_g\" }` leaves out 1 folded (macro-generated) symbol: `gen_g`. Add `unnest` to list it, or name it" token=None suggestions=[] name_exists=false
 layers:
@@ -96,8 +96,8 @@ query:
     func("func_b") { data }
 answer:
     has 4/104 > 9/109
-    node 104 of 4 "func_b" path=func_b type=1 scope=None leaf="func_b" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[800,900) nest=2 dfs=7168..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..14 "func(\"func_b\")" sym_lim=None list_lim=None]
-    node 109 of 9 "data_g" path=data_g type=6 scope=None leaf="data_g" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[830,840) nest=4 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [17..21 "data" sym_lim=None list_lim=None]
+    node 104 of 4 "func_b" path=func_b type=1 scope=None leaf="func_b" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[800,900) nest=2 dfs=7168..10240 name=- sig=- content=[800,900) | project=1 "test_project" root=1000001 | [0..14 "func(\"func_b\")" sym_lim=None list_lim=None]
+    node 109 of 9 "data_g" path=data_g type=6 scope=None leaf="data_g" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[830,840) nest=4 dfs=9216..10240 name=- sig=- content=[830,840) | project=1 "test_project" root=1000001 | [17..21 "data" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
@@ -134,7 +134,7 @@ funnel: roots=all
 query:
     func("func_b") { func }
 answer:
-    node 104 of 4 "func_b" path=func_b type=1 scope=None leaf="func_b" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[800,900) nest=2 dfs=7168..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..14 "func(\"func_b\")" sym_lim=None list_lim=None]
+    node 104 of 4 "func_b" path=func_b type=1 scope=None leaf="func_b" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[800,900) nest=2 dfs=7168..10240 name=- sig=- content=[800,900) | project=1 "test_project" root=1000001 | [0..14 "func(\"func_b\")" sym_lim=None list_lim=None]
 warnings:
     LeftOut at 17..21 "func": "`func` leaves out 1 folded (macro-generated) symbol: `gen_g`. Add `unnest` to list it, or name it" token=None suggestions=[] name_exists=false
 layers:

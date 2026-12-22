@@ -6,8 +6,8 @@ query:
     "b"{forced "c"}
 answer:
     edge 2/92 -> 3/93 at file 1 920..929
-    node 92 of 2 "b" path=b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"b\"" sym_lim=None list_lim=None]
-    node 93 of 3 "c" path=c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [4..14 "forced \"c\"" sym_lim=None list_lim=None]
+    node 92 of 2 "b" path=b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=[920,929) | project=1 "test_project" root=1000001 | [0..3 "\"b\"" sym_lim=None list_lim=None]
+    node 93 of 3 "c" path=c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=[930,939) | project=1 "test_project" root=1000001 | [4..14 "forced \"c\"" sym_lim=None list_lim=None]
     stated 2 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:

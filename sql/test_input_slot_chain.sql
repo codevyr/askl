@@ -25,8 +25,8 @@ VALUES (1000001, NULL, decode(md5('fixture-root-slot-chain'), 'hex'), 'root', TR
 
 -- What ingest would have observed (`projects.states_roles` and friends are
 -- set by the upload; a fixture is not uploaded, so it says so itself).
-INSERT INTO projects (id, project_name, root_path, root_layer_id, states_roles, has_declares, has_holds)
-VALUES (1, 'chain', '/chain', 1000001, TRUE, FALSE, TRUE);
+INSERT INTO projects (id, project_name, root_path, root_layer_id, states_roles, has_declares, has_holds, states_bodies)
+VALUES (1, 'chain', '/chain', 1000001, TRUE, FALSE, TRUE, TRUE);
 
 ALTER TABLE symbols          ALTER COLUMN layer SET DEFAULT 1000001;
 ALTER TABLE symbol_instances ALTER COLUMN layer SET DEFAULT 1000001;
@@ -52,20 +52,20 @@ VALUES (1,  'top',    1, 1, 1),
        (12, 'h2',     1, 1, 1),
        (13, 'bottom', 1, 1, 1);
 
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-VALUES (10,  1,  1, int4range(100, 200), 1),     -- top
-       (20,  2,  1, int4range(1000, 1100), 1),   -- ops
-       (30,  3,  1, int4range(1010, 1020), 1),   -- slot, inside ops
-       (40,  4,  1, int4range(2000, 2100), 1),   -- a1
-       (50,  5,  1, int4range(2100, 2200), 1),   -- a2
-       (60,  6,  1, int4range(2200, 2300), 1),   -- a3
-       (70,  7,  1, int4range(2300, 2400), 1),   -- a4
-       (80,  8,  1, int4range(3000, 3100), 1),   -- h1
-       (90,  9,  1, int4range(3100, 3200), 1),   -- b2
-       (100, 10, 1, int4range(3200, 3300), 1),   -- b3
-       (110, 11, 1, int4range(3300, 3400), 1),   -- b4
-       (120, 12, 1, int4range(3400, 3500), 1),   -- h2
-       (130, 13, 1, int4range(4000, 4100), 1);   -- bottom
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+VALUES (10,  1,  1, int4range(100, 200), int4range(100, 200), 1),     -- top
+       (20,  2,  1, int4range(1000, 1100), int4range(1000, 1100), 1),   -- ops
+       (30,  3,  1, int4range(1010, 1020), int4range(1010, 1020), 1),   -- slot, inside ops
+       (40,  4,  1, int4range(2000, 2100), int4range(2000, 2100), 1),   -- a1
+       (50,  5,  1, int4range(2100, 2200), int4range(2100, 2200), 1),   -- a2
+       (60,  6,  1, int4range(2200, 2300), int4range(2200, 2300), 1),   -- a3
+       (70,  7,  1, int4range(2300, 2400), int4range(2300, 2400), 1),   -- a4
+       (80,  8,  1, int4range(3000, 3100), int4range(3000, 3100), 1),   -- h1
+       (90,  9,  1, int4range(3100, 3200), int4range(3100, 3200), 1),   -- b2
+       (100, 10, 1, int4range(3200, 3300), int4range(3200, 3300), 1),   -- b3
+       (110, 11, 1, int4range(3300, 3400), int4range(3300, 3400), 1),   -- b4
+       (120, 12, 1, int4range(3400, 3500), int4range(3400, 3500), 1),   -- h2
+       (130, 13, 1, int4range(4000, 4100), int4range(4000, 4100), 1);   -- bottom
 
 -- Inside `top`: `ops->slot(x)` and `a1(x)`, each a CALL.
 INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range, roles)

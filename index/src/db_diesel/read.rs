@@ -66,6 +66,8 @@ mod connect;
 mod count;
 mod derive;
 mod drive;
+#[cfg(test)]
+mod fixtures_state_bodies_test;
 mod layers;
 mod loader;
 mod lookup;

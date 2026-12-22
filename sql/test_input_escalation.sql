@@ -11,8 +11,8 @@ INSERT INTO layers (id, parent_id, hash, kind, populated)
 OVERRIDING SYSTEM VALUE
 VALUES (1000001, NULL, decode(md5('fixture-root-esc'), 'hex'), 'root', TRUE);
 
-INSERT INTO projects (id, project_name, root_path, root_layer_id)
-VALUES (1, 'test_project', '/test_project', 1000001);
+INSERT INTO projects (id, project_name, root_path, root_layer_id, states_bodies)
+VALUES (1, 'test_project', '/test_project', 1000001, TRUE);
 
 ALTER TABLE symbols          ALTER COLUMN layer SET DEFAULT 1000001;
 ALTER TABLE symbol_instances ALTER COLUMN layer SET DEFAULT 1000001;
@@ -36,20 +36,20 @@ INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
 SELECT 200 + i, 'out_' || i, 1, 1, 1 FROM generate_series(1, 10) AS i;
 
 -- The module instance spans object 1, so it CONTAINS in_1..in_10 and nothing else.
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-VALUES (10, 1, 1, int4range(0, 10000), 5);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+VALUES (10, 1, 1, int4range(0, 10000), int4range(0, 10000), 5);
 
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-SELECT 1000 + i, 100 + i, 1, int4range(i * 100, i * 100 + 50), 1
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+SELECT 1000 + i, 100 + i, 1, int4range(i * 100, i * 100 + 50), int4range(i * 100, i * 100 + 50), 1
 FROM generate_series(1, 10) AS i;
 
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-SELECT 2000 + i, 200 + i, 2, int4range(i * 100, i * 100 + 50), 1
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+SELECT 2000 + i, 200 + i, 2, int4range(i * 100, i * 100 + 50), int4range(i * 100, i * 100 + 50), 1
 FROM generate_series(1, 10) AS i;
 
 -- `lock` is defined outside the module so containment alone never selects it.
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-VALUES (3000, 2, 2, int4range(9000, 9050), 1);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+VALUES (3000, 2, 2, int4range(9000, 9050), int4range(9000, 9050), 1);
 
 -- Ten callers of `lock`: in_1 (inside the module) and out_1..out_9 (outside).
 -- So parents-of-lock = 10, children-of-modx = 10, and the overlap is in_1.
@@ -77,15 +77,15 @@ INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
 SELECT 300 + i, 'd_' || i, 1, 6, 1 FROM generate_series(1, 4) AS i;   -- data (type 6)
 
 -- hot's own instance lives in object 3, away from its callers' ranges.
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-VALUES (3001, 3, 3, int4range(0, 50), 1);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+VALUES (3001, 3, 3, int4range(0, 50), int4range(0, 50), 1);
 
 -- Caller instances in object 3: two functions, then four data symbols.
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-SELECT 3200 + i, 400 + i, 3, int4range(i * 100, i * 100 + 50), 1
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+SELECT 3200 + i, 400 + i, 3, int4range(i * 100, i * 100 + 50), int4range(i * 100, i * 100 + 50), 1
 FROM generate_series(1, 2) AS i;
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-SELECT 3100 + i, 300 + i, 3, int4range((i + 2) * 100, (i + 2) * 100 + 50), 1
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+SELECT 3100 + i, 300 + i, 3, int4range((i + 2) * 100, (i + 2) * 100 + 50), int4range((i + 2) * 100, (i + 2) * 100 + 50), 1
 FROM generate_series(1, 4) AS i;
 
 -- Each caller makes one reference to `hot` (symbol 3) inside its own range.
@@ -110,11 +110,11 @@ INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
 SELECT 500 + i, 't_' || i, 1, 5, 1 FROM generate_series(1, 4) AS i;  -- Type (5)
 
 -- hub spans [0,500] so its four refs fall inside it; spoke spans [500,600].
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-VALUES (4001, 5, 4, int4range(0, 500), 1),
-       (4002, 6, 4, int4range(500, 600), 1);
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-SELECT 4100 + i, 500 + i, 4, int4range(1000 + i * 10, 1000 + i * 10 + 5), 1
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+VALUES (4001, 5, 4, int4range(0, 500), int4range(0, 500), 1),
+       (4002, 6, 4, int4range(500, 600), int4range(500, 600), 1);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+SELECT 4100 + i, 500 + i, 4, int4range(1000 + i * 10, 1000 + i * 10 + 5), int4range(1000 + i * 10, 1000 + i * 10 + 5), 1
 FROM generate_series(1, 4) AS i;
 
 -- hub -> t_1..t_4 (four out-edges); spoke -> t_1 (one).
@@ -135,9 +135,9 @@ VALUES (5, 1, 'mac.c', '/mac.c', 'cc', 'h5');
 INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
 VALUES (8, 'mac', 1, 1, 1);
 
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-VALUES (5001, 8, 5, int4range(0, 100), 1),    -- definition
-       (5002, 8, 5, int4range(200, 300), 3);  -- expansion
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+VALUES (5001, 8, 5, int4range(0, 100), int4range(0, 100), 1),    -- definition
+       (5002, 8, 5, int4range(200, 300), int4range(200, 300), 3);  -- expansion
 
 INSERT INTO symbol_refs(to_symbol, from_object, from_offset_range)
 VALUES (501, 5, int4range(10, 20)),
@@ -155,8 +155,8 @@ VALUES (6, 1, 'selfy.c', '/selfy.c', 'cc', 'h6');
 INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
 VALUES (9, 'selfy', 1, 1, 1);
 
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-VALUES (6001, 9, 6, int4range(0, 100), 1);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+VALUES (6001, 9, 6, int4range(0, 100), int4range(0, 100), 1);
 
 INSERT INTO symbol_refs(to_symbol, from_object, from_offset_range)
 VALUES (9, 6, int4range(10, 20)),

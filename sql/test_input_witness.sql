@@ -32,8 +32,8 @@ OVERRIDING SYSTEM VALUE
 VALUES (1000001, NULL, decode(md5('fixture-root-witness'), 'hex'), 'root', TRUE);
 
 INSERT INTO projects (id, project_name, root_path, root_layer_id,
-                      states_roles, has_declares, has_holds)
-VALUES (1, 'test_project', '/test_project', 1000001, TRUE, TRUE, TRUE);
+                      states_roles, has_declares, has_holds, states_bodies)
+VALUES (1, 'test_project', '/test_project', 1000001, TRUE, TRUE, TRUE, TRUE);
 
 ALTER TABLE symbols          ALTER COLUMN layer SET DEFAULT 1000001;
 ALTER TABLE symbol_instances ALTER COLUMN layer SET DEFAULT 1000001;
@@ -62,18 +62,18 @@ VALUES (1,  'caller',      1, 1, 1),
        (9,  'DEFINE_X',    1, 7, 1),
        (10, 'lock',        1, 6, 1);
 
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-VALUES (90,  9,  1, int4range(10, 60), 1),      -- DEFINE_X, in /ops.h
-       (20,  2,  1, int4range(700, 900), 1),    -- ops
-       (30,  3,  1, int4range(710, 730), 1),    -- slot, inside ops
-       (40,  4,  2, int4range(100, 200), 1),    -- my_read, in /drv.c
-       (50,  5,  2, int4range(300, 400), 1),    -- shared_read
-       (60,  6,  2, int4range(500, 600), 1),    -- bare
-       (10,  1,  2, int4range(700, 800), 1),    -- caller
-       (100, 10, 2, int4range(890, 904), 1),    -- lock
-       (80,  8,  2, int4range(1100, 1200), 1),  -- ghost
-       (51,  5,  3, int4range(100, 200), 1),    -- shared_read, in /other.c
-       (70,  7,  3, int4range(210, 290), 1);    -- late
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+VALUES (90,  9,  1, int4range(10, 60), int4range(10, 60), 1),      -- DEFINE_X, in /ops.h
+       (20,  2,  1, int4range(700, 900), int4range(700, 900), 1),    -- ops
+       (30,  3,  1, int4range(710, 730), int4range(710, 730), 1),    -- slot, inside ops
+       (40,  4,  2, int4range(100, 200), int4range(100, 200), 1),    -- my_read, in /drv.c
+       (50,  5,  2, int4range(300, 400), int4range(300, 400), 1),    -- shared_read
+       (60,  6,  2, int4range(500, 600), int4range(500, 600), 1),    -- bare
+       (10,  1,  2, int4range(700, 800), int4range(700, 800), 1),    -- caller
+       (100, 10, 2, int4range(890, 904), int4range(890, 904), 1),    -- lock
+       (80,  8,  2, int4range(1100, 1200), int4range(1100, 1200), 1),  -- ghost
+       (51,  5,  3, int4range(100, 200), int4range(100, 200), 1),    -- shared_read, in /other.c
+       (70,  7,  3, int4range(210, 290), int4range(210, 290), 1);    -- late
 
 -- On `slot`'s declaration: what the slot holds (relation 2).
 INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range, relation,

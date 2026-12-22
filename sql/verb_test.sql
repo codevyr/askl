@@ -8,9 +8,9 @@ VALUES
     (1000001, NULL, decode(md5('fixture-root-1'), 'hex'), 'root', TRUE),
     (1000002, NULL, decode(md5('fixture-root-2'), 'hex'), 'root', TRUE);
 
-INSERT INTO projects (id, project_name, root_path, root_layer_id)
+INSERT INTO projects (id, project_name, root_path, root_layer_id, states_bodies)
 VALUES
-    (1, 'test_project', '/test_project', 1000001);
+    (1, 'test_project', '/test_project', 1000001, TRUE);
 
 -- Project 1 section: symbols/instances/refs below inherit project 1's root layer.
 ALTER TABLE symbols          ALTER COLUMN layer SET DEFAULT 1000001;
@@ -37,16 +37,16 @@ INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
 VALUES (101, '/', 1, 4, NULL);
 
 -- File instance
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-VALUES (1001, 100, 1, int4range(0, 1000), 6);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+VALUES (1001, 100, 1, int4range(0, 1000), int4range(0, 1000), 6);
 
 -- Directory self-instance on sentinel object
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-VALUES (1002, 101, 2, int4range(0, 0), 4);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+VALUES (1002, 101, 2, int4range(0, 0), 'empty'::int4range, 4);
 
 -- Directory instance on /main.c for containment
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-VALUES (1003, 101, 1, int4range(0, 1000), 5);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+VALUES (1003, 101, 1, int4range(0, 1000), int4range(0, 1000), 5);
 
 -- Function symbols (type=1)
 INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
@@ -58,14 +58,14 @@ VALUES
     (5, 'sort.IsSorted', 1, 1, 1),
     (6, 'sort.Sort', 1, 1, 1);
 
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
 VALUES
-    (91, 1, 1, int4range(910, 919), 1),
-    (92, 2, 1, int4range(920, 929), 1),
-    (93, 3, 1, int4range(930, 939), 1),
-    (94, 4, 1, int4range(940, 949), 1),
-    (95, 5, 1, int4range(950, 959), 1),
-    (96, 6, 1, int4range(960, 969), 1);
+    (91, 1, 1, int4range(910, 919), int4range(910, 919), 1),
+    (92, 2, 1, int4range(920, 929), int4range(920, 929), 1),
+    (93, 3, 1, int4range(930, 939), int4range(930, 939), 1),
+    (94, 4, 1, int4range(940, 949), int4range(940, 949), 1),
+    (95, 5, 1, int4range(950, 959), int4range(950, 959), 1),
+    (96, 6, 1, int4range(960, 969), int4range(960, 969), 1);
 
 INSERT INTO
     symbol_refs(to_symbol, from_object, from_offset_range)
@@ -81,10 +81,10 @@ VALUES
     (7, 'config.Debug', 1, 6, 2),
     (8, 'config.Port', 1, 6, 2);
 
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
 VALUES
-    (97, 7, 1, int4range(970, 979), 1),
-    (98, 8, 1, int4range(980, 989), 1);
+    (97, 7, 1, int4range(970, 979), int4range(970, 979), 1),
+    (98, 8, 1, int4range(980, 989), int4range(980, 989), 1);
 
 -- Reference from function foo to data config.Debug
 INSERT INTO symbol_refs(to_symbol, from_object, from_offset_range)
@@ -109,16 +109,16 @@ VALUES
     (26, 'channels_a', 1, 6, 2),
     (27, 'channels_b', 1, 6, 2);
 
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
 VALUES
-    (200, 20, 1, int4range(100, 120), 1),
-    (210, 21, 1, int4range(200, 300), 1),
-    (220, 22, 1, int4range(300, 320), 1),
-    (230, 23, 1, int4range(320, 340), 1),
-    (240, 24, 1, int4range(340, 360), 1),
-    (250, 25, 1, int4range(360, 380), 1),
-    (260, 26, 1, int4range(380, 400), 1),
-    (270, 27, 1, int4range(400, 420), 1);
+    (200, 20, 1, int4range(100, 120), int4range(100, 120), 1),
+    (210, 21, 1, int4range(200, 300), int4range(200, 300), 1),
+    (220, 22, 1, int4range(300, 320), int4range(300, 320), 1),
+    (230, 23, 1, int4range(320, 340), int4range(320, 340), 1),
+    (240, 24, 1, int4range(340, 360), int4range(340, 360), 1),
+    (250, 25, 1, int4range(360, 380), int4range(360, 380), 1),
+    (260, 26, 1, int4range(380, 400), int4range(380, 400), 1),
+    (270, 27, 1, int4range(400, 420), int4range(400, 420), 1);
 
 -- driver refs id_table
 INSERT INTO symbol_refs(to_symbol, from_object, from_offset_range)
@@ -154,8 +154,8 @@ ALTER TABLE symbol_instances ALTER COLUMN layer SET DEFAULT 1000002;
 ALTER TABLE symbol_refs      ALTER COLUMN layer SET DEFAULT 1000002;
 ALTER TABLE objects          ALTER COLUMN layer SET DEFAULT 1000002;
 
-INSERT INTO projects (id, project_name, root_path, root_layer_id)
-VALUES (2, 'test_project_2', '/test_project_2', 1000002);
+INSERT INTO projects (id, project_name, root_path, root_layer_id, states_bodies)
+VALUES (2, 'test_project_2', '/test_project_2', 1000002, TRUE);
 
 INSERT INTO objects (id, project_id, module_path, filesystem_path, filetype, content_hash)
 VALUES (3, 2, 'main.c', '/src/main.c', 'cc', '');
@@ -165,8 +165,8 @@ INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
 VALUES (102, '/src/main.c', 2, 2, NULL);
 
 -- File instance for project 2's main.c
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-VALUES (1004, 102, 3, int4range(0, 500), 6);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+VALUES (1004, 102, 3, int4range(0, 500), int4range(0, 500), 6);
 
 -- File contents: both files have at least 2 lines so loc("main.c", "1") works.
 INSERT INTO object_contents (object_id, content)
@@ -193,8 +193,8 @@ ALTER TABLE objects          ALTER COLUMN layer SET DEFAULT 1000001;
 INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
 VALUES (9, 'wrap_loc_target', 1, 1, 1);
 
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-VALUES (99, 9, 1, int4range(0, 50), 1);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+VALUES (99, 9, 1, int4range(0, 50), int4range(0, 50), 1);
 
 ALTER TABLE symbols          ALTER COLUMN layer DROP DEFAULT;
 ALTER TABLE symbol_instances ALTER COLUMN layer DROP DEFAULT;

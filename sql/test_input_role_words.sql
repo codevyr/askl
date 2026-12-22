@@ -46,8 +46,8 @@
 --     fp      (data)  a function pointer that is no field; HOLDS `g_read`.
 --     g_read  (func)
 --
--- Project `silent` -- an index that states nothing: no roles, no relations
--- -- one file, /b.c:
+-- Project `silent` -- an index that states nothing: no roles, no relations,
+-- not its bodies (its rows carry them all the same) -- one file, /b.c:
 --
 --     old_caller (func)  names its own `shared` and `old_target`.
 --     shared, old_target (func); OLD_DEFINE (macro); old_lock (data)
@@ -61,9 +61,9 @@ VALUES (1000001, NULL, decode(md5('fixture-root-role-words-stated'), 'hex'), 'ro
 
 -- What ingest would have observed (`projects.states_roles` and friends are
 -- set by the upload; a fixture is not uploaded, so it says so itself).
-INSERT INTO projects (id, project_name, root_path, root_layer_id, states_roles, has_declares, has_holds)
-VALUES (1, 'stated', '/stated', 1000001, TRUE,  FALSE, TRUE),
-       (2, 'silent', '/silent', 1000002, FALSE, FALSE, FALSE);
+INSERT INTO projects (id, project_name, root_path, root_layer_id, states_roles, has_declares, has_holds, states_bodies)
+VALUES (1, 'stated', '/stated', 1000001, TRUE,  FALSE, TRUE, TRUE),
+       (2, 'silent', '/silent', 1000002, FALSE, FALSE, FALSE, FALSE);
 
 -- ---------------------------------------------------------------- stated
 ALTER TABLE symbols          ALTER COLUMN layer SET DEFAULT 1000001;
@@ -97,28 +97,28 @@ VALUES (1,  'caller',  1, 1, 1),
        (19, 'M2',      1, 7, 1),
        (20, 'user_of_m', 1, 1, 1);
 
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-VALUES (10,  1,  1, int4range(100, 500), 1),     -- caller
-       (20,  2,  1, int4range(600, 700), 1),     -- other
-       (30,  3,  1, int4range(800, 900), 1),     -- via
-       (40,  4,  1, int4range(1000, 1200), 1),   -- ops
-       (50,  5,  1, int4range(1010, 1030), 1),   -- slot, inside ops
-       (60,  6,  1, int4range(1300, 1400), 1),   -- my_read
-       (70,  7,  1, int4range(1500, 1600), 1),   -- hook
-       (80,  8,  1, int4range(1700, 1800), 1),   -- shared
-       (90,  9,  1, int4range(1900, 2000), 1),   -- plain
-       (100, 10, 1, int4range(2100, 2110), 1),   -- maybe
-       (110, 11, 1, int4range(2200, 2210), 1),   -- counter
-       (120, 12, 1, int4range(2300, 2310), 1),   -- T
-       (130, 13, 1, int4range(2400, 2410), 1),   -- M, the #define
-       (140, 14, 1, int4range(2500, 2550), 1),   -- direct
-       (150, 15, 1, int4range(2600, 2650), 1),   -- stored
-       (160, 16, 1, int4range(2700, 2750), 1),   -- twin (one static function)
-       (170, 17, 1, int4range(2800, 2850), 1),   -- twin (another)
-       (180, 18, 1, int4range(3000, 3100), 1),   -- noisy
-       (190, 19, 1, int4range(3200, 3210), 1),   -- M2, the #define
-       (200, 20, 1, int4range(3300, 3400), 1),   -- user_of_m
-       (165, 16, 1, int4range(3500, 3510), 2);   -- twin (the first), its declaration
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+VALUES (10,  1,  1, int4range(100, 500), int4range(100, 500), 1),     -- caller
+       (20,  2,  1, int4range(600, 700), int4range(600, 700), 1),     -- other
+       (30,  3,  1, int4range(800, 900), int4range(800, 900), 1),     -- via
+       (40,  4,  1, int4range(1000, 1200), int4range(1000, 1200), 1),   -- ops
+       (50,  5,  1, int4range(1010, 1030), int4range(1010, 1030), 1),   -- slot, inside ops
+       (60,  6,  1, int4range(1300, 1400), int4range(1300, 1400), 1),   -- my_read
+       (70,  7,  1, int4range(1500, 1600), int4range(1500, 1600), 1),   -- hook
+       (80,  8,  1, int4range(1700, 1800), int4range(1700, 1800), 1),   -- shared
+       (90,  9,  1, int4range(1900, 2000), int4range(1900, 2000), 1),   -- plain
+       (100, 10, 1, int4range(2100, 2110), int4range(2100, 2110), 1),   -- maybe
+       (110, 11, 1, int4range(2200, 2210), int4range(2200, 2210), 1),   -- counter
+       (120, 12, 1, int4range(2300, 2310), int4range(2300, 2310), 1),   -- T
+       (130, 13, 1, int4range(2400, 2410), int4range(2400, 2410), 1),   -- M, the #define
+       (140, 14, 1, int4range(2500, 2550), int4range(2500, 2550), 1),   -- direct
+       (150, 15, 1, int4range(2600, 2650), int4range(2600, 2650), 1),   -- stored
+       (160, 16, 1, int4range(2700, 2750), int4range(2700, 2750), 1),   -- twin (one static function)
+       (170, 17, 1, int4range(2800, 2850), int4range(2800, 2850), 1),   -- twin (another)
+       (180, 18, 1, int4range(3000, 3100), int4range(3000, 3100), 1),   -- noisy
+       (190, 19, 1, int4range(3200, 3210), int4range(3200, 3210), 1),   -- M2, the #define
+       (200, 20, 1, int4range(3300, 3400), int4range(3300, 3400), 1),   -- user_of_m
+       (165, 16, 1, int4range(3500, 3510), NULL, 2);   -- twin (the first), its declaration
 
 -- A function that calls through several slots.
 INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
@@ -143,27 +143,27 @@ VALUES (21, 'multi',   1, 1, 1),
        (39, 'g_read',  1, 1, 1),
        (40, 'twin',    1, 1, 1);
 
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-VALUES (210, 21, 1, int4range(4000, 4200), 1),   -- multi
-       (220, 22, 1, int4range(4300, 4500), 1),   -- ops2
-       (230, 23, 1, int4range(4310, 4320), 1),   -- slot_b, inside ops2
-       (240, 24, 1, int4range(4330, 4340), 1),   -- slot_c
-       (250, 25, 1, int4range(4350, 4360), 1),   -- slot_d
-       (260, 26, 1, int4range(4370, 4380), 1),   -- slot_e
-       (270, 27, 1, int4range(4390, 4400), 1),   -- slot_f
-       (280, 28, 1, int4range(4410, 4420), 1),   -- idle
-       (290, 29, 1, int4range(4430, 4440), 1),   -- quiet
-       (300, 30, 1, int4range(4600, 4650), 1),   -- helper
-       (310, 31, 1, int4range(4700, 4750), 1),   -- b_read
-       (320, 32, 1, int4range(4800, 4850), 1),   -- b_other
-       (330, 33, 1, int4range(4900, 4950), 1),   -- c_read
-       (340, 34, 1, int4range(5000, 5050), 1),   -- e_read
-       (350, 35, 1, int4range(5100, 5150), 1),   -- f_read
-       (360, 36, 1, int4range(5200, 5250), 1),   -- q_read
-       (370, 37, 1, int4range(5300, 5350), 1),   -- leaf
-       (380, 38, 1, int4range(5400, 5410), 1),   -- fp
-       (390, 39, 1, int4range(5500, 5550), 1),   -- g_read
-       (400, 40, 1, int4range(5600, 5650), 1);   -- twin (a third, named by nothing)
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+VALUES (210, 21, 1, int4range(4000, 4200), int4range(4000, 4200), 1),   -- multi
+       (220, 22, 1, int4range(4300, 4500), int4range(4300, 4500), 1),   -- ops2
+       (230, 23, 1, int4range(4310, 4320), int4range(4310, 4320), 1),   -- slot_b, inside ops2
+       (240, 24, 1, int4range(4330, 4340), int4range(4330, 4340), 1),   -- slot_c
+       (250, 25, 1, int4range(4350, 4360), int4range(4350, 4360), 1),   -- slot_d
+       (260, 26, 1, int4range(4370, 4380), int4range(4370, 4380), 1),   -- slot_e
+       (270, 27, 1, int4range(4390, 4400), int4range(4390, 4400), 1),   -- slot_f
+       (280, 28, 1, int4range(4410, 4420), int4range(4410, 4420), 1),   -- idle
+       (290, 29, 1, int4range(4430, 4440), int4range(4430, 4440), 1),   -- quiet
+       (300, 30, 1, int4range(4600, 4650), int4range(4600, 4650), 1),   -- helper
+       (310, 31, 1, int4range(4700, 4750), int4range(4700, 4750), 1),   -- b_read
+       (320, 32, 1, int4range(4800, 4850), int4range(4800, 4850), 1),   -- b_other
+       (330, 33, 1, int4range(4900, 4950), int4range(4900, 4950), 1),   -- c_read
+       (340, 34, 1, int4range(5000, 5050), int4range(5000, 5050), 1),   -- e_read
+       (350, 35, 1, int4range(5100, 5150), int4range(5100, 5150), 1),   -- f_read
+       (360, 36, 1, int4range(5200, 5250), int4range(5200, 5250), 1),   -- q_read
+       (370, 37, 1, int4range(5300, 5350), int4range(5300, 5350), 1),   -- leaf
+       (380, 38, 1, int4range(5400, 5410), int4range(5400, 5410), 1),   -- fp
+       (390, 39, 1, int4range(5500, 5550), int4range(5500, 5550), 1),   -- g_read
+       (400, 40, 1, int4range(5600, 5650), int4range(5600, 5650), 1);   -- twin (a third, named by nothing)
 
 -- Inside `multi`: six calls through a slot, one call by name ...
 INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range, roles)
@@ -268,12 +268,12 @@ VALUES (101, 'old_caller', 2, 1, 1),
        (104, 'OLD_DEFINE', 2, 7, 1),
        (105, 'old_lock',   2, 6, 1);
 
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-VALUES (1010, 101, 2, int4range(100, 300), 1),   -- old_caller
-       (1020, 102, 2, int4range(400, 500), 1),   -- shared
-       (1030, 103, 2, int4range(600, 700), 1),   -- old_target
-       (1040, 104, 2, int4range(800, 850), 1),   -- OLD_DEFINE
-       (1050, 105, 2, int4range(900, 910), 1);   -- old_lock
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+VALUES (1010, 101, 2, int4range(100, 300), int4range(100, 300), 1),   -- old_caller
+       (1020, 102, 2, int4range(400, 500), int4range(400, 500), 1),   -- shared
+       (1030, 103, 2, int4range(600, 700), int4range(600, 700), 1),   -- old_target
+       (1040, 104, 2, int4range(800, 850), int4range(800, 850), 1),   -- OLD_DEFINE
+       (1050, 105, 2, int4range(900, 910), int4range(900, 910), 1);   -- old_lock
 
 INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range)
 VALUES (102, 2, int4range(110, 116)),     -- shared(x): a call nobody recorded

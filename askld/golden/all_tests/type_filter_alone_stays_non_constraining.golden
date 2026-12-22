@@ -5,7 +5,7 @@ funnel: roots=all probe_cap=1000
 query:
     macro { "e" }
 answer:
-    node 95 of 5 "e" path=e type=1 scope=Some(1) leaf="e" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..11 "\"e\"" sym_lim=None list_lim=None]
+    node 95 of 5 "e" path=e type=1 scope=Some(1) leaf="e" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=7168..8192 name=- sig=- content=[950,959) | project=1 "test_project" root=1000001 | [8..11 "\"e\"" sym_lim=None list_lim=None]
 warnings:
     Note at 0..5 "macro": "`macro` found nothing that relates to `\"e\"`" token=None suggestions=[] name_exists=false
 layers:

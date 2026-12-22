@@ -5,7 +5,7 @@ funnel: roots=all
 query:
     any("macro_m")
 answer:
-    node 105 of 5 "macro_m" path=macro_m type=7 scope=None leaf="macro_m" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[500,600) nest=3 dfs=5120..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..14 "any(\"macro_m\")" sym_lim=None list_lim=None]
+    node 105 of 5 "macro_m" path=macro_m type=7 scope=None leaf="macro_m" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[500,600) nest=3 dfs=5120..7168 name=- sig=- content=[500,600) | project=1 "test_project" root=1000001 | [0..14 "any(\"macro_m\")" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:

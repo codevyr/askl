@@ -47,8 +47,8 @@ query:
     func { "a" }
 answer:
     edge 42/942 -> 1/91 at file 1 9421..9422
-    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..10 "\"a\"" sym_lim=None list_lim=None]
-    node 942 of 42 "main" path=main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[9420,9429) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=[910,919) | project=1 "test_project" root=1000001 | [7..10 "\"a\"" sym_lim=None list_lim=None]
+    node 942 of 42 "main" path=main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[9420,9429) nest=2 dfs=10240..11264 name=- sig=- content=[9420,9429) | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
     stated 42 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:

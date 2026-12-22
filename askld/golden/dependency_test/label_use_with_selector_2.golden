@@ -9,11 +9,11 @@ answer:
     edge 1/91 -> 2/92 at file 1 912..913
     edge 4/94 -> 5/95 at file 1 941..942
     edge 4/94 -> 6/96 at file 1 942..943
-    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..16 "label(\"foo\") \"a\"" sym_lim=None list_lim=None] [32..51 "#d union use(\"foo\")" sym_lim=None list_lim=None]
-    node 92 of 2 "b" path=b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [53..55 "{}" sym_lim=None list_lim=None]
-    node 94 of 4 "d" path=d type=1 scope=Some(1) leaf="d" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [32..51 "#d union use(\"foo\")" sym_lim=None list_lim=None]
-    node 95 of 5 "e" path=e type=1 scope=Some(1) leaf="e" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [53..55 "{}" sym_lim=None list_lim=None]
-    node 96 of 6 "f" path=f type=1 scope=Some(1) leaf="f" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[960,969) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [53..55 "{}" sym_lim=None list_lim=None]
+    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=[910,919) | project=1 "test_project" root=1000001 | [0..16 "label(\"foo\") \"a\"" sym_lim=None list_lim=None] [32..51 "#d union use(\"foo\")" sym_lim=None list_lim=None]
+    node 92 of 2 "b" path=b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=[920,929) | project=1 "test_project" root=1000001 | [53..55 "{}" sym_lim=None list_lim=None]
+    node 94 of 4 "d" path=d type=1 scope=Some(1) leaf="d" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=6144..7168 name=- sig=- content=[940,949) | project=1 "test_project" root=1000001 | [32..51 "#d union use(\"foo\")" sym_lim=None list_lim=None]
+    node 95 of 5 "e" path=e type=1 scope=Some(1) leaf="e" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=7168..8192 name=- sig=- content=[950,959) | project=1 "test_project" root=1000001 | [53..55 "{}" sym_lim=None list_lim=None]
+    node 96 of 6 "f" path=f type=1 scope=Some(1) leaf="f" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[960,969) nest=2 dfs=8192..9216 name=- sig=- content=[960,969) | project=1 "test_project" root=1000001 | [53..55 "{}" sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 4 -> 5: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 4 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }

@@ -14,11 +14,11 @@ answer:
     has 9002/910008 > 501/5010
     has 9002/910008 > 502/5020
     has 9002/910008 > 503/5030
-    node 130 of 13 "kfree" path=kfree type=1 scope=Some(1) leaf="kfree" folded=false layer=1000001 | itype=1 obj=7 "/mm/slab.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [38..45 "\"kfree\"" sym_lim=None list_lim=None]
-    node 5010 of 501 "m1" path=m1 type=1 scope=Some(1) leaf="m1" folded=false layer=1000001 | itype=1 obj=8 "/mm/chain.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [13..21 "has func" sym_lim=None list_lim=None]
-    node 5020 of 502 "m2" path=m2 type=1 scope=Some(1) leaf="m2" folded=false layer=1000001 | itype=1 obj=8 "/mm/chain.c" range=[300,400) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [24..28 "func" sym_lim=None list_lim=None]
-    node 5030 of 503 "m3" path=m3 type=1 scope=Some(1) leaf="m3" folded=false layer=1000001 | itype=1 obj=8 "/mm/chain.c" range=[500,600) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [31..35 "func" sym_lim=None list_lim=None]
-    node 910008 of 9002 "/mm" path=mm type=4 scope=None leaf="mm" folded=false layer=1000001 | itype=5 obj=8 "/mm/chain.c" range=[0,100000) nest=0 dfs=1024..14336 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..10 "dir(\"/mm\")" sym_lim=None list_lim=None]
+    node 130 of 13 "kfree" path=kfree type=1 scope=Some(1) leaf="kfree" folded=false layer=1000001 | itype=1 obj=7 "/mm/slab.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=[100,200) | project=1 "linux" root=1000001 | [38..45 "\"kfree\"" sym_lim=None list_lim=None]
+    node 5010 of 501 "m1" path=m1 type=1 scope=Some(1) leaf="m1" folded=false layer=1000001 | itype=1 obj=8 "/mm/chain.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=[100,200) | project=1 "linux" root=1000001 | [13..21 "has func" sym_lim=None list_lim=None]
+    node 5020 of 502 "m2" path=m2 type=1 scope=Some(1) leaf="m2" folded=false layer=1000001 | itype=1 obj=8 "/mm/chain.c" range=[300,400) nest=2 dfs=4096..5120 name=- sig=- content=[300,400) | project=1 "linux" root=1000001 | [24..28 "func" sym_lim=None list_lim=None]
+    node 5030 of 503 "m3" path=m3 type=1 scope=Some(1) leaf="m3" folded=false layer=1000001 | itype=1 obj=8 "/mm/chain.c" range=[500,600) nest=2 dfs=5120..6144 name=- sig=- content=[500,600) | project=1 "linux" root=1000001 | [31..35 "func" sym_lim=None list_lim=None]
+    node 910008 of 9002 "/mm" path=mm type=4 scope=None leaf="mm" folded=false layer=1000001 | itype=5 obj=8 "/mm/chain.c" range=[0,100000) nest=0 dfs=1024..14336 name=- sig=- content=[0,100000) | project=1 "linux" root=1000001 | [0..10 "dir(\"/mm\")" sym_lim=None list_lim=None]
     stated 501 -> 502: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 502 -> 503: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 503 -> 13: Stated { roles: Roles(0), plain: true, declares: false, holds: false }

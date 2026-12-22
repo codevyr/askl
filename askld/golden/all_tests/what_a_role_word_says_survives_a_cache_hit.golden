@@ -9,9 +9,9 @@ answer:
     edge 1/10 -> 7/70 at file 1 130..134
     edge 1/10 -> 8/80 at file 1 120..126
     edge 1/10 -> 8/80 at file 1 240..246
-    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"caller\"" sym_lim=None list_lim=None]
-    node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..16 "calls" sym_lim=None list_lim=None]
-    node 80 of 8 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1700,1800) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..16 "calls" sym_lim=None list_lim=None]
+    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=[100,500) | project=1 "stated" root=1000001 | [0..8 "\"caller\"" sym_lim=None list_lim=None]
+    node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=[1500,1600) | project=1 "stated" root=1000001 | [11..16 "calls" sym_lim=None list_lim=None]
+    node 80 of 8 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1700,1800) nest=0 dfs=8192..9216 name=- sig=- content=[1700,1800) | project=1 "stated" root=1000001 | [11..16 "calls" sym_lim=None list_lim=None]
     stated 1 -> 7: Stated { roles: Roles(5), plain: true, declares: false, holds: false }
     stated 1 -> 8: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
@@ -61,9 +61,9 @@ answer:
     edge 1/10 -> 7/70 at file 1 130..134
     edge 1/10 -> 8/80 at file 1 120..126
     edge 1/10 -> 8/80 at file 1 240..246
-    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"caller\"" sym_lim=None list_lim=None]
-    node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..16 "calls" sym_lim=None list_lim=None]
-    node 80 of 8 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1700,1800) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..16 "calls" sym_lim=None list_lim=None]
+    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=[100,500) | project=1 "stated" root=1000001 | [0..8 "\"caller\"" sym_lim=None list_lim=None]
+    node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=[1500,1600) | project=1 "stated" root=1000001 | [11..16 "calls" sym_lim=None list_lim=None]
+    node 80 of 8 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1700,1800) nest=0 dfs=8192..9216 name=- sig=- content=[1700,1800) | project=1 "stated" root=1000001 | [11..16 "calls" sym_lim=None list_lim=None]
     stated 1 -> 7: Stated { roles: Roles(5), plain: true, declares: false, holds: false }
     stated 1 -> 8: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
@@ -111,9 +111,9 @@ query:
 answer:
     edge 1/10 -> 8/80 at file 1 120..126
     edge 1/10 -> 8/80 at file 1 240..246
-    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..18 "{ calls \"shared\" }" sym_lim=None list_lim=None]
-    node 1020 of 102 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[400,500) nest=0 dfs=2048..3072 name=- sig=- content=- | project=2 "silent" root=1000002 | [2..16 "calls \"shared\"" sym_lim=None list_lim=None]
-    node 80 of 8 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1700,1800) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..16 "calls \"shared\"" sym_lim=None list_lim=None]
+    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=[100,500) | project=1 "stated" root=1000001 | [0..18 "{ calls \"shared\" }" sym_lim=None list_lim=None]
+    node 1020 of 102 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[400,500) nest=0 dfs=2048..3072 name=- sig=- content=[400,500) | project=2 "silent" root=1000002 | [2..16 "calls \"shared\"" sym_lim=None list_lim=None]
+    node 80 of 8 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1700,1800) nest=0 dfs=8192..9216 name=- sig=- content=[1700,1800) | project=1 "stated" root=1000001 | [2..16 "calls \"shared\"" sym_lim=None list_lim=None]
     stated 1 -> 8: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
     PassedOver at 0..18 "{ calls \"shared\" }": "the `silent` index states no roles; `calls` cannot match there. `refs` in place of `calls` lists its references" token=None suggestions=[] name_exists=false
@@ -165,9 +165,9 @@ query:
 answer:
     edge 1/10 -> 8/80 at file 1 120..126
     edge 1/10 -> 8/80 at file 1 240..246
-    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..18 "{ calls \"shared\" }" sym_lim=None list_lim=None]
-    node 1020 of 102 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[400,500) nest=0 dfs=2048..3072 name=- sig=- content=- | project=2 "silent" root=1000002 | [2..16 "calls \"shared\"" sym_lim=None list_lim=None]
-    node 80 of 8 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1700,1800) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..16 "calls \"shared\"" sym_lim=None list_lim=None]
+    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=[100,500) | project=1 "stated" root=1000001 | [0..18 "{ calls \"shared\" }" sym_lim=None list_lim=None]
+    node 1020 of 102 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[400,500) nest=0 dfs=2048..3072 name=- sig=- content=[400,500) | project=2 "silent" root=1000002 | [2..16 "calls \"shared\"" sym_lim=None list_lim=None]
+    node 80 of 8 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1700,1800) nest=0 dfs=8192..9216 name=- sig=- content=[1700,1800) | project=1 "stated" root=1000001 | [2..16 "calls \"shared\"" sym_lim=None list_lim=None]
     stated 1 -> 8: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
     PassedOver at 0..18 "{ calls \"shared\" }": "the `silent` index states no roles; `calls` cannot match there. `refs` in place of `calls` lists its references" token=None suggestions=[] name_exists=false
@@ -217,7 +217,7 @@ funnel: roots=all
 query:
     { calls "my_read" }
 answer:
-    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..17 "calls \"my_read\"" sym_lim=None list_lim=None]
+    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=[1300,1400) | project=1 "stated" root=1000001 | [2..17 "calls \"my_read\"" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 0..19 "{ calls \"my_read\" }": "nothing calls `\"my_read\"` directly; `slot` holds it (`⇢`): `{ calls field { holds \"my_read\" } }` goes through the slot" token=None suggestions=[] name_exists=false
 layers:
@@ -259,7 +259,7 @@ funnel: roots=all
 query:
     { calls "my_read" }
 answer:
-    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..17 "calls \"my_read\"" sym_lim=None list_lim=None]
+    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=[1300,1400) | project=1 "stated" root=1000001 | [2..17 "calls \"my_read\"" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 0..19 "{ calls \"my_read\" }": "nothing calls `\"my_read\"` directly; `slot` holds it (`⇢`): `{ calls field { holds \"my_read\" } }` goes through the slot" token=None suggestions=[] name_exists=false
 layers:
@@ -301,7 +301,7 @@ funnel: roots=all
 query:
     macro("OLD_DEFINE") { declares data }
 answer:
-    node 1040 of 104 "OLD_DEFINE" path=OLD_DEFINE type=7 scope=Some(1) leaf="OLD_DEFINE" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[800,850) nest=0 dfs=4096..5120 name=- sig=- content=- | project=2 "silent" root=1000002 | [0..19 "macro(\"OLD_DEFINE\")" sym_lim=None list_lim=None]
+    node 1040 of 104 "OLD_DEFINE" path=OLD_DEFINE type=7 scope=Some(1) leaf="OLD_DEFINE" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[800,850) nest=0 dfs=4096..5120 name=- sig=- content=[800,850) | project=2 "silent" root=1000002 | [0..19 "macro(\"OLD_DEFINE\")" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 0..19 "macro(\"OLD_DEFINE\")": "the `silent` index has no `declares` rows: nothing in it records what a macro declares" token=None suggestions=[] name_exists=false
 layers:
@@ -337,7 +337,7 @@ funnel: roots=all
 query:
     macro("OLD_DEFINE") { declares data }
 answer:
-    node 1040 of 104 "OLD_DEFINE" path=OLD_DEFINE type=7 scope=Some(1) leaf="OLD_DEFINE" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[800,850) nest=0 dfs=4096..5120 name=- sig=- content=- | project=2 "silent" root=1000002 | [0..19 "macro(\"OLD_DEFINE\")" sym_lim=None list_lim=None]
+    node 1040 of 104 "OLD_DEFINE" path=OLD_DEFINE type=7 scope=Some(1) leaf="OLD_DEFINE" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[800,850) nest=0 dfs=4096..5120 name=- sig=- content=[800,850) | project=2 "silent" root=1000002 | [0..19 "macro(\"OLD_DEFINE\")" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 0..19 "macro(\"OLD_DEFINE\")": "the `silent` index has no `declares` rows: nothing in it records what a macro declares" token=None suggestions=[] name_exists=false
 layers:

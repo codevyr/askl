@@ -5,8 +5,8 @@ funnel: roots=all
 query:
     @x "e"; @y "a"; #x union #y
 answer:
-    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..14 "@y \"a\"" sym_lim=None list_lim=None] [16..27 "#x union #y" sym_lim=None list_lim=None]
-    node 95 of 5 "e" path=e type=1 scope=Some(1) leaf="e" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=9216..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"e\"" sym_lim=None list_lim=None] [16..27 "#x union #y" sym_lim=None list_lim=None]
+    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=5120..6144 name=- sig=- content=[910,919) | project=1 "test_project" root=1000001 | [8..14 "@y \"a\"" sym_lim=None list_lim=None] [16..27 "#x union #y" sym_lim=None list_lim=None]
+    node 95 of 5 "e" path=e type=1 scope=Some(1) leaf="e" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=9216..11264 name=- sig=- content=[950,959) | project=1 "test_project" root=1000001 | [0..6 "@x \"e\"" sym_lim=None list_lim=None] [16..27 "#x union #y" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
@@ -40,8 +40,8 @@ funnel: roots=all
 query:
     @x "e"; @y "a"; #x union #y union #x
 answer:
-    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..14 "@y \"a\"" sym_lim=None list_lim=None] [16..36 "#x union #y union #x" sym_lim=None list_lim=None]
-    node 95 of 5 "e" path=e type=1 scope=Some(1) leaf="e" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=9216..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"e\"" sym_lim=None list_lim=None] [16..36 "#x union #y union #x" sym_lim=None list_lim=None]
+    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=5120..6144 name=- sig=- content=[910,919) | project=1 "test_project" root=1000001 | [8..14 "@y \"a\"" sym_lim=None list_lim=None] [16..36 "#x union #y union #x" sym_lim=None list_lim=None]
+    node 95 of 5 "e" path=e type=1 scope=Some(1) leaf="e" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=9216..11264 name=- sig=- content=[950,959) | project=1 "test_project" root=1000001 | [0..6 "@x \"e\"" sym_lim=None list_lim=None] [16..36 "#x union #y union #x" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:

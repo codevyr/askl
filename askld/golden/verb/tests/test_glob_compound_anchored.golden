@@ -5,8 +5,8 @@ funnel: roots=all
 query:
     g"sort.*"
 answer:
-    node 95 of 5 "sort.IsSorted" path=sort.IsSorted type=1 scope=Some(1) leaf="IsSorted" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=16384..17408 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..9 "g\"sort.*\"" sym_lim=None list_lim=None]
-    node 96 of 6 "sort.Sort" path=sort.Sort type=1 scope=Some(1) leaf="Sort" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[960,969) nest=2 dfs=17408..18432 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..9 "g\"sort.*\"" sym_lim=None list_lim=None]
+    node 95 of 5 "sort.IsSorted" path=sort.IsSorted type=1 scope=Some(1) leaf="IsSorted" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=16384..17408 name=- sig=- content=[950,959) | project=1 "test_project" root=1000001 | [0..9 "g\"sort.*\"" sym_lim=None list_lim=None]
+    node 96 of 6 "sort.Sort" path=sort.Sort type=1 scope=Some(1) leaf="Sort" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[960,969) nest=2 dfs=17408..18432 name=- sig=- content=[960,969) | project=1 "test_project" root=1000001 | [0..9 "g\"sort.*\"" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:

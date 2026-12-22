@@ -28,7 +28,7 @@ funnel: roots=all
 query:
     context hide("b"); "c" { context unhide("b") hide("b"); { } }
 answer:
-    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..22 "\"c\"" sym_lim=None list_lim=None]
+    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=[930,939) | project=1 "test_project" root=1000001 | [19..22 "\"c\"" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 56..59 "{ }": "`{ }` is empty because `hide(\"b\")` (line 1) hides what it would find: `test.b`. Write `unhide` on it (`unhide { }`) to find it here" token=None suggestions=[] name_exists=false
 layers:

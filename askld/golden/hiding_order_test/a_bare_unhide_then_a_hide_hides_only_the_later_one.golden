@@ -6,8 +6,8 @@ query:
     context hide("b"); "c" { context unhide hide("d"); { { } } }
 answer:
     edge 3/93 -> 2/92 at file 1 931..932
-    node 92 of 2 "test.b" path=test.b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [51..58 "{ { } }" sym_lim=None list_lim=None]
-    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..22 "\"c\"" sym_lim=None list_lim=None]
+    node 92 of 2 "test.b" path=test.b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=[920,929) | project=1 "test_project" root=1000001 | [51..58 "{ { } }" sym_lim=None list_lim=None]
+    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=[930,939) | project=1 "test_project" root=1000001 | [19..22 "\"c\"" sym_lim=None list_lim=None]
     stated 3 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
     PassedOver at 53..56 "{ }": "`{ }` is empty because `hide(\"d\")` (line 1) hides what it would find: `test.d`. Write `unhide` on it (`unhide { }`) to find it here, or `context unhide(\"d\")` in the braces of `{ { } }` for every statement there" token=None suggestions=[] name_exists=false
@@ -82,7 +82,7 @@ funnel: roots=all
 query:
     context unhide hide("b"); "c" { { } }
 answer:
-    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [26..29 "\"c\"" sym_lim=None list_lim=None]
+    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=[930,939) | project=1 "test_project" root=1000001 | [26..29 "\"c\"" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 8..14 "unhide": "`unhide` (line 1) shows nothing again: no `hide` comes before it" token=None suggestions=[] name_exists=false
     PassedOver at 32..35 "{ }": "`{ }` is empty because `hide(\"b\")` (line 1) hides what it would find: `test.b`. Write `unhide` on it (`unhide { }`) to find it here, or `context unhide(\"b\")` in the braces of `\"c\"` for every statement there" token=None suggestions=[] name_exists=false

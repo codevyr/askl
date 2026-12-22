@@ -9,9 +9,9 @@ answer:
     edge 1/10 -> 2/20 at file 1 120..124
     edge 1/10 -> 2/20 at file 1 130..134
     edge 1/10 -> 5/50 at file 1 140..145
-    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..8 "\"caller\"" sym_lim=None list_lim=None]
-    node 20 of 2 "hook" path=hook type=6 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,620) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [9..12 "{ }" sym_lim=None list_lim=None]
-    node 50 of 5 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1200,1300) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [9..12 "{ }" sym_lim=None list_lim=None]
+    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=[100,500) | project=1 "test_project" root=1000001 | [0..8 "\"caller\"" sym_lim=None list_lim=None]
+    node 20 of 2 "hook" path=hook type=6 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,620) nest=0 dfs=2048..3072 name=- sig=- content=[600,620) | project=1 "test_project" root=1000001 | [9..12 "{ }" sym_lim=None list_lim=None]
+    node 50 of 5 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1200,1300) nest=0 dfs=6144..7168 name=- sig=- content=[1200,1300) | project=1 "test_project" root=1000001 | [9..12 "{ }" sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(7), plain: true, declares: false, holds: false }
     stated 1 -> 5: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
@@ -49,8 +49,8 @@ query:
     "slot" { }
 answer:
     edge 3/30 -> 4/40 at file 1 712..716
-    node 30 of 3 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[710,730) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "\"slot\"" sym_lim=None list_lim=None]
-    node 40 of 4 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1000,1100) nest=0 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
+    node 30 of 3 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[710,730) nest=1 dfs=4096..5120 name=- sig=- content=[710,730) | project=1 "test_project" root=1000001 | [0..6 "\"slot\"" sym_lim=None list_lim=None]
+    node 40 of 4 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1000,1100) nest=0 dfs=5120..6144 name=- sig=- content=[1000,1100) | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
     stated 3 -> 4: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
 warnings:
 layers:

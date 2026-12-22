@@ -11,10 +11,10 @@ answer:
     has 1/101 > 2/102
     has 2/102 > 3/103
     has 3/103 > 6/106
-    node 101 of 1 "dir_root" path=dir_root type=4 scope=None leaf="dir_root" folded=false layer=1000001 | itype=5 obj=1 "/file_x.c" range=[0,20000) nest=0 dfs=1024..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "unnest" sym_lim=None list_lim=None]
-    node 102 of 2 "file_x" path=file_x type=2 scope=None leaf="file_x" folded=false layer=1000001 | itype=6 obj=1 "/file_x.c" range=[0,10000) nest=1 dfs=2048..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "unnest" sym_lim=None list_lim=None]
-    node 103 of 3 "func_a" path=func_a type=1 scope=None leaf="func_a" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[100,700) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "unnest" sym_lim=None list_lim=None]
-    node 106 of 6 "data_d" path=data_d type=6 scope=None leaf="data_d" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[300,400) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [9..17 "\"data_d\"" sym_lim=None list_lim=None]
+    node 101 of 1 "dir_root" path=dir_root type=4 scope=None leaf="dir_root" folded=false layer=1000001 | itype=5 obj=1 "/file_x.c" range=[0,20000) nest=0 dfs=1024..10240 name=- sig=- content=[0,20000) | project=1 "test_project" root=1000001 | [0..6 "unnest" sym_lim=None list_lim=None]
+    node 102 of 2 "file_x" path=file_x type=2 scope=None leaf="file_x" folded=false layer=1000001 | itype=6 obj=1 "/file_x.c" range=[0,10000) nest=1 dfs=2048..10240 name=- sig=- content=[0,10000) | project=1 "test_project" root=1000001 | [0..6 "unnest" sym_lim=None list_lim=None]
+    node 103 of 3 "func_a" path=func_a type=1 scope=None leaf="func_a" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[100,700) nest=2 dfs=3072..7168 name=- sig=- content=[100,700) | project=1 "test_project" root=1000001 | [0..6 "unnest" sym_lim=None list_lim=None]
+    node 106 of 6 "data_d" path=data_d type=6 scope=None leaf="data_d" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[300,400) nest=3 dfs=4096..5120 name=- sig=- content=[300,400) | project=1 "test_project" root=1000001 | [9..17 "\"data_d\"" sym_lim=None list_lim=None]
     stated 1 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 2 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 3 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }

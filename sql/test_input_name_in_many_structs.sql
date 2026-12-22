@@ -18,8 +18,8 @@ INSERT INTO layers (id, parent_id, hash, kind, populated)
 OVERRIDING SYSTEM VALUE
 VALUES (1000001, NULL, decode(md5('fixture-root-name-in-many-structs'), 'hex'), 'root', TRUE);
 
-INSERT INTO projects (id, project_name, root_path, root_layer_id)
-VALUES (1, 'test_project', '/test_project', 1000001);
+INSERT INTO projects (id, project_name, root_path, root_layer_id, states_bodies)
+VALUES (1, 'test_project', '/test_project', 1000001, TRUE);
 
 ALTER TABLE symbols          ALTER COLUMN layer SET DEFAULT 1000001;
 ALTER TABLE symbol_instances ALTER COLUMN layer SET DEFAULT 1000001;
@@ -39,15 +39,15 @@ SELECT i, 'S' || i, 1, 5, NULL FROM generate_series(1, 8) AS i;             -- t
 INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
 SELECT 10 + i, 'S' || i || '.lockf', 1, 8, NULL FROM generate_series(1, 8) AS i;  -- fields
 
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-VALUES (510, 51, 1, int4range(0, 20000), 6),      -- the file
-       (300, 30, 1, int4range(9000, 9100), 1),    -- guard
-       (301, 31, 1, int4range(9200, 9300), 1),    -- spare
-       (400, 40, 1, int4range(10000, 11000), 1);  -- busy
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-SELECT 100 + i, i, 1, int4range(i * 1000, i * 1000 + 500), 1 FROM generate_series(1, 8) AS i;
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-SELECT 200 + i, 10 + i, 1, int4range(i * 1000 + 100, i * 1000 + 150), 1
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+VALUES (510, 51, 1, int4range(0, 20000), int4range(0, 20000), 6),      -- the file
+       (300, 30, 1, int4range(9000, 9100), int4range(9000, 9100), 1),    -- guard
+       (301, 31, 1, int4range(9200, 9300), int4range(9200, 9300), 1),    -- spare
+       (400, 40, 1, int4range(10000, 11000), int4range(10000, 11000), 1);  -- busy
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+SELECT 100 + i, i, 1, int4range(i * 1000, i * 1000 + 500), int4range(i * 1000, i * 1000 + 500), 1 FROM generate_series(1, 8) AS i;
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+SELECT 200 + i, 10 + i, 1, int4range(i * 1000 + 100, i * 1000 + 150), int4range(i * 1000 + 100, i * 1000 + 150), 1
 FROM generate_series(1, 8) AS i;
 
 -- guard refers to S1.lockf once; busy refers to it 41 times.

@@ -24,8 +24,8 @@ INSERT INTO layers (id, parent_id, hash, kind, populated)
 OVERRIDING SYSTEM VALUE
 VALUES (1000001, NULL, decode(md5('fixture-root-many-occurrences-few-pairs'), 'hex'), 'root', TRUE);
 
-INSERT INTO projects (id, project_name, root_path, root_layer_id)
-VALUES (1, 'test_project', '/test_project', 1000001);
+INSERT INTO projects (id, project_name, root_path, root_layer_id, states_bodies)
+VALUES (1, 'test_project', '/test_project', 1000001, TRUE);
 
 ALTER TABLE symbols          ALTER COLUMN layer SET DEFAULT 1000001;
 ALTER TABLE symbol_instances ALTER COLUMN layer SET DEFAULT 1000001;
@@ -49,17 +49,17 @@ VALUES (51, '/big.c', 1, 2, NULL),   -- file
 
 UPDATE symbols SET folded = TRUE WHERE id = 15;
 
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-VALUES (510, 51, 1, int4range(0, 200000), 6),     -- the file
-       (10, 1, 1, int4range(10000, 20000), 1),    -- flood
-       (20, 2, 1, int4range(30000, 31000), 1),    -- quiet
-       (30, 3, 1, int4range(40000, 80000), 1),    -- torrent
-       (40, 4, 1, int4range(90000, 130000), 1),   -- brook
-       (110, 11, 1, int4range(100, 110), 1),      -- knob
-       (120, 12, 1, int4range(200, 210), 1),      -- dial
-       (130, 13, 1, int4range(300, 310), 1),      -- spare
-       (140, 14, 1, int4range(400, 410), 1),      -- only_q
-       (150, 15, 1, int4range(500, 510), 1);      -- hid
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+VALUES (510, 51, 1, int4range(0, 200000), int4range(0, 200000), 6),     -- the file
+       (10, 1, 1, int4range(10000, 20000), int4range(10000, 20000), 1),    -- flood
+       (20, 2, 1, int4range(30000, 31000), int4range(30000, 31000), 1),    -- quiet
+       (30, 3, 1, int4range(40000, 80000), int4range(40000, 80000), 1),    -- torrent
+       (40, 4, 1, int4range(90000, 130000), int4range(90000, 130000), 1),   -- brook
+       (110, 11, 1, int4range(100, 110), int4range(100, 110), 1),      -- knob
+       (120, 12, 1, int4range(200, 210), int4range(200, 210), 1),      -- dial
+       (130, 13, 1, int4range(300, 310), int4range(300, 310), 1),      -- spare
+       (140, 14, 1, int4range(400, 410), int4range(400, 410), 1),      -- only_q
+       (150, 15, 1, int4range(500, 510), int4range(500, 510), 1);      -- hid
 
 -- flood: 250 references to knob, 3 to dial, 1 to hid.
 INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range)

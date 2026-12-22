@@ -14,14 +14,14 @@ answer:
     edge 1/10 -> 8/80 at file 1 120..126
     edge 1/10 -> 8/80 at file 1 240..246
     edge 1/10 -> 9/90 at file 1 200..205
-    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"caller\"" sym_lim=None list_lim=None]
-    node 100 of 10 "maybe" path=maybe type=6 scope=Some(1) leaf="maybe" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2100,2110) nest=0 dfs=10240..11264 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..15 "refs" sym_lim=None list_lim=None]
-    node 110 of 11 "counter" path=counter type=6 scope=Some(1) leaf="counter" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2200,2210) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..15 "refs" sym_lim=None list_lim=None]
-    node 120 of 12 "T" path=T type=5 scope=Some(1) leaf="T" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2300,2310) nest=0 dfs=12288..13312 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..15 "refs" sym_lim=None list_lim=None]
-    node 130 of 13 "M" path=M type=7 scope=Some(1) leaf="M" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2400,2410) nest=0 dfs=13312..14336 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..15 "refs" sym_lim=None list_lim=None]
-    node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..15 "refs" sym_lim=None list_lim=None]
-    node 80 of 8 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1700,1800) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..15 "refs" sym_lim=None list_lim=None]
-    node 90 of 9 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1900,2000) nest=0 dfs=9216..10240 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..15 "refs" sym_lim=None list_lim=None]
+    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=[100,500) | project=1 "stated" root=1000001 | [0..8 "\"caller\"" sym_lim=None list_lim=None]
+    node 100 of 10 "maybe" path=maybe type=6 scope=Some(1) leaf="maybe" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2100,2110) nest=0 dfs=10240..11264 name=- sig=- content=[2100,2110) | project=1 "stated" root=1000001 | [11..15 "refs" sym_lim=None list_lim=None]
+    node 110 of 11 "counter" path=counter type=6 scope=Some(1) leaf="counter" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2200,2210) nest=0 dfs=11264..12288 name=- sig=- content=[2200,2210) | project=1 "stated" root=1000001 | [11..15 "refs" sym_lim=None list_lim=None]
+    node 120 of 12 "T" path=T type=5 scope=Some(1) leaf="T" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2300,2310) nest=0 dfs=12288..13312 name=- sig=- content=[2300,2310) | project=1 "stated" root=1000001 | [11..15 "refs" sym_lim=None list_lim=None]
+    node 130 of 13 "M" path=M type=7 scope=Some(1) leaf="M" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2400,2410) nest=0 dfs=13312..14336 name=- sig=- content=[2400,2410) | project=1 "stated" root=1000001 | [11..15 "refs" sym_lim=None list_lim=None]
+    node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=[1500,1600) | project=1 "stated" root=1000001 | [11..15 "refs" sym_lim=None list_lim=None]
+    node 80 of 8 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1700,1800) nest=0 dfs=8192..9216 name=- sig=- content=[1700,1800) | project=1 "stated" root=1000001 | [11..15 "refs" sym_lim=None list_lim=None]
+    node 90 of 9 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1900,2000) nest=0 dfs=9216..10240 name=- sig=- content=[1900,2000) | project=1 "stated" root=1000001 | [11..15 "refs" sym_lim=None list_lim=None]
     stated 1 -> 10: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 1 -> 11: Stated { roles: Roles(6), plain: true, declares: false, holds: false }
     stated 1 -> 12: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -61,9 +61,9 @@ answer:
     edge 1/10 -> 7/70 at file 1 130..134
     edge 1/10 -> 8/80 at file 1 120..126
     edge 1/10 -> 8/80 at file 1 240..246
-    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"caller\"" sym_lim=None list_lim=None]
-    node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..16 "calls" sym_lim=None list_lim=None]
-    node 80 of 8 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1700,1800) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..16 "calls" sym_lim=None list_lim=None]
+    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=[100,500) | project=1 "stated" root=1000001 | [0..8 "\"caller\"" sym_lim=None list_lim=None]
+    node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=[1500,1600) | project=1 "stated" root=1000001 | [11..16 "calls" sym_lim=None list_lim=None]
+    node 80 of 8 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1700,1800) nest=0 dfs=8192..9216 name=- sig=- content=[1700,1800) | project=1 "stated" root=1000001 | [11..16 "calls" sym_lim=None list_lim=None]
     stated 1 -> 7: Stated { roles: Roles(5), plain: true, declares: false, holds: false }
     stated 1 -> 8: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
@@ -111,8 +111,8 @@ query:
 answer:
     edge 1/10 -> 7/70 at file 1 110..114
     edge 1/10 -> 7/70 at file 1 130..134
-    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..16 "{ calls \"hook\" }" sym_lim=None list_lim=None]
-    node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..14 "calls \"hook\"" sym_lim=None list_lim=None]
+    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=[100,500) | project=1 "stated" root=1000001 | [0..16 "{ calls \"hook\" }" sym_lim=None list_lim=None]
+    node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=[1500,1600) | project=1 "stated" root=1000001 | [2..14 "calls \"hook\"" sym_lim=None list_lim=None]
     stated 1 -> 7: Stated { roles: Roles(5), plain: true, declares: false, holds: false }
 warnings:
     PassedOver at 0..16 "{ calls \"hook\" }": "`calls` passed over 1 symbol that names `\"hook\"` without stating a role: `other`. Whether it calls `\"hook\"` is not known; `refs \"hook\"` in its place lists it" token=None suggestions=[] name_exists=false
@@ -159,8 +159,8 @@ query:
 answer:
     edge 1/10 -> 7/70 at file 1 110..114
     edge 1/10 -> 7/70 at file 1 130..134
-    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
-    node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "stated" root=1000001 | [7..19 "calls \"hook\"" sym_lim=None list_lim=None]
+    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=[100,500) | project=1 "stated" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=[1500,1600) | project=1 "stated" root=1000001 | [7..19 "calls \"hook\"" sym_lim=None list_lim=None]
     stated 1 -> 7: Stated { roles: Roles(5), plain: true, declares: false, holds: false }
 warnings:
     PassedOver at 0..4 "func": "`calls` passed over 1 symbol matching `func` that names `\"hook\"` without stating a role: `other`. Whether it calls `\"hook\"` is not known; `refs \"hook\"` in its place lists it" token=None suggestions=[] name_exists=false
@@ -207,8 +207,8 @@ query:
 answer:
     edge 1/10 -> 7/70 at file 1 110..114
     edge 1/10 -> 7/70 at file 1 130..134
-    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"caller\"" sym_lim=None list_lim=None]
-    node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..23 "calls \"hook\"" sym_lim=None list_lim=None]
+    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=[100,500) | project=1 "stated" root=1000001 | [0..8 "\"caller\"" sym_lim=None list_lim=None]
+    node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=[1500,1600) | project=1 "stated" root=1000001 | [11..23 "calls \"hook\"" sym_lim=None list_lim=None]
     stated 1 -> 7: Stated { roles: Roles(5), plain: true, declares: false, holds: false }
 warnings:
 layers:
@@ -258,8 +258,8 @@ query:
     "caller" { writes }
 answer:
     edge 1/10 -> 11/110 at file 1 140..147
-    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"caller\"" sym_lim=None list_lim=None]
-    node 110 of 11 "counter" path=counter type=6 scope=Some(1) leaf="counter" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2200,2210) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..17 "writes" sym_lim=None list_lim=None]
+    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=[100,500) | project=1 "stated" root=1000001 | [0..8 "\"caller\"" sym_lim=None list_lim=None]
+    node 110 of 11 "counter" path=counter type=6 scope=Some(1) leaf="counter" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2200,2210) nest=0 dfs=11264..12288 name=- sig=- content=[2200,2210) | project=1 "stated" root=1000001 | [11..17 "writes" sym_lim=None list_lim=None]
     stated 1 -> 11: Stated { roles: Roles(6), plain: true, declares: false, holds: false }
 warnings:
     PassedOver at 0..8 "\"caller\"": "`writes` passed over 3 symbols that `\"caller\"` names without stating a role: `maybe`, `plain`, `shared`. Whether it writes them is not known; `refs` in its place lists them" token=None suggestions=[] name_exists=false
@@ -305,8 +305,8 @@ query:
     { writes "counter" }
 answer:
     edge 1/10 -> 11/110 at file 1 140..147
-    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..20 "{ writes \"counter\" }" sym_lim=None list_lim=None]
-    node 110 of 11 "counter" path=counter type=6 scope=Some(1) leaf="counter" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2200,2210) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..18 "writes \"counter\"" sym_lim=None list_lim=None]
+    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=[100,500) | project=1 "stated" root=1000001 | [0..20 "{ writes \"counter\" }" sym_lim=None list_lim=None]
+    node 110 of 11 "counter" path=counter type=6 scope=Some(1) leaf="counter" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2200,2210) nest=0 dfs=11264..12288 name=- sig=- content=[2200,2210) | project=1 "stated" root=1000001 | [2..18 "writes \"counter\"" sym_lim=None list_lim=None]
     stated 1 -> 11: Stated { roles: Roles(6), plain: true, declares: false, holds: false }
 warnings:
 layers:
@@ -349,9 +349,9 @@ answer:
     edge 1/10 -> 11/110 at file 1 140..147
     edge 1/10 -> 7/70 at file 1 110..114
     edge 1/10 -> 7/70 at file 1 130..134
-    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"caller\"" sym_lim=None list_lim=None]
-    node 110 of 11 "counter" path=counter type=6 scope=Some(1) leaf="counter" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2200,2210) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..16 "takes" sym_lim=None list_lim=None]
-    node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..16 "takes" sym_lim=None list_lim=None]
+    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=[100,500) | project=1 "stated" root=1000001 | [0..8 "\"caller\"" sym_lim=None list_lim=None]
+    node 110 of 11 "counter" path=counter type=6 scope=Some(1) leaf="counter" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2200,2210) nest=0 dfs=11264..12288 name=- sig=- content=[2200,2210) | project=1 "stated" root=1000001 | [11..16 "takes" sym_lim=None list_lim=None]
+    node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=[1500,1600) | project=1 "stated" root=1000001 | [11..16 "takes" sym_lim=None list_lim=None]
     stated 1 -> 11: Stated { roles: Roles(6), plain: true, declares: false, holds: false }
     stated 1 -> 7: Stated { roles: Roles(5), plain: true, declares: false, holds: false }
 warnings:
@@ -400,9 +400,9 @@ answer:
     edge 1/10 -> 11/110 at file 1 140..147
     edge 1/10 -> 7/70 at file 1 110..114
     edge 1/10 -> 7/70 at file 1 130..134
-    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"caller\"" sym_lim=None list_lim=None]
-    node 110 of 11 "counter" path=counter type=6 scope=Some(1) leaf="counter" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2200,2210) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..16 "reads" sym_lim=None list_lim=None]
-    node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..16 "reads" sym_lim=None list_lim=None]
+    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=[100,500) | project=1 "stated" root=1000001 | [0..8 "\"caller\"" sym_lim=None list_lim=None]
+    node 110 of 11 "counter" path=counter type=6 scope=Some(1) leaf="counter" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2200,2210) nest=0 dfs=11264..12288 name=- sig=- content=[2200,2210) | project=1 "stated" root=1000001 | [11..16 "reads" sym_lim=None list_lim=None]
+    node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=[1500,1600) | project=1 "stated" root=1000001 | [11..16 "reads" sym_lim=None list_lim=None]
     stated 1 -> 11: Stated { roles: Roles(6), plain: true, declares: false, holds: false }
     stated 1 -> 7: Stated { roles: Roles(5), plain: true, declares: false, holds: false }
 warnings:
@@ -450,8 +450,8 @@ query:
 answer:
     edge 1/10 -> 7/70 at file 1 110..114
     edge 1/10 -> 7/70 at file 1 130..134
-    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..16 "{ takes \"hook\" }" sym_lim=None list_lim=None]
-    node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..14 "takes \"hook\"" sym_lim=None list_lim=None]
+    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=[100,500) | project=1 "stated" root=1000001 | [0..16 "{ takes \"hook\" }" sym_lim=None list_lim=None]
+    node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=[1500,1600) | project=1 "stated" root=1000001 | [2..14 "takes \"hook\"" sym_lim=None list_lim=None]
     stated 1 -> 7: Stated { roles: Roles(5), plain: true, declares: false, holds: false }
 warnings:
     PassedOver at 0..16 "{ takes \"hook\" }": "`takes` passed over 1 symbol that names `\"hook\"` without stating a role: `other`. Whether it takes `\"hook\"` is not known; `refs \"hook\"` in its place lists it" token=None suggestions=[] name_exists=false
@@ -498,8 +498,8 @@ query:
 answer:
     edge 1/10 -> 7/70 at file 1 110..114
     edge 1/10 -> 7/70 at file 1 130..134
-    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..16 "{ reads \"hook\" }" sym_lim=None list_lim=None]
-    node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..14 "reads \"hook\"" sym_lim=None list_lim=None]
+    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=[100,500) | project=1 "stated" root=1000001 | [0..16 "{ reads \"hook\" }" sym_lim=None list_lim=None]
+    node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=[1500,1600) | project=1 "stated" root=1000001 | [2..14 "reads \"hook\"" sym_lim=None list_lim=None]
     stated 1 -> 7: Stated { roles: Roles(5), plain: true, declares: false, holds: false }
 warnings:
     PassedOver at 0..16 "{ reads \"hook\" }": "`reads` passed over 1 symbol that names `\"hook\"` without stating a role: `other`. Whether it reads `\"hook\"` is not known; `refs \"hook\"` in its place lists it" token=None suggestions=[] name_exists=false
@@ -545,8 +545,8 @@ query:
     { reads "counter" }
 answer:
     edge 1/10 -> 11/110 at file 1 140..147
-    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..19 "{ reads \"counter\" }" sym_lim=None list_lim=None]
-    node 110 of 11 "counter" path=counter type=6 scope=Some(1) leaf="counter" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2200,2210) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..17 "reads \"counter\"" sym_lim=None list_lim=None]
+    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=[100,500) | project=1 "stated" root=1000001 | [0..19 "{ reads \"counter\" }" sym_lim=None list_lim=None]
+    node 110 of 11 "counter" path=counter type=6 scope=Some(1) leaf="counter" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2200,2210) nest=0 dfs=11264..12288 name=- sig=- content=[2200,2210) | project=1 "stated" root=1000001 | [2..17 "reads \"counter\"" sym_lim=None list_lim=None]
     stated 1 -> 11: Stated { roles: Roles(6), plain: true, declares: false, holds: false }
 warnings:
 layers:
@@ -587,8 +587,8 @@ query:
     { writes "counter" }
 answer:
     edge 1/10 -> 11/110 at file 1 140..147
-    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..20 "{ writes \"counter\" }" sym_lim=None list_lim=None]
-    node 110 of 11 "counter" path=counter type=6 scope=Some(1) leaf="counter" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2200,2210) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..18 "writes \"counter\"" sym_lim=None list_lim=None]
+    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=[100,500) | project=1 "stated" root=1000001 | [0..20 "{ writes \"counter\" }" sym_lim=None list_lim=None]
+    node 110 of 11 "counter" path=counter type=6 scope=Some(1) leaf="counter" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2200,2210) nest=0 dfs=11264..12288 name=- sig=- content=[2200,2210) | project=1 "stated" root=1000001 | [2..18 "writes \"counter\"" sym_lim=None list_lim=None]
     stated 1 -> 11: Stated { roles: Roles(6), plain: true, declares: false, holds: false }
 warnings:
 layers:
@@ -629,8 +629,8 @@ query:
     { takes "counter" }
 answer:
     edge 1/10 -> 11/110 at file 1 140..147
-    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..19 "{ takes \"counter\" }" sym_lim=None list_lim=None]
-    node 110 of 11 "counter" path=counter type=6 scope=Some(1) leaf="counter" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2200,2210) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..17 "takes \"counter\"" sym_lim=None list_lim=None]
+    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=[100,500) | project=1 "stated" root=1000001 | [0..19 "{ takes \"counter\" }" sym_lim=None list_lim=None]
+    node 110 of 11 "counter" path=counter type=6 scope=Some(1) leaf="counter" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2200,2210) nest=0 dfs=11264..12288 name=- sig=- content=[2200,2210) | project=1 "stated" root=1000001 | [2..17 "takes \"counter\"" sym_lim=None list_lim=None]
     stated 1 -> 11: Stated { roles: Roles(6), plain: true, declares: false, holds: false }
 warnings:
 layers:
@@ -670,7 +670,7 @@ funnel: roots=all
 query:
     { writes "hook" }
 answer:
-    node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..15 "writes \"hook\"" sym_lim=None list_lim=None]
+    node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=[1500,1600) | project=1 "stated" root=1000001 | [2..15 "writes \"hook\"" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 0..17 "{ writes \"hook\" }": "`writes` passed over 1 symbol that names `\"hook\"` without stating a role: `other`. Whether it writes `\"hook\"` is not known; `refs \"hook\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
@@ -712,7 +712,7 @@ funnel: roots=all
 query:
     { calls "plain" }
 answer:
-    node 90 of 9 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1900,2000) nest=0 dfs=9216..10240 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..15 "calls \"plain\"" sym_lim=None list_lim=None]
+    node 90 of 9 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1900,2000) nest=0 dfs=9216..10240 name=- sig=- content=[1900,2000) | project=1 "stated" root=1000001 | [2..15 "calls \"plain\"" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 0..17 "{ calls \"plain\" }": "`calls` passed over 3 symbols that name `\"plain\"` without stating a role: `caller`, `ops`, `slot`. Whether they call `\"plain\"` is not known; `refs \"plain\"` in its place lists them" token=None suggestions=[] name_exists=false
 layers:
@@ -754,7 +754,7 @@ funnel: roots=all
 query:
     "other" { calls }
 answer:
-    node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..7 "\"other\"" sym_lim=None list_lim=None]
+    node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=[600,700) | project=1 "stated" root=1000001 | [0..7 "\"other\"" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 0..7 "\"other\"": "`calls` passed over 3 symbols that `\"other\"` names without stating a role: `hook`, `shared`, `stored`. Whether it calls them is not known; `refs` in its place lists them" token=None suggestions=[] name_exists=false
 layers:
@@ -798,7 +798,7 @@ funnel: roots=all
 query:
     "old_caller" { calls }
 answer:
-    node 1010 of 101 "old_caller" path=old_caller type=1 scope=Some(1) leaf="old_caller" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[100,300) nest=0 dfs=1024..2048 name=- sig=- content=- | project=2 "silent" root=1000002 | [0..12 "\"old_caller\"" sym_lim=None list_lim=None]
+    node 1010 of 101 "old_caller" path=old_caller type=1 scope=Some(1) leaf="old_caller" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[100,300) nest=0 dfs=1024..2048 name=- sig=- content=[100,300) | project=2 "silent" root=1000002 | [0..12 "\"old_caller\"" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 0..12 "\"old_caller\"": "the `silent` index states no roles; `calls` cannot match there. `refs` in place of `calls` lists its references" token=None suggestions=[] name_exists=false
 layers:
@@ -836,7 +836,7 @@ funnel: roots=all
 query:
     { writes "plain" }
 answer:
-    node 90 of 9 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1900,2000) nest=0 dfs=9216..10240 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..16 "writes \"plain\"" sym_lim=None list_lim=None]
+    node 90 of 9 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1900,2000) nest=0 dfs=9216..10240 name=- sig=- content=[1900,2000) | project=1 "stated" root=1000001 | [2..16 "writes \"plain\"" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 0..18 "{ writes \"plain\" }": "`writes` passed over 3 symbols that name `\"plain\"` without stating a role: `caller`, `ops`, `slot`. Whether they write `\"plain\"` is not known; `refs \"plain\"` in its place lists them" token=None suggestions=[] name_exists=false
 layers:
@@ -878,7 +878,7 @@ funnel: roots=all
 query:
     "other" { writes }
 answer:
-    node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..7 "\"other\"" sym_lim=None list_lim=None]
+    node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=[600,700) | project=1 "stated" root=1000001 | [0..7 "\"other\"" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 0..7 "\"other\"": "`writes` passed over 3 symbols that `\"other\"` names without stating a role: `hook`, `shared`, `stored`. Whether it writes them is not known; `refs` in its place lists them" token=None suggestions=[] name_exists=false
 layers:
@@ -922,7 +922,7 @@ funnel: roots=all
 query:
     "old_caller" { writes }
 answer:
-    node 1010 of 101 "old_caller" path=old_caller type=1 scope=Some(1) leaf="old_caller" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[100,300) nest=0 dfs=1024..2048 name=- sig=- content=- | project=2 "silent" root=1000002 | [0..12 "\"old_caller\"" sym_lim=None list_lim=None]
+    node 1010 of 101 "old_caller" path=old_caller type=1 scope=Some(1) leaf="old_caller" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[100,300) nest=0 dfs=1024..2048 name=- sig=- content=[100,300) | project=2 "silent" root=1000002 | [0..12 "\"old_caller\"" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 0..12 "\"old_caller\"": "the `silent` index states no roles; `writes` cannot match there. `refs` in place of `writes` lists its references" token=None suggestions=[] name_exists=false
 layers:
@@ -960,7 +960,7 @@ funnel: roots=all
 query:
     { takes "plain" }
 answer:
-    node 90 of 9 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1900,2000) nest=0 dfs=9216..10240 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..15 "takes \"plain\"" sym_lim=None list_lim=None]
+    node 90 of 9 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1900,2000) nest=0 dfs=9216..10240 name=- sig=- content=[1900,2000) | project=1 "stated" root=1000001 | [2..15 "takes \"plain\"" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 0..17 "{ takes \"plain\" }": "`takes` passed over 3 symbols that name `\"plain\"` without stating a role: `caller`, `ops`, `slot`. Whether they take `\"plain\"` is not known; `refs \"plain\"` in its place lists them" token=None suggestions=[] name_exists=false
 layers:
@@ -1002,7 +1002,7 @@ funnel: roots=all
 query:
     "other" { takes }
 answer:
-    node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..7 "\"other\"" sym_lim=None list_lim=None]
+    node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=[600,700) | project=1 "stated" root=1000001 | [0..7 "\"other\"" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 0..7 "\"other\"": "`takes` passed over 3 symbols that `\"other\"` names without stating a role: `hook`, `shared`, `stored`. Whether it takes them is not known; `refs` in its place lists them" token=None suggestions=[] name_exists=false
 layers:
@@ -1046,7 +1046,7 @@ funnel: roots=all
 query:
     "old_caller" { takes }
 answer:
-    node 1010 of 101 "old_caller" path=old_caller type=1 scope=Some(1) leaf="old_caller" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[100,300) nest=0 dfs=1024..2048 name=- sig=- content=- | project=2 "silent" root=1000002 | [0..12 "\"old_caller\"" sym_lim=None list_lim=None]
+    node 1010 of 101 "old_caller" path=old_caller type=1 scope=Some(1) leaf="old_caller" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[100,300) nest=0 dfs=1024..2048 name=- sig=- content=[100,300) | project=2 "silent" root=1000002 | [0..12 "\"old_caller\"" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 0..12 "\"old_caller\"": "the `silent` index states no roles; `takes` cannot match there. `refs` in place of `takes` lists its references" token=None suggestions=[] name_exists=false
 layers:
@@ -1084,7 +1084,7 @@ funnel: roots=all
 query:
     { reads "plain" }
 answer:
-    node 90 of 9 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1900,2000) nest=0 dfs=9216..10240 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..15 "reads \"plain\"" sym_lim=None list_lim=None]
+    node 90 of 9 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1900,2000) nest=0 dfs=9216..10240 name=- sig=- content=[1900,2000) | project=1 "stated" root=1000001 | [2..15 "reads \"plain\"" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 0..17 "{ reads \"plain\" }": "`reads` passed over 3 symbols that name `\"plain\"` without stating a role: `caller`, `ops`, `slot`. Whether they read `\"plain\"` is not known; `refs \"plain\"` in its place lists them" token=None suggestions=[] name_exists=false
 layers:
@@ -1126,7 +1126,7 @@ funnel: roots=all
 query:
     "other" { reads }
 answer:
-    node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..7 "\"other\"" sym_lim=None list_lim=None]
+    node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=[600,700) | project=1 "stated" root=1000001 | [0..7 "\"other\"" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 0..7 "\"other\"": "`reads` passed over 3 symbols that `\"other\"` names without stating a role: `hook`, `shared`, `stored`. Whether it reads them is not known; `refs` in its place lists them" token=None suggestions=[] name_exists=false
 layers:
@@ -1170,7 +1170,7 @@ funnel: roots=all
 query:
     "old_caller" { reads }
 answer:
-    node 1010 of 101 "old_caller" path=old_caller type=1 scope=Some(1) leaf="old_caller" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[100,300) nest=0 dfs=1024..2048 name=- sig=- content=- | project=2 "silent" root=1000002 | [0..12 "\"old_caller\"" sym_lim=None list_lim=None]
+    node 1010 of 101 "old_caller" path=old_caller type=1 scope=Some(1) leaf="old_caller" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[100,300) nest=0 dfs=1024..2048 name=- sig=- content=[100,300) | project=2 "silent" root=1000002 | [0..12 "\"old_caller\"" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 0..12 "\"old_caller\"": "the `silent` index states no roles; `reads` cannot match there. `refs` in place of `reads` lists its references" token=None suggestions=[] name_exists=false
 layers:
@@ -1208,7 +1208,7 @@ funnel: roots=all
 query:
     { calls "my_read" }
 answer:
-    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..17 "calls \"my_read\"" sym_lim=None list_lim=None]
+    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=[1300,1400) | project=1 "stated" root=1000001 | [2..17 "calls \"my_read\"" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 0..19 "{ calls \"my_read\" }": "nothing calls `\"my_read\"` directly; `slot` holds it (`⇢`): `{ calls field { holds \"my_read\" } }` goes through the slot" token=None suggestions=[] name_exists=false
 layers:
@@ -1250,7 +1250,7 @@ funnel: roots=all
 query:
     field("slot") { calls }
 answer:
-    node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..13 "field(\"slot\")" sym_lim=None list_lim=None]
+    node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=[1010,1030) | project=1 "stated" root=1000001 | [0..13 "field(\"slot\")" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 0..13 "field(\"slot\")": "`calls` passed over 1 symbol that `field(\"slot\")` names without stating a role: `plain`. Whether it calls it is not known; `refs` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
@@ -1297,9 +1297,9 @@ answer:
     edge 3/30 -> 14/140 at file 1 820..826
     edge 3/30 -> 5/50 at file 1 810..814
     edge 5/50 -> 14/140 at file 1 1026..1027
-    node 140 of 14 "direct" path=direct type=1 scope=Some(1) leaf="direct" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2500,2550) nest=0 dfs=14336..15360 name=- sig=- content=- | project=1 "stated" root=1000001 | [8..13 "calls" sym_lim=None list_lim=None]
-    node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..5 "\"via\"" sym_lim=None list_lim=None]
-    node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "stated" root=1000001 | [8..13 "calls" sym_lim=None list_lim=None]
+    node 140 of 14 "direct" path=direct type=1 scope=Some(1) leaf="direct" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2500,2550) nest=0 dfs=14336..15360 name=- sig=- content=[2500,2550) | project=1 "stated" root=1000001 | [8..13 "calls" sym_lim=None list_lim=None]
+    node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=[800,900) | project=1 "stated" root=1000001 | [0..5 "\"via\"" sym_lim=None list_lim=None]
+    node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=[1010,1030) | project=1 "stated" root=1000001 | [8..13 "calls" sym_lim=None list_lim=None]
     stated 3 -> 14: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
     stated 3 -> 5: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
     stated 5 -> 14: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
@@ -1340,8 +1340,8 @@ query:
     "via" { calls func }
 answer:
     edge 3/30 -> 14/140 at file 1 820..826
-    node 140 of 14 "direct" path=direct type=1 scope=Some(1) leaf="direct" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2500,2550) nest=0 dfs=14336..15360 name=- sig=- content=- | project=1 "stated" root=1000001 | [8..18 "calls func" sym_lim=None list_lim=None]
-    node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..5 "\"via\"" sym_lim=None list_lim=None]
+    node 140 of 14 "direct" path=direct type=1 scope=Some(1) leaf="direct" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2500,2550) nest=0 dfs=14336..15360 name=- sig=- content=[2500,2550) | project=1 "stated" root=1000001 | [8..18 "calls func" sym_lim=None list_lim=None]
+    node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=[800,900) | project=1 "stated" root=1000001 | [0..5 "\"via\"" sym_lim=None list_lim=None]
     stated 3 -> 14: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
     PassedOver at 8..18 "calls func": "`func` passed over 1 slot that `\"via\"` calls through: `slot`; follow it: `\"via\" { calls field { holds func } }`" token=None suggestions=[] name_exists=false
@@ -1393,8 +1393,8 @@ query:
     "via" { calls field }
 answer:
     edge 3/30 -> 5/50 at file 1 810..814
-    node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..5 "\"via\"" sym_lim=None list_lim=None]
-    node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "stated" root=1000001 | [8..19 "calls field" sym_lim=None list_lim=None]
+    node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=[800,900) | project=1 "stated" root=1000001 | [0..5 "\"via\"" sym_lim=None list_lim=None]
+    node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=[1010,1030) | project=1 "stated" root=1000001 | [8..19 "calls field" sym_lim=None list_lim=None]
     stated 3 -> 5: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
 layers:
@@ -1441,11 +1441,11 @@ answer:
     edge 5/50 -> 14/140 at file 1 1026..1027
     edge 5/50 -> 15/150 at file 1 1028..1029
     edge 5/50 -> 6/60 at file 1 1012..1019
-    node 140 of 14 "direct" path=direct type=1 scope=Some(1) leaf="direct" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2500,2550) nest=0 dfs=14336..15360 name=- sig=- content=- | project=1 "stated" root=1000001 | [22..32 "holds func" sym_lim=None list_lim=None]
-    node 150 of 15 "stored" path=stored type=1 scope=Some(1) leaf="stored" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2600,2650) nest=0 dfs=15360..16384 name=- sig=- content=- | project=1 "stated" root=1000001 | [22..32 "holds func" sym_lim=None list_lim=None]
-    node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..5 "\"via\"" sym_lim=None list_lim=None]
-    node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "stated" root=1000001 | [8..19 "calls field" sym_lim=None list_lim=None]
-    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [22..32 "holds func" sym_lim=None list_lim=None]
+    node 140 of 14 "direct" path=direct type=1 scope=Some(1) leaf="direct" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2500,2550) nest=0 dfs=14336..15360 name=- sig=- content=[2500,2550) | project=1 "stated" root=1000001 | [22..32 "holds func" sym_lim=None list_lim=None]
+    node 150 of 15 "stored" path=stored type=1 scope=Some(1) leaf="stored" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2600,2650) nest=0 dfs=15360..16384 name=- sig=- content=[2600,2650) | project=1 "stated" root=1000001 | [22..32 "holds func" sym_lim=None list_lim=None]
+    node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=[800,900) | project=1 "stated" root=1000001 | [0..5 "\"via\"" sym_lim=None list_lim=None]
+    node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=[1010,1030) | project=1 "stated" root=1000001 | [8..19 "calls field" sym_lim=None list_lim=None]
+    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=[1300,1400) | project=1 "stated" root=1000001 | [22..32 "holds func" sym_lim=None list_lim=None]
     stated 3 -> 14: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
     stated 3 -> 5: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
     stated 5 -> 14: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
@@ -1505,12 +1505,12 @@ answer:
     edge 5/50 -> 15/150 at file 1 1028..1029
     edge 5/50 -> 6/60 at file 1 1012..1019
     edge 5/50 -> 9/90 at file 1 1020..1025
-    node 140 of 14 "direct" path=direct type=1 scope=Some(1) leaf="direct" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2500,2550) nest=0 dfs=14336..15360 name=- sig=- content=- | project=1 "stated" root=1000001 | [22..26 "func" sym_lim=None list_lim=None]
-    node 150 of 15 "stored" path=stored type=1 scope=Some(1) leaf="stored" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2600,2650) nest=0 dfs=15360..16384 name=- sig=- content=- | project=1 "stated" root=1000001 | [22..26 "func" sym_lim=None list_lim=None]
-    node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..5 "\"via\"" sym_lim=None list_lim=None]
-    node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "stated" root=1000001 | [8..19 "calls field" sym_lim=None list_lim=None]
-    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [22..26 "func" sym_lim=None list_lim=None]
-    node 90 of 9 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1900,2000) nest=0 dfs=9216..10240 name=- sig=- content=- | project=1 "stated" root=1000001 | [22..26 "func" sym_lim=None list_lim=None]
+    node 140 of 14 "direct" path=direct type=1 scope=Some(1) leaf="direct" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2500,2550) nest=0 dfs=14336..15360 name=- sig=- content=[2500,2550) | project=1 "stated" root=1000001 | [22..26 "func" sym_lim=None list_lim=None]
+    node 150 of 15 "stored" path=stored type=1 scope=Some(1) leaf="stored" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2600,2650) nest=0 dfs=15360..16384 name=- sig=- content=[2600,2650) | project=1 "stated" root=1000001 | [22..26 "func" sym_lim=None list_lim=None]
+    node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=[800,900) | project=1 "stated" root=1000001 | [0..5 "\"via\"" sym_lim=None list_lim=None]
+    node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=[1010,1030) | project=1 "stated" root=1000001 | [8..19 "calls field" sym_lim=None list_lim=None]
+    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=[1300,1400) | project=1 "stated" root=1000001 | [22..26 "func" sym_lim=None list_lim=None]
+    node 90 of 9 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1900,2000) nest=0 dfs=9216..10240 name=- sig=- content=[1900,2000) | project=1 "stated" root=1000001 | [22..26 "func" sym_lim=None list_lim=None]
     stated 3 -> 14: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
     stated 3 -> 5: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
     stated 5 -> 14: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
@@ -1576,8 +1576,8 @@ query:
     "via" { calls field { calls func } }
 answer:
     edge 3/30 -> 5/50 at file 1 810..814
-    node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..5 "\"via\"" sym_lim=None list_lim=None]
-    node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "stated" root=1000001 | [8..19 "calls field" sym_lim=None list_lim=None]
+    node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=[800,900) | project=1 "stated" root=1000001 | [0..5 "\"via\"" sym_lim=None list_lim=None]
+    node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=[1010,1030) | project=1 "stated" root=1000001 | [8..19 "calls field" sym_lim=None list_lim=None]
     stated 3 -> 5: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
     PassedOver at 8..19 "calls field": "`calls` passed over 1 symbol matching `func` that `field` names without stating a role: `plain`. Whether it calls it is not known; `refs func` in its place lists it" token=None suggestions=[] name_exists=false
@@ -1643,8 +1643,8 @@ query:
     "via" { calls field { context calls; func } }
 answer:
     edge 3/30 -> 5/50 at file 1 810..814
-    node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..5 "\"via\"" sym_lim=None list_lim=None]
-    node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "stated" root=1000001 | [8..19 "calls field" sym_lim=None list_lim=None]
+    node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=[800,900) | project=1 "stated" root=1000001 | [0..5 "\"via\"" sym_lim=None list_lim=None]
+    node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=[1010,1030) | project=1 "stated" root=1000001 | [8..19 "calls field" sym_lim=None list_lim=None]
     stated 3 -> 5: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
     PassedOver at 8..19 "calls field": "`calls` passed over 1 symbol matching `func` that `field` names without stating a role: `plain`. Whether it calls it is not known; `refs func` in its place lists it" token=None suggestions=[] name_exists=false

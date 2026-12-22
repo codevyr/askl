@@ -7,9 +7,9 @@ query:
 answer:
     edge 3010/30101 -> 3011/30110 at file 63 805..808
     has 3103/310364 > 3010/30102
-    node 30101 of 3010 "LW_NAME" path=LW_NAME type=7 scope=Some(1) leaf="LW_NAME" folded=false layer=1000001 | itype=1 obj=63 "/law/core/lw_two_a.c" range=[800,820) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "linux" root=1000001 | [18..45 "has macro(\"LW_NAME\") symbol" sym_lim=None list_lim=None]
-    node 30110 of 3011 "LW_T" path=LW_T type=7 scope=Some(1) leaf="LW_T" folded=false layer=1000001 | itype=1 obj=61 "/law/inc/lw.h" range=[300,310) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [48..54 "\"LW_T\"" sym_lim=None list_lim=None]
-    node 310364 of 3103 "/law/drv" path=law.drv type=4 scope=None leaf="drv" folded=false layer=1000001 | itype=5 obj=64 "/law/drv/lw_two_b.c" range=[0,100000) nest=0 dfs=1024..8192 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..15 "dir(\"/law/drv\")" sym_lim=None list_lim=None]
+    node 30101 of 3010 "LW_NAME" path=LW_NAME type=7 scope=Some(1) leaf="LW_NAME" folded=false layer=1000001 | itype=1 obj=63 "/law/core/lw_two_a.c" range=[800,820) nest=2 dfs=6144..7168 name=- sig=- content=[800,820) | project=1 "linux" root=1000001 | [18..45 "has macro(\"LW_NAME\") symbol" sym_lim=None list_lim=None]
+    node 30110 of 3011 "LW_T" path=LW_T type=7 scope=Some(1) leaf="LW_T" folded=false layer=1000001 | itype=1 obj=61 "/law/inc/lw.h" range=[300,310) nest=2 dfs=5120..6144 name=- sig=- content=[300,310) | project=1 "linux" root=1000001 | [48..54 "\"LW_T\"" sym_lim=None list_lim=None]
+    node 310364 of 3103 "/law/drv" path=law.drv type=4 scope=None leaf="drv" folded=false layer=1000001 | itype=5 obj=64 "/law/drv/lw_two_b.c" range=[0,100000) nest=0 dfs=1024..8192 name=- sig=- content=[0,100000) | project=1 "linux" root=1000001 | [0..15 "dir(\"/law/drv\")" sym_lim=None list_lim=None]
     stated 3010 -> 3011: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:

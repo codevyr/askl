@@ -6,8 +6,8 @@ query:
     "f"{{}}
 answer:
     edge 6/96 -> 7/97 at file 1 961..962
-    node 96 of 6 "f" path=f type=1 scope=Some(1) leaf="f" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[960,969) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"f\"" sym_lim=None list_lim=None]
-    node 97 of 7 "g" path=g type=1 scope=Some(1) leaf="g" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[970,979) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [4..6 "{}" sym_lim=None list_lim=None]
+    node 96 of 6 "f" path=f type=1 scope=Some(1) leaf="f" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[960,969) nest=2 dfs=8192..9216 name=- sig=- content=[960,969) | project=1 "test_project" root=1000001 | [0..3 "\"f\"" sym_lim=None list_lim=None]
+    node 97 of 7 "g" path=g type=1 scope=Some(1) leaf="g" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[970,979) nest=2 dfs=9216..10240 name=- sig=- content=[970,979) | project=1 "test_project" root=1000001 | [4..6 "{}" sym_lim=None list_lim=None]
     stated 6 -> 7: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
     Note at 4..6 "{}": "`{}` found nothing that relates to `{}`" token=None suggestions=[] name_exists=false

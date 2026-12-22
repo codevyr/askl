@@ -5,7 +5,7 @@ funnel: roots=all read_cap=1
 query:
     "b"
 answer:
-    node 92 of 2 "b" path=b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"b\"" sym_lim=None list_lim=None]
+    node 92 of 2 "b" path=b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=[920,929) | project=1 "test_project" root=1000001 | [0..3 "\"b\"" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:

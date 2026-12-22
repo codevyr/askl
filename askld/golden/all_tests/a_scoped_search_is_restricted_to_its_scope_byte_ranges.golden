@@ -6,7 +6,7 @@ query:
     macro("COEXT_ATTR") { search("wq9") }
 answer:
     has 16/116 > S[L:b6ff693b87e6 search:wq9 search.wq9 9 wq9 f]/I:bdbd9a93a4
-    node 116 of 16 "COEXT_ATTR" path=COEXT_ATTR type=7 scope=Some(2) leaf="COEXT_ATTR" folded=false layer=1000001 | itype=3 obj=11 "/p1/coext.c" range=[0,21) nest=0 dfs=1024..10240 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..19 "macro(\"COEXT_ATTR\")" sym_lim=None list_lim=None]
+    node 116 of 16 "COEXT_ATTR" path=COEXT_ATTR type=7 scope=Some(2) leaf="COEXT_ATTR" folded=false layer=1000001 | itype=3 obj=11 "/p1/coext.c" range=[0,21) nest=0 dfs=1024..10240 name=- sig=- content=[0,21) | project=1 "search_proj_1" root=1000001 | [0..19 "macro(\"COEXT_ATTR\")" sym_lim=None list_lim=None]
     node I:bdbd9a93a4 of S[L:b6ff693b87e6 search:wq9 search.wq9 9 wq9 f] "search:wq9" path=search.wq9 type=9 scope=None leaf="wq9" folded=false layer=L:b6ff693b87e6 | itype=1 obj=11 "/p1/coext.c" range=[11,14) nest=3 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [22..35 "search(\"wq9\")" sym_lim=None list_lim=None]
 warnings:
 layers:
@@ -61,7 +61,7 @@ query:
     func("coext_show") { search("wq9") }
 answer:
     has 17/117 > S[L:05e5d895ab9c search:wq9 search.wq9 9 wq9 f]/I:922f2d5e7d
-    node 117 of 17 "coext_show" path=coext_show type=1 scope=Some(2) leaf="coext_show" folded=false layer=1000001 | itype=1 obj=11 "/p1/coext.c" range=[0,21) nest=1 dfs=2048..5120 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..18 "func(\"coext_show\")" sym_lim=None list_lim=None]
+    node 117 of 17 "coext_show" path=coext_show type=1 scope=Some(2) leaf="coext_show" folded=false layer=1000001 | itype=1 obj=11 "/p1/coext.c" range=[0,21) nest=1 dfs=2048..5120 name=- sig=- content=[0,21) | project=1 "search_proj_1" root=1000001 | [0..18 "func(\"coext_show\")" sym_lim=None list_lim=None]
     node I:922f2d5e7d of S[L:05e5d895ab9c search:wq9 search.wq9 9 wq9 f] "search:wq9" path=search.wq9 type=9 scope=None leaf="wq9" folded=false layer=L:05e5d895ab9c | itype=1 obj=11 "/p1/coext.c" range=[11,14) nest=3 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [21..34 "search(\"wq9\")" sym_lim=None list_lim=None]
 warnings:
 layers:

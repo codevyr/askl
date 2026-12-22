@@ -5,7 +5,7 @@ funnel: roots=all
 query:
     context hide(package("test")) unhide(package("test")); "c"
 answer:
-    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [55..58 "\"c\"" sym_lim=None list_lim=None]
+    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=[930,939) | project=1 "test_project" root=1000001 | [55..58 "\"c\"" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
@@ -28,9 +28,9 @@ query:
 answer:
     edge 2/92 -> 4/94 at file 1 921..922
     edge 3/93 -> 2/92 at file 1 931..932
-    node 92 of 2 "test.b" path=test.b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [37..40 "{ }" sym_lim=None list_lim=None]
-    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"c\"" sym_lim=None list_lim=None]
-    node 94 of 4 "test.d" path=test.d type=1 scope=Some(1) leaf="d" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [37..40 "{ }" sym_lim=None list_lim=None]
+    node 92 of 2 "test.b" path=test.b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=[920,929) | project=1 "test_project" root=1000001 | [37..40 "{ }" sym_lim=None list_lim=None]
+    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=[930,939) | project=1 "test_project" root=1000001 | [0..3 "\"c\"" sym_lim=None list_lim=None]
+    node 94 of 4 "test.d" path=test.d type=1 scope=Some(1) leaf="d" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=6144..7168 name=- sig=- content=[940,949) | project=1 "test_project" root=1000001 | [37..40 "{ }" sym_lim=None list_lim=None]
     stated 2 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 3 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
@@ -85,9 +85,9 @@ query:
 answer:
     edge 2/92 -> 4/94 at file 1 921..922
     edge 3/93 -> 2/92 at file 1 931..932
-    node 92 of 2 "test.b" path=test.b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [46..49 "{ }" sym_lim=None list_lim=None]
-    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"c\"" sym_lim=None list_lim=None]
-    node 94 of 4 "test.d" path=test.d type=1 scope=Some(1) leaf="d" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [46..49 "{ }" sym_lim=None list_lim=None]
+    node 92 of 2 "test.b" path=test.b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=[920,929) | project=1 "test_project" root=1000001 | [46..49 "{ }" sym_lim=None list_lim=None]
+    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=[930,939) | project=1 "test_project" root=1000001 | [0..3 "\"c\"" sym_lim=None list_lim=None]
+    node 94 of 4 "test.d" path=test.d type=1 scope=Some(1) leaf="d" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=6144..7168 name=- sig=- content=[940,949) | project=1 "test_project" root=1000001 | [46..49 "{ }" sym_lim=None list_lim=None]
     stated 2 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 3 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
@@ -140,7 +140,7 @@ funnel: roots=all
 query:
     "c" hide("c") unhide("c")
 answer:
-    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..25 "\"c\" hide(\"c\") unhide(\"c\")" sym_lim=None list_lim=None]
+    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=[930,939) | project=1 "test_project" root=1000001 | [0..25 "\"c\" hide(\"c\") unhide(\"c\")" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:

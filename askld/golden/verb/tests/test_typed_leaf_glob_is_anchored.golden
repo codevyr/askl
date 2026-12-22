@@ -22,8 +22,8 @@ funnel: roots=all
 query:
     func(g"foo*")
 answer:
-    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..13 "func(g\"foo*\")" sym_lim=None list_lim=None]
-    node 93 of 3 "foobar" path=foobar type=1 scope=Some(1) leaf="foobar" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=14336..15360 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..13 "func(g\"foo*\")" sym_lim=None list_lim=None]
+    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=[910,919) | project=1 "test_project" root=1000001 | [0..13 "func(g\"foo*\")" sym_lim=None list_lim=None]
+    node 93 of 3 "foobar" path=foobar type=1 scope=Some(1) leaf="foobar" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=14336..15360 name=- sig=- content=[930,939) | project=1 "test_project" root=1000001 | [0..13 "func(g\"foo*\")" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
@@ -44,7 +44,7 @@ funnel: roots=all
 query:
     func(g"*oo")
 answer:
-    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..12 "func(g\"*oo\")" sym_lim=None list_lim=None]
+    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=[910,919) | project=1 "test_project" root=1000001 | [0..12 "func(g\"*oo\")" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:

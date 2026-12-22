@@ -5,7 +5,7 @@ funnel: roots=all
 query:
     layer { ephemeral_instance(symbol_id=10, object_id=1, start=92000, end=92100, instance_type=1) }; "fn_basic"
 answer:
-    node 110 of 10 "fn_basic" path=fn_basic type=1 scope=Some(1) leaf="fn_basic" folded=false layer=1000001 | itype=1 obj=1 "/p1/basic.c" range=[0,16) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [98..108 "\"fn_basic\"" sym_lim=None list_lim=None]
+    node 110 of 10 "fn_basic" path=fn_basic type=1 scope=Some(1) leaf="fn_basic" folded=false layer=1000001 | itype=1 obj=1 "/p1/basic.c" range=[0,16) nest=0 dfs=1024..2048 name=- sig=- content=[0,16) | project=1 "search_proj_1" root=1000001 | [98..108 "\"fn_basic\"" sym_lim=None list_lim=None]
     node I:3a13ad2871 of 10 "fn_basic" path=fn_basic type=1 scope=Some(1) leaf="fn_basic" folded=false layer=1000001 | itype=1 obj=1 "/p1/basic.c" range=[92000,92100) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..5 "layer" sym_lim=None list_lim=None] [98..108 "\"fn_basic\"" sym_lim=None list_lim=None]
 warnings:
 layers:
@@ -47,7 +47,7 @@ funnel: roots=all
 query:
     layer { ephemeral_instance(symbol_id=10, object_id=1, start=92000, end=92100, instance_type=1) }; "fn_basic"
 answer:
-    node 110 of 10 "fn_basic" path=fn_basic type=1 scope=Some(1) leaf="fn_basic" folded=false layer=1000001 | itype=1 obj=1 "/p1/basic.c" range=[0,16) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [98..108 "\"fn_basic\"" sym_lim=None list_lim=None]
+    node 110 of 10 "fn_basic" path=fn_basic type=1 scope=Some(1) leaf="fn_basic" folded=false layer=1000001 | itype=1 obj=1 "/p1/basic.c" range=[0,16) nest=0 dfs=1024..2048 name=- sig=- content=[0,16) | project=1 "search_proj_1" root=1000001 | [98..108 "\"fn_basic\"" sym_lim=None list_lim=None]
     node I:3a13ad2871 of 10 "fn_basic" path=fn_basic type=1 scope=Some(1) leaf="fn_basic" folded=false layer=1000001 | itype=1 obj=1 "/p1/basic.c" range=[92000,92100) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..5 "layer" sym_lim=None list_lim=None] [98..108 "\"fn_basic\"" sym_lim=None list_lim=None]
 warnings:
 layers:

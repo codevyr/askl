@@ -5,7 +5,7 @@ funnel: roots=all
 query:
     type("ops") { holds }
 answer:
-    node 10 of 1 "ops" path=ops type=5 scope=Some(1) leaf="ops" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[100,400) nest=2 dfs=3072..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..11 "type(\"ops\")" sym_lim=None list_lim=None]
+    node 10 of 1 "ops" path=ops type=5 scope=Some(1) leaf="ops" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[100,400) nest=2 dfs=3072..5120 name=- sig=- content=[100,400) | project=1 "test_project" root=1000001 | [0..11 "type(\"ops\")" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 0..11 "type(\"ops\")": "`holds` related nothing: only a slot holds (a field, or an interface method), and `type(\"ops\")` selects none" token=None suggestions=[] name_exists=false
 layers:
@@ -37,7 +37,7 @@ funnel: roots=all
 query:
     type("ops") { holds }
 answer:
-    node 10 of 1 "ops" path=ops type=5 scope=Some(1) leaf="ops" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[100,400) nest=2 dfs=3072..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..11 "type(\"ops\")" sym_lim=None list_lim=None]
+    node 10 of 1 "ops" path=ops type=5 scope=Some(1) leaf="ops" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[100,400) nest=2 dfs=3072..5120 name=- sig=- content=[100,400) | project=1 "test_project" root=1000001 | [0..11 "type(\"ops\")" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 0..11 "type(\"ops\")": "`holds` related nothing: only a slot holds (a field, or an interface method), and `type(\"ops\")` selects none" token=None suggestions=[] name_exists=false
 layers:
@@ -69,7 +69,7 @@ funnel: roots=all
 query:
     "plain" { holds func }
 answer:
-    node 40 of 4 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[700,800) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "\"plain\"" sym_lim=None list_lim=None]
+    node 40 of 4 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[700,800) nest=2 dfs=6144..7168 name=- sig=- content=[700,800) | project=1 "test_project" root=1000001 | [0..7 "\"plain\"" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 0..7 "\"plain\"": "`holds` related nothing: only a slot holds (a field, or an interface method), and `\"plain\"` selects none" token=None suggestions=[] name_exists=false
 layers:
@@ -101,7 +101,7 @@ funnel: roots=all
 query:
     "plain" { holds func }
 answer:
-    node 40 of 4 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[700,800) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "\"plain\"" sym_lim=None list_lim=None]
+    node 40 of 4 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[700,800) nest=2 dfs=6144..7168 name=- sig=- content=[700,800) | project=1 "test_project" root=1000001 | [0..7 "\"plain\"" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 0..7 "\"plain\"": "`holds` related nothing: only a slot holds (a field, or an interface method), and `\"plain\"` selects none" token=None suggestions=[] name_exists=false
 layers:
@@ -199,7 +199,7 @@ funnel: roots=all
 query:
     field("slot") { declares }
 answer:
-    node 20 of 2 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[150,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..13 "field(\"slot\")" sym_lim=None list_lim=None]
+    node 20 of 2 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[150,200) nest=3 dfs=4096..5120 name=- sig=- content=[150,200) | project=1 "test_project" root=1000001 | [0..13 "field(\"slot\")" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 0..13 "field(\"slot\")": "`declares` related nothing: only a macro declares, and `field(\"slot\")` selects none" token=None suggestions=[] name_exists=false
 layers:
@@ -231,7 +231,7 @@ funnel: roots=all
 query:
     field("slot") { declares }
 answer:
-    node 20 of 2 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[150,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..13 "field(\"slot\")" sym_lim=None list_lim=None]
+    node 20 of 2 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[150,200) nest=3 dfs=4096..5120 name=- sig=- content=[150,200) | project=1 "test_project" root=1000001 | [0..13 "field(\"slot\")" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 0..13 "field(\"slot\")": "`declares` related nothing: only a macro declares, and `field(\"slot\")` selects none" token=None suggestions=[] name_exists=false
 layers:
@@ -264,8 +264,8 @@ query:
     field("slot") { holds }
 answer:
     edge 2/20 -> 3/30 at file 1 160..170
-    node 20 of 2 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[150,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..13 "field(\"slot\")" sym_lim=None list_lim=None]
-    node 30 of 3 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[500,600) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..21 "holds" sym_lim=None list_lim=None]
+    node 20 of 2 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[150,200) nest=3 dfs=4096..5120 name=- sig=- content=[150,200) | project=1 "test_project" root=1000001 | [0..13 "field(\"slot\")" sym_lim=None list_lim=None]
+    node 30 of 3 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[500,600) nest=2 dfs=5120..6144 name=- sig=- content=[500,600) | project=1 "test_project" root=1000001 | [16..21 "holds" sym_lim=None list_lim=None]
     stated 2 -> 3: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
 warnings:
 layers:
@@ -296,8 +296,8 @@ query:
     macro("DEFINE_X") { declares }
 answer:
     edge 5/60 -> 6/70 at file 1 910..920
-    node 60 of 5 "DEFINE_X" path=DEFINE_X type=7 scope=Some(1) leaf="DEFINE_X" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[900,1000) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..17 "macro(\"DEFINE_X\")" sym_lim=None list_lim=None]
-    node 70 of 6 "lock" path=lock type=6 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1100,1150) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [20..28 "declares" sym_lim=None list_lim=None]
+    node 60 of 5 "DEFINE_X" path=DEFINE_X type=7 scope=Some(1) leaf="DEFINE_X" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[900,1000) nest=2 dfs=7168..8192 name=- sig=- content=[900,1000) | project=1 "test_project" root=1000001 | [0..17 "macro(\"DEFINE_X\")" sym_lim=None list_lim=None]
+    node 70 of 6 "lock" path=lock type=6 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1100,1150) nest=2 dfs=8192..9216 name=- sig=- content=[1100,1150) | project=1 "test_project" root=1000001 | [20..28 "declares" sym_lim=None list_lim=None]
     stated 5 -> 6: Stated { roles: Roles(0), plain: false, declares: true, holds: false }
 warnings:
 layers:
@@ -328,8 +328,8 @@ query:
     { holds "my_read" }
 answer:
     edge 2/20 -> 3/30 at file 1 160..170
-    node 20 of 2 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[150,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..19 "{ holds \"my_read\" }" sym_lim=None list_lim=None]
-    node 30 of 3 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[500,600) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..17 "holds \"my_read\"" sym_lim=None list_lim=None]
+    node 20 of 2 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[150,200) nest=3 dfs=4096..5120 name=- sig=- content=[150,200) | project=1 "test_project" root=1000001 | [0..19 "{ holds \"my_read\" }" sym_lim=None list_lim=None]
+    node 30 of 3 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[500,600) nest=2 dfs=5120..6144 name=- sig=- content=[500,600) | project=1 "test_project" root=1000001 | [2..17 "holds \"my_read\"" sym_lim=None list_lim=None]
     stated 2 -> 3: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
 warnings:
 layers:
@@ -401,7 +401,7 @@ funnel: roots=all
 query:
     { holds "plain" }
 answer:
-    node 40 of 4 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[700,800) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..15 "holds \"plain\"" sym_lim=None list_lim=None]
+    node 40 of 4 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[700,800) nest=2 dfs=6144..7168 name=- sig=- content=[700,800) | project=1 "test_project" root=1000001 | [2..15 "holds \"plain\"" sym_lim=None list_lim=None]
 warnings:
     Note at 0..17 "{ holds \"plain\" }": "`{ holds \"plain\" }` found nothing that relates to `holds \"plain\"`" token=None suggestions=[] name_exists=false
 layers:
@@ -435,7 +435,7 @@ funnel: roots=all
 query:
     { declares "my_read" }
 answer:
-    node 30 of 3 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[500,600) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..20 "declares \"my_read\"" sym_lim=None list_lim=None]
+    node 30 of 3 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[500,600) nest=2 dfs=5120..6144 name=- sig=- content=[500,600) | project=1 "test_project" root=1000001 | [2..20 "declares \"my_read\"" sym_lim=None list_lim=None]
 warnings:
     Note at 0..22 "{ declares \"my_read\" }": "`{ declares \"my_read\" }` found nothing that relates to `declares \"my_read\"`" token=None suggestions=[] name_exists=false
 layers:

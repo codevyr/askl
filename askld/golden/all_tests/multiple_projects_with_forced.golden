@@ -7,9 +7,9 @@ query:
 answer:
     edge 1/91 -> 301/301 at file 1 910..919
     edge 101/201 -> 301/301 at file 3 2010..2019
-    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..27 "project(\"test_project\") \"a\"" sym_lim=None list_lim=None]
-    node 301 of 301 "project_only.a" path=project_only.a type=1 scope=Some(1) leaf="a" folded=false layer=1000002 | itype=1 obj=4 "/project_only_main.c" range=[3010,3019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=2 "other_project" root=1000002 | [30..65 "project(\"other_project\") forced \"a\"" sym_lim=None list_lim=None]
-    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..27 "project(\"test_project\") \"a\"" sym_lim=None list_lim=None]
+    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=[2010,2019) | project=1 "test_project" root=1000001 | [0..27 "project(\"test_project\") \"a\"" sym_lim=None list_lim=None]
+    node 301 of 301 "project_only.a" path=project_only.a type=1 scope=Some(1) leaf="a" folded=false layer=1000002 | itype=1 obj=4 "/project_only_main.c" range=[3010,3019) nest=2 dfs=3072..4096 name=- sig=- content=[3010,3019) | project=2 "other_project" root=1000002 | [30..65 "project(\"other_project\") forced \"a\"" sym_lim=None list_lim=None]
+    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=[910,919) | project=1 "test_project" root=1000001 | [0..27 "project(\"test_project\") \"a\"" sym_lim=None list_lim=None]
     stated 1 -> 301: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 101 -> 301: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:

@@ -256,9 +256,9 @@ answer:
     edge 1/10 -> 11/110 at file 1 12490..12494
     edge 1/10 -> 11/110 at file 1 12500..12504
     edge 2/20 -> 11/110 at file 1 30010..30014
-    node 10 of 1 "flood" path=flood type=1 scope=None leaf="flood" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[10000,20000) nest=1 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "\"flood\" or \"quiet\"" sym_lim=None list_lim=None]
-    node 110 of 11 "knob" path=knob type=6 scope=None leaf="knob" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[100,110) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..38 "\"knob\" or \"spare\"" sym_lim=None list_lim=None]
-    node 20 of 2 "quiet" path=quiet type=1 scope=None leaf="quiet" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[30000,31000) nest=1 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "\"flood\" or \"quiet\"" sym_lim=None list_lim=None]
+    node 10 of 1 "flood" path=flood type=1 scope=None leaf="flood" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[10000,20000) nest=1 dfs=7168..8192 name=- sig=- content=[10000,20000) | project=1 "test_project" root=1000001 | [0..18 "\"flood\" or \"quiet\"" sym_lim=None list_lim=None]
+    node 110 of 11 "knob" path=knob type=6 scope=None leaf="knob" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[100,110) nest=1 dfs=2048..3072 name=- sig=- content=[100,110) | project=1 "test_project" root=1000001 | [21..38 "\"knob\" or \"spare\"" sym_lim=None list_lim=None]
+    node 20 of 2 "quiet" path=quiet type=1 scope=None leaf="quiet" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[30000,31000) nest=1 dfs=8192..9216 name=- sig=- content=[30000,31000) | project=1 "test_project" root=1000001 | [0..18 "\"flood\" or \"quiet\"" sym_lim=None list_lim=None]
     stated 1 -> 11: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 2 -> 11: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
@@ -549,9 +549,9 @@ answer:
     edge 1/10 -> 11/110 at file 1 12490..12494
     edge 1/10 -> 11/110 at file 1 12500..12504
     edge 2/20 -> 11/110 at file 1 30010..30014
-    node 10 of 1 "flood" path=flood type=1 scope=None leaf="flood" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[10000,20000) nest=1 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "\"flood\" or \"quiet\"" sym_lim=None list_lim=None]
-    node 110 of 11 "knob" path=knob type=6 scope=None leaf="knob" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[100,110) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..38 "\"knob\" or \"spare\"" sym_lim=None list_lim=None]
-    node 20 of 2 "quiet" path=quiet type=1 scope=None leaf="quiet" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[30000,31000) nest=1 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "\"flood\" or \"quiet\"" sym_lim=None list_lim=None]
+    node 10 of 1 "flood" path=flood type=1 scope=None leaf="flood" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[10000,20000) nest=1 dfs=7168..8192 name=- sig=- content=[10000,20000) | project=1 "test_project" root=1000001 | [0..18 "\"flood\" or \"quiet\"" sym_lim=None list_lim=None]
+    node 110 of 11 "knob" path=knob type=6 scope=None leaf="knob" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[100,110) nest=1 dfs=2048..3072 name=- sig=- content=[100,110) | project=1 "test_project" root=1000001 | [21..38 "\"knob\" or \"spare\"" sym_lim=None list_lim=None]
+    node 20 of 2 "quiet" path=quiet type=1 scope=None leaf="quiet" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[30000,31000) nest=1 dfs=8192..9216 name=- sig=- content=[30000,31000) | project=1 "test_project" root=1000001 | [0..18 "\"flood\" or \"quiet\"" sym_lim=None list_lim=None]
     stated 1 -> 11: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 2 -> 11: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
@@ -842,9 +842,9 @@ answer:
     edge 1/10 -> 11/110 at file 1 12490..12494
     edge 1/10 -> 11/110 at file 1 12500..12504
     edge 2/20 -> 11/110 at file 1 30010..30014
-    node 10 of 1 "flood" path=flood type=1 scope=None leaf="flood" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[10000,20000) nest=1 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "\"flood\" or \"quiet\"" sym_lim=None list_lim=None]
-    node 110 of 11 "knob" path=knob type=6 scope=None leaf="knob" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[100,110) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..38 "\"knob\" or \"spare\"" sym_lim=None list_lim=None]
-    node 20 of 2 "quiet" path=quiet type=1 scope=None leaf="quiet" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[30000,31000) nest=1 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "\"flood\" or \"quiet\"" sym_lim=None list_lim=None]
+    node 10 of 1 "flood" path=flood type=1 scope=None leaf="flood" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[10000,20000) nest=1 dfs=7168..8192 name=- sig=- content=[10000,20000) | project=1 "test_project" root=1000001 | [0..18 "\"flood\" or \"quiet\"" sym_lim=None list_lim=None]
+    node 110 of 11 "knob" path=knob type=6 scope=None leaf="knob" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[100,110) nest=1 dfs=2048..3072 name=- sig=- content=[100,110) | project=1 "test_project" root=1000001 | [21..38 "\"knob\" or \"spare\"" sym_lim=None list_lim=None]
+    node 20 of 2 "quiet" path=quiet type=1 scope=None leaf="quiet" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[30000,31000) nest=1 dfs=8192..9216 name=- sig=- content=[30000,31000) | project=1 "test_project" root=1000001 | [0..18 "\"flood\" or \"quiet\"" sym_lim=None list_lim=None]
     stated 1 -> 11: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 2 -> 11: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:

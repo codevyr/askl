@@ -5,7 +5,7 @@ funnel: roots=all
 query:
     "fn_basic"
 answer:
-    node 110 of 10 "fn_basic" path=fn_basic type=1 scope=Some(1) leaf="fn_basic" folded=false layer=1000001 | itype=1 obj=1 "/p1/basic.c" range=[0,16) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..10 "\"fn_basic\"" sym_lim=None list_lim=None]
+    node 110 of 10 "fn_basic" path=fn_basic type=1 scope=Some(1) leaf="fn_basic" folded=false layer=1000001 | itype=1 obj=1 "/p1/basic.c" range=[0,16) nest=0 dfs=1024..2048 name=- sig=- content=[0,16) | project=1 "search_proj_1" root=1000001 | [0..10 "\"fn_basic\"" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
@@ -26,7 +26,7 @@ funnel: roots=all
 query:
     layer { ephemeral_instance(symbol_id=10, object_id=1, start=90000, end=90100, instance_type=1) }; "fn_basic"
 answer:
-    node 110 of 10 "fn_basic" path=fn_basic type=1 scope=Some(1) leaf="fn_basic" folded=false layer=1000001 | itype=1 obj=1 "/p1/basic.c" range=[0,16) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [98..108 "\"fn_basic\"" sym_lim=None list_lim=None]
+    node 110 of 10 "fn_basic" path=fn_basic type=1 scope=Some(1) leaf="fn_basic" folded=false layer=1000001 | itype=1 obj=1 "/p1/basic.c" range=[0,16) nest=0 dfs=1024..2048 name=- sig=- content=[0,16) | project=1 "search_proj_1" root=1000001 | [98..108 "\"fn_basic\"" sym_lim=None list_lim=None]
     node I:a5e45b5681 of 10 "fn_basic" path=fn_basic type=1 scope=Some(1) leaf="fn_basic" folded=false layer=1000001 | itype=1 obj=1 "/p1/basic.c" range=[90000,90100) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..5 "layer" sym_lim=None list_lim=None] [98..108 "\"fn_basic\"" sym_lim=None list_lim=None]
 warnings:
 layers:
@@ -68,7 +68,7 @@ funnel: roots=all
 query:
     layer { ephemeral_instance(symbol_id=10, object_id=1, start=91000, end=91100, instance_type=1) }; "fn_basic"
 answer:
-    node 110 of 10 "fn_basic" path=fn_basic type=1 scope=Some(1) leaf="fn_basic" folded=false layer=1000001 | itype=1 obj=1 "/p1/basic.c" range=[0,16) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [98..108 "\"fn_basic\"" sym_lim=None list_lim=None]
+    node 110 of 10 "fn_basic" path=fn_basic type=1 scope=Some(1) leaf="fn_basic" folded=false layer=1000001 | itype=1 obj=1 "/p1/basic.c" range=[0,16) nest=0 dfs=1024..2048 name=- sig=- content=[0,16) | project=1 "search_proj_1" root=1000001 | [98..108 "\"fn_basic\"" sym_lim=None list_lim=None]
     node I:cbbbe4cc26 of 10 "fn_basic" path=fn_basic type=1 scope=Some(1) leaf="fn_basic" folded=false layer=1000001 | itype=1 obj=1 "/p1/basic.c" range=[91000,91100) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..5 "layer" sym_lim=None list_lim=None] [98..108 "\"fn_basic\"" sym_lim=None list_lim=None]
 warnings:
 layers:

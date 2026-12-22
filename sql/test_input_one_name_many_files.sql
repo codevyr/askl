@@ -16,8 +16,8 @@ INSERT INTO layers (id, parent_id, hash, kind, populated)
 OVERRIDING SYSTEM VALUE
 VALUES (1000001, NULL, decode(md5('fixture-root-one-name-many-files'), 'hex'), 'root', TRUE);
 
-INSERT INTO projects (id, project_name, root_path, root_layer_id)
-VALUES (1, 'test_project', '/test_project', 1000001);
+INSERT INTO projects (id, project_name, root_path, root_layer_id, states_bodies)
+VALUES (1, 'test_project', '/test_project', 1000001, TRUE);
 
 ALTER TABLE symbols          ALTER COLUMN layer SET DEFAULT 1000001;
 ALTER TABLE symbol_instances ALTER COLUMN layer SET DEFAULT 1000001;
@@ -38,14 +38,14 @@ INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
 SELECT 300 + i, 'probe_' || i, 1, 1, 1 FROM generate_series(1, 12) AS i;
 
 -- In file i: the file 100+i, the module 500+i, init_module 200+i, probe_i 300+i.
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-SELECT 100 + i, 100 + i, i, int4range(0, 1000), 6 FROM generate_series(1, 12) AS i;
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-SELECT 500 + i, 1, i, int4range(0, 1000), 5 FROM generate_series(1, 12) AS i;
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-SELECT 200 + i, 2, i, int4range(100, 200), 1 FROM generate_series(1, 12) AS i;
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-SELECT 300 + i, 300 + i, i, int4range(300, 400), 1 FROM generate_series(1, 12) AS i;
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+SELECT 100 + i, 100 + i, i, int4range(0, 1000), int4range(0, 1000), 6 FROM generate_series(1, 12) AS i;
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+SELECT 500 + i, 1, i, int4range(0, 1000), int4range(0, 1000), 5 FROM generate_series(1, 12) AS i;
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+SELECT 200 + i, 2, i, int4range(100, 200), int4range(100, 200), 1 FROM generate_series(1, 12) AS i;
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+SELECT 300 + i, 300 + i, i, int4range(300, 400), int4range(300, 400), 1 FROM generate_series(1, 12) AS i;
 
 ALTER TABLE symbols          ALTER COLUMN layer DROP DEFAULT;
 ALTER TABLE symbol_instances ALTER COLUMN layer DROP DEFAULT;

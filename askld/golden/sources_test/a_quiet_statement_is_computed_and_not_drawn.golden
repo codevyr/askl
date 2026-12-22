@@ -5,7 +5,7 @@ funnel: roots=all
 query:
     quiet @x "e" or "M"; #x where func
 answer:
-    node 95 of 5 "e" path=e type=1 scope=Some(1) leaf="e" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=9216..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..34 "#x where func" sym_lim=None list_lim=None]
+    node 95 of 5 "e" path=e type=1 scope=Some(1) leaf="e" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=9216..11264 name=- sig=- content=[950,959) | project=1 "test_project" root=1000001 | [21..34 "#x where func" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
@@ -30,8 +30,8 @@ funnel: roots=all
 query:
     quiet @x "e" or "M" { }; #x where macro
 answer:
-    node 200 of 200 "M" path=M type=7 scope=Some(1) leaf="M" folded=false layer=1000001 | itype=3 obj=1 "/main.c" range=[953,957) nest=3 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [25..39 "#x where macro" sym_lim=None list_lim=None]
-    node 201 of 200 "M" path=M type=7 scope=Some(1) leaf="M" folded=false layer=1000001 | itype=3 obj=1 "/main.c" range=[973,977) nest=3 dfs=13312..14336 name=- sig=- content=- | project=1 "test_project" root=1000001 | [25..39 "#x where macro" sym_lim=None list_lim=None]
+    node 200 of 200 "M" path=M type=7 scope=Some(1) leaf="M" folded=false layer=1000001 | itype=3 obj=1 "/main.c" range=[953,957) nest=3 dfs=10240..11264 name=- sig=- content=[953,957) | project=1 "test_project" root=1000001 | [25..39 "#x where macro" sym_lim=None list_lim=None]
+    node 201 of 200 "M" path=M type=7 scope=Some(1) leaf="M" folded=false layer=1000001 | itype=3 obj=1 "/main.c" range=[973,977) nest=3 dfs=13312..14336 name=- sig=- content=[973,977) | project=1 "test_project" root=1000001 | [25..39 "#x where macro" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
@@ -100,7 +100,7 @@ funnel: roots=all
 query:
     quiet @x "e"; #x; "e"
 answer:
-    node 95 of 5 "e" path=e type=1 scope=Some(1) leaf="e" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=9216..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..16 "#x" sym_lim=None list_lim=None] [18..21 "\"e\"" sym_lim=None list_lim=None]
+    node 95 of 5 "e" path=e type=1 scope=Some(1) leaf="e" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=9216..11264 name=- sig=- content=[950,959) | project=1 "test_project" root=1000001 | [14..16 "#x" sym_lim=None list_lim=None] [18..21 "\"e\"" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:

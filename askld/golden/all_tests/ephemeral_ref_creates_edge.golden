@@ -6,8 +6,8 @@ query:
     layer { ephemeral_ref(to_symbol=4, from_object=1, start=915, end=916) }; "foo" { "tar" }
 answer:
     edge 1/91 -> 4/94 at file 1 915..916
-    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [73..78 "\"foo\"" sym_lim=None list_lim=None]
-    node 94 of 4 "tar" path=tar type=1 scope=Some(1) leaf="tar" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=15360..16384 name=- sig=- content=- | project=1 "test_project" root=1000001 | [81..86 "\"tar\"" sym_lim=None list_lim=None]
+    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=[910,919) | project=1 "test_project" root=1000001 | [73..78 "\"foo\"" sym_lim=None list_lim=None]
+    node 94 of 4 "tar" path=tar type=1 scope=Some(1) leaf="tar" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=15360..16384 name=- sig=- content=[940,949) | project=1 "test_project" root=1000001 | [81..86 "\"tar\"" sym_lim=None list_lim=None]
     stated 1 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
     NoMatch at 0..5 "layer": "`layer` matched no symbols" token=None suggestions=[] name_exists=false

@@ -8,10 +8,10 @@ answer:
     edge 1/10 -> 11/43 at file 1 170..175
     edge 1/10 -> 8/41 at file 1 150..155
     edge 1/10 -> 9/42 at file 1 160..165
-    node 10 of 1 "app.main" path=app.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/app/main.go" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "app" root=1000001 | [0..10 "\"app.main\"" sym_lim=None list_lim=None]
-    node 41 of 8 "fmt.Fprintf" path=fmt.Fprintf type=1 scope=Some(1) leaf="Fprintf" folded=false layer=1000001 | itype=1 obj=2 "/app/fmt/print.go" range=[70,80) nest=0 dfs=4096..5120 name=- sig=- content=- | project=1 "app" root=1000001 | [11..14 "{ }" sym_lim=None list_lim=None]
-    node 42 of 9 "fmt.Sscanf" path=fmt.Sscanf type=1 scope=Some(1) leaf="Sscanf" folded=false layer=1000001 | itype=1 obj=2 "/app/fmt/print.go" range=[90,100) nest=0 dfs=5120..6144 name=- sig=- content=- | project=1 "app" root=1000001 | [11..14 "{ }" sym_lim=None list_lim=None]
-    node 43 of 11 "fmt.Print" path=fmt.Print type=1 scope=Some(1) leaf="Print" folded=false layer=1000001 | itype=1 obj=2 "/app/fmt/print.go" range=[110,120) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "app" root=1000001 | [11..14 "{ }" sym_lim=None list_lim=None]
+    node 10 of 1 "app.main" path=app.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/app/main.go" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=[100,500) | project=1 "app" root=1000001 | [0..10 "\"app.main\"" sym_lim=None list_lim=None]
+    node 41 of 8 "fmt.Fprintf" path=fmt.Fprintf type=1 scope=Some(1) leaf="Fprintf" folded=false layer=1000001 | itype=1 obj=2 "/app/fmt/print.go" range=[70,80) nest=0 dfs=4096..5120 name=- sig=- content=[70,80) | project=1 "app" root=1000001 | [11..14 "{ }" sym_lim=None list_lim=None]
+    node 42 of 9 "fmt.Sscanf" path=fmt.Sscanf type=1 scope=Some(1) leaf="Sscanf" folded=false layer=1000001 | itype=1 obj=2 "/app/fmt/print.go" range=[90,100) nest=0 dfs=5120..6144 name=- sig=- content=[90,100) | project=1 "app" root=1000001 | [11..14 "{ }" sym_lim=None list_lim=None]
+    node 43 of 11 "fmt.Print" path=fmt.Print type=1 scope=Some(1) leaf="Print" folded=false layer=1000001 | itype=1 obj=2 "/app/fmt/print.go" range=[110,120) nest=0 dfs=6144..7168 name=- sig=- content=[110,120) | project=1 "app" root=1000001 | [11..14 "{ }" sym_lim=None list_lim=None]
     stated 1 -> 11: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 1 -> 8: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 1 -> 9: Stated { roles: Roles(0), plain: true, declares: false, holds: false }

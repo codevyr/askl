@@ -6,9 +6,9 @@ query:
     func("ksys_read") { some func }
 answer:
     edge 6/60 -> 1/10 at file 1 1210..1215
-    node 10 of 1 "vfs_read" path=vfs_read type=1 scope=Some(1) leaf="vfs_read" folded=false layer=1000001 | itype=1 obj=1 "/fs/read_write.c" range=[100,300) nest=1 dfs=2048..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..29 "some func" sym_lim=None list_lim=None]
+    node 10 of 1 "vfs_read" path=vfs_read type=1 scope=Some(1) leaf="vfs_read" folded=false layer=1000001 | itype=1 obj=1 "/fs/read_write.c" range=[100,300) nest=1 dfs=2048..4096 name=- sig=- content=[100,300) | project=1 "linux" root=1000001 | [20..29 "some func" sym_lim=None list_lim=None]
     node 11 of 1 "vfs_read" path=vfs_read type=1 scope=Some(1) leaf="vfs_read" folded=false layer=1000001 | itype=2 obj=2 "/include/fs.h" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..29 "some func" sym_lim=None list_lim=None]
-    node 60 of 6 "ksys_read" path=ksys_read type=1 scope=Some(1) leaf="ksys_read" folded=false layer=1000001 | itype=1 obj=1 "/fs/read_write.c" range=[1200,1300) nest=1 dfs=7168..8192 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..17 "func(\"ksys_read\")" sym_lim=None list_lim=None]
+    node 60 of 6 "ksys_read" path=ksys_read type=1 scope=Some(1) leaf="ksys_read" folded=false layer=1000001 | itype=1 obj=1 "/fs/read_write.c" range=[1200,1300) nest=1 dfs=7168..8192 name=- sig=- content=[1200,1300) | project=1 "linux" root=1000001 | [0..17 "func(\"ksys_read\")" sym_lim=None list_lim=None]
     stated 6 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:

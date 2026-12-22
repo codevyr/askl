@@ -9,11 +9,11 @@ answer:
     edge 206/2006 -> 2/3000 at file 2 610..620
     edge 207/2007 -> 2/3000 at file 2 710..720
     edge 208/2008 -> 2/3000 at file 2 810..820
-    node 2005 of 205 "out_5" path=out_5 type=1 scope=Some(1) leaf="out_5" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[500,550) nest=0 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "{ \"lock\" }" sym_lim=None list_lim=None]
-    node 2006 of 206 "out_6" path=out_6 type=1 scope=Some(1) leaf="out_6" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[600,650) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "{ \"lock\" }" sym_lim=None list_lim=None]
-    node 2007 of 207 "out_7" path=out_7 type=1 scope=Some(1) leaf="out_7" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[700,750) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "{ \"lock\" }" sym_lim=None list_lim=None]
-    node 2008 of 208 "out_8" path=out_8 type=1 scope=Some(1) leaf="out_8" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[800,850) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "{ \"lock\" }" sym_lim=None list_lim=None]
-    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..8 "\"lock\"" sym_lim=None list_lim=None]
+    node 2005 of 205 "out_5" path=out_5 type=1 scope=Some(1) leaf="out_5" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[500,550) nest=0 dfs=5120..6144 name=- sig=- content=[500,550) | project=1 "test_project" root=1000001 | [0..10 "{ \"lock\" }" sym_lim=None list_lim=None]
+    node 2006 of 206 "out_6" path=out_6 type=1 scope=Some(1) leaf="out_6" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[600,650) nest=0 dfs=6144..7168 name=- sig=- content=[600,650) | project=1 "test_project" root=1000001 | [0..10 "{ \"lock\" }" sym_lim=None list_lim=None]
+    node 2007 of 207 "out_7" path=out_7 type=1 scope=Some(1) leaf="out_7" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[700,750) nest=0 dfs=7168..8192 name=- sig=- content=[700,750) | project=1 "test_project" root=1000001 | [0..10 "{ \"lock\" }" sym_lim=None list_lim=None]
+    node 2008 of 208 "out_8" path=out_8 type=1 scope=Some(1) leaf="out_8" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[800,850) nest=0 dfs=8192..9216 name=- sig=- content=[800,850) | project=1 "test_project" root=1000001 | [0..10 "{ \"lock\" }" sym_lim=None list_lim=None]
+    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=[9000,9050) | project=1 "test_project" root=1000001 | [2..8 "\"lock\"" sym_lim=None list_lim=None]
     stated 205 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 206 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 207 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }

@@ -6,8 +6,8 @@ query:
     layer { ephemeral_ref(to_symbol=5, from_object=1, start=914, end=915) }; "foo" { "sort.IsSorted" }
 answer:
     edge 1/91 -> 5/95 at file 1 914..915
-    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [73..78 "\"foo\"" sym_lim=None list_lim=None]
-    node 95 of 5 "sort.IsSorted" path=sort.IsSorted type=1 scope=Some(1) leaf="IsSorted" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=16384..17408 name=- sig=- content=- | project=1 "test_project" root=1000001 | [81..96 "\"sort.IsSorted\"" sym_lim=None list_lim=None]
+    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=[910,919) | project=1 "test_project" root=1000001 | [73..78 "\"foo\"" sym_lim=None list_lim=None]
+    node 95 of 5 "sort.IsSorted" path=sort.IsSorted type=1 scope=Some(1) leaf="IsSorted" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=16384..17408 name=- sig=- content=[950,959) | project=1 "test_project" root=1000001 | [81..96 "\"sort.IsSorted\"" sym_lim=None list_lim=None]
     stated 1 -> 5: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
     NoMatch at 0..5 "layer": "`layer` matched no symbols" token=None suggestions=[] name_exists=false

@@ -9,9 +9,9 @@ answer:
     edge 3001/30010 -> 3003/30030 at file 62 110..115
     has 10062/10062 > 3001/30010
     has 10062/10062 > 3003/30030
-    node 10062 of 10062 "/law/core/lw_read.c" path=law.core.lw_read_c type=2 scope=None leaf="lw_read_c" folded=false layer=1000001 | itype=6 obj=62 "/law/core/lw_read.c" range=[0,100000) nest=2 dfs=3072..8192 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..4 "file" sym_lim=None list_lim=None]
-    node 30010 of 3001 "lw_read" path=lw_read type=1 scope=Some(1) leaf="lw_read" folded=false layer=1000001 | itype=1 obj=62 "/law/core/lw_read.c" range=[100,300) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [7..26 "has func(\"lw_read\")" sym_lim=None list_lim=None]
-    node 30030 of 3003 "lw_check" path=lw_check type=1 scope=Some(1) leaf="lw_check" folded=false layer=1000001 | itype=1 obj=62 "/law/core/lw_read.c" range=[400,500) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [29..39 "\"lw_check\"" sym_lim=None list_lim=None]
+    node 10062 of 10062 "/law/core/lw_read.c" path=law.core.lw_read_c type=2 scope=None leaf="lw_read_c" folded=false layer=1000001 | itype=6 obj=62 "/law/core/lw_read.c" range=[0,100000) nest=2 dfs=3072..8192 name=- sig=- content=[0,100000) | project=1 "linux" root=1000001 | [0..4 "file" sym_lim=None list_lim=None]
+    node 30010 of 3001 "lw_read" path=lw_read type=1 scope=Some(1) leaf="lw_read" folded=false layer=1000001 | itype=1 obj=62 "/law/core/lw_read.c" range=[100,300) nest=3 dfs=4096..5120 name=- sig=- content=[100,300) | project=1 "linux" root=1000001 | [7..26 "has func(\"lw_read\")" sym_lim=None list_lim=None]
+    node 30030 of 3003 "lw_check" path=lw_check type=1 scope=Some(1) leaf="lw_check" folded=false layer=1000001 | itype=1 obj=62 "/law/core/lw_read.c" range=[400,500) nest=3 dfs=5120..6144 name=- sig=- content=[400,500) | project=1 "linux" root=1000001 | [29..39 "\"lw_check\"" sym_lim=None list_lim=None]
     stated 10062 -> 3003: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 3001 -> 3003: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
@@ -64,10 +64,10 @@ answer:
     has 10061/10061 > 3001/30011
     has 10062/10062 > 3001/30010
     has 10062/10062 > 3003/30030
-    node 10061 of 10061 "/law/inc/lw.h" path=law.inc.lw_h type=2 scope=None leaf="lw_h" folded=false layer=1000001 | itype=6 obj=61 "/law/inc/lw.h" range=[0,100000) nest=1 dfs=2048..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..4 "file" sym_lim=None list_lim=None]
-    node 10062 of 10062 "/law/core/lw_read.c" path=law.core.lw_read_c type=2 scope=None leaf="lw_read_c" folded=false layer=1000001 | itype=6 obj=62 "/law/core/lw_read.c" range=[0,100000) nest=2 dfs=3072..8192 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..4 "file" sym_lim=None list_lim=None]
-    node 30010 of 3001 "lw_read" path=lw_read type=1 scope=Some(1) leaf="lw_read" folded=false layer=1000001 | itype=1 obj=62 "/law/core/lw_read.c" range=[100,300) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [7..33 "has func(\"lw_read\") symbol" sym_lim=None list_lim=None]
-    node 30030 of 3003 "lw_check" path=lw_check type=1 scope=Some(1) leaf="lw_check" folded=false layer=1000001 | itype=1 obj=62 "/law/core/lw_read.c" range=[400,500) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [36..46 "\"lw_check\"" sym_lim=None list_lim=None]
+    node 10061 of 10061 "/law/inc/lw.h" path=law.inc.lw_h type=2 scope=None leaf="lw_h" folded=false layer=1000001 | itype=6 obj=61 "/law/inc/lw.h" range=[0,100000) nest=1 dfs=2048..6144 name=- sig=- content=[0,100000) | project=1 "linux" root=1000001 | [0..4 "file" sym_lim=None list_lim=None]
+    node 10062 of 10062 "/law/core/lw_read.c" path=law.core.lw_read_c type=2 scope=None leaf="lw_read_c" folded=false layer=1000001 | itype=6 obj=62 "/law/core/lw_read.c" range=[0,100000) nest=2 dfs=3072..8192 name=- sig=- content=[0,100000) | project=1 "linux" root=1000001 | [0..4 "file" sym_lim=None list_lim=None]
+    node 30010 of 3001 "lw_read" path=lw_read type=1 scope=Some(1) leaf="lw_read" folded=false layer=1000001 | itype=1 obj=62 "/law/core/lw_read.c" range=[100,300) nest=3 dfs=4096..5120 name=- sig=- content=[100,300) | project=1 "linux" root=1000001 | [7..33 "has func(\"lw_read\") symbol" sym_lim=None list_lim=None]
+    node 30030 of 3003 "lw_check" path=lw_check type=1 scope=Some(1) leaf="lw_check" folded=false layer=1000001 | itype=1 obj=62 "/law/core/lw_read.c" range=[400,500) nest=3 dfs=5120..6144 name=- sig=- content=[400,500) | project=1 "linux" root=1000001 | [36..46 "\"lw_check\"" sym_lim=None list_lim=None]
     stated 10062 -> 3003: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 3001 -> 3003: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:

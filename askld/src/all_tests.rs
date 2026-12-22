@@ -12133,8 +12133,22 @@ fn an_upload_states_bodies_only_when_all_of_it_does() {
             diesel::sql_query(advance).execute(&mut conn).await.unwrap();
         }
 
-        // The fixture's project, as every project stored before the field.
-        assert!(!states_bodies(&index).await);
+        // A project stored before the field: the canary, which a migration
+        // before it inserts.  The fixture's project states its bodies, as
+        // every fixture project does.
+        #[derive(diesel::QueryableByName)]
+        struct Stated {
+            #[diesel(sql_type = diesel::sql_types::Bool)]
+            states_bodies: bool,
+        }
+        let canary: Stated = diesel::sql_query(
+            "SELECT states_bodies FROM index.projects WHERE project_name = '__canary__'",
+        )
+        .get_result(&mut conn)
+        .await
+        .unwrap();
+        assert!(!canary.states_bodies);
+        assert!(states_bodies(&index).await);
 
         // The header and every chunk with instances state it; a chunk with
         // none says nothing about bodies and takes nothing away.

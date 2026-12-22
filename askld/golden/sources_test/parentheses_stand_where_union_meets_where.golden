@@ -6,9 +6,9 @@ query:
     @x "e"; @y "M"; (#x union #y) where func
 answer:
     has 5/95 > 200/200
-    node 200 of 200 "M" path=M type=7 scope=Some(1) leaf="M" folded=false layer=1000001 | itype=3 obj=1 "/main.c" range=[953,957) nest=3 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..14 "@y \"M\"" sym_lim=None list_lim=None]
-    node 201 of 200 "M" path=M type=7 scope=Some(1) leaf="M" folded=false layer=1000001 | itype=3 obj=1 "/main.c" range=[973,977) nest=3 dfs=13312..14336 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..14 "@y \"M\"" sym_lim=None list_lim=None]
-    node 95 of 5 "e" path=e type=1 scope=Some(1) leaf="e" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=9216..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"e\"" sym_lim=None list_lim=None] [16..40 "(#x union #y) where func" sym_lim=None list_lim=None]
+    node 200 of 200 "M" path=M type=7 scope=Some(1) leaf="M" folded=false layer=1000001 | itype=3 obj=1 "/main.c" range=[953,957) nest=3 dfs=10240..11264 name=- sig=- content=[953,957) | project=1 "test_project" root=1000001 | [8..14 "@y \"M\"" sym_lim=None list_lim=None]
+    node 201 of 200 "M" path=M type=7 scope=Some(1) leaf="M" folded=false layer=1000001 | itype=3 obj=1 "/main.c" range=[973,977) nest=3 dfs=13312..14336 name=- sig=- content=[973,977) | project=1 "test_project" root=1000001 | [8..14 "@y \"M\"" sym_lim=None list_lim=None]
+    node 95 of 5 "e" path=e type=1 scope=Some(1) leaf="e" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=9216..11264 name=- sig=- content=[950,959) | project=1 "test_project" root=1000001 | [0..6 "@x \"e\"" sym_lim=None list_lim=None] [16..40 "(#x union #y) where func" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
@@ -41,9 +41,9 @@ query:
     @x "e" or "M"; (#x where macro)
 answer:
     has 5/95 > 200/200
-    node 200 of 200 "M" path=M type=7 scope=Some(1) leaf="M" folded=false layer=1000001 | itype=3 obj=1 "/main.c" range=[953,957) nest=3 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..13 "@x \"e\" or \"M\"" sym_lim=None list_lim=None] [15..31 "(#x where macro)" sym_lim=None list_lim=None]
-    node 201 of 200 "M" path=M type=7 scope=Some(1) leaf="M" folded=false layer=1000001 | itype=3 obj=1 "/main.c" range=[973,977) nest=3 dfs=13312..14336 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..13 "@x \"e\" or \"M\"" sym_lim=None list_lim=None] [15..31 "(#x where macro)" sym_lim=None list_lim=None]
-    node 95 of 5 "e" path=e type=1 scope=Some(1) leaf="e" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=9216..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..13 "@x \"e\" or \"M\"" sym_lim=None list_lim=None]
+    node 200 of 200 "M" path=M type=7 scope=Some(1) leaf="M" folded=false layer=1000001 | itype=3 obj=1 "/main.c" range=[953,957) nest=3 dfs=10240..11264 name=- sig=- content=[953,957) | project=1 "test_project" root=1000001 | [0..13 "@x \"e\" or \"M\"" sym_lim=None list_lim=None] [15..31 "(#x where macro)" sym_lim=None list_lim=None]
+    node 201 of 200 "M" path=M type=7 scope=Some(1) leaf="M" folded=false layer=1000001 | itype=3 obj=1 "/main.c" range=[973,977) nest=3 dfs=13312..14336 name=- sig=- content=[973,977) | project=1 "test_project" root=1000001 | [0..13 "@x \"e\" or \"M\"" sym_lim=None list_lim=None] [15..31 "(#x where macro)" sym_lim=None list_lim=None]
+    node 95 of 5 "e" path=e type=1 scope=Some(1) leaf="e" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=9216..11264 name=- sig=- content=[950,959) | project=1 "test_project" root=1000001 | [0..13 "@x \"e\" or \"M\"" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:

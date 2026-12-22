@@ -5,7 +5,7 @@ funnel: roots=all
 query:
     layer { ephemeral_instance(symbol_id=201, object_id=1, start=93000, end=93100, instance_type=1) }; dir("/") { has file }
 answer:
-    node 1000 of 100 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=4 obj=100 "/" range=(0,0) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [99..107 "dir(\"/\")" sym_lim=None list_lim=None]
+    node 1000 of 100 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=4 obj=100 "/" range=(0,0) nest=0 dfs=1024..2048 name=- sig=- content=(0,0) | project=1 "test_project" root=1000001 | [99..107 "dir(\"/\")" sym_lim=None list_lim=None]
     node I:806a071a41 of 201 "/src/main.go" path=src.main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=1 obj=1 "/src/main.go" range=[93000,93100) nest=1 dfs=- name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "layer" sym_lim=None list_lim=None]
 warnings:
     Note at 110..118 "has file": "`has file` found nothing that relates to `dir(\"/\")`" token=None suggestions=[] name_exists=false
@@ -63,7 +63,7 @@ funnel: roots=all
 query:
     layer { ephemeral_instance(symbol_id=201, object_id=1, start=93000, end=93100, instance_type=1) }; dir("/") { has file }
 answer:
-    node 1000 of 100 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=4 obj=100 "/" range=(0,0) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [99..107 "dir(\"/\")" sym_lim=None list_lim=None]
+    node 1000 of 100 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=4 obj=100 "/" range=(0,0) nest=0 dfs=1024..2048 name=- sig=- content=(0,0) | project=1 "test_project" root=1000001 | [99..107 "dir(\"/\")" sym_lim=None list_lim=None]
     node I:806a071a41 of 201 "/src/main.go" path=src.main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=1 obj=1 "/src/main.go" range=[93000,93100) nest=1 dfs=- name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "layer" sym_lim=None list_lim=None]
 warnings:
     Note at 110..118 "has file": "`has file` found nothing that relates to `dir(\"/\")`" token=None suggestions=[] name_exists=false
@@ -121,7 +121,7 @@ funnel: roots=all
 query:
     layer { ephemeral_instance(symbol_id=201, object_id=1, start=93500, end=93600, instance_type=1) }; dir("/") { has file }
 answer:
-    node 1000 of 100 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=4 obj=100 "/" range=(0,0) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [99..107 "dir(\"/\")" sym_lim=None list_lim=None]
+    node 1000 of 100 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=4 obj=100 "/" range=(0,0) nest=0 dfs=1024..2048 name=- sig=- content=(0,0) | project=1 "test_project" root=1000001 | [99..107 "dir(\"/\")" sym_lim=None list_lim=None]
     node I:23df3f7540 of 201 "/src/main.go" path=src.main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=1 obj=1 "/src/main.go" range=[93500,93600) nest=1 dfs=- name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "layer" sym_lim=None list_lim=None]
 warnings:
     Note at 110..118 "has file": "`has file` found nothing that relates to `dir(\"/\")`" token=None suggestions=[] name_exists=false

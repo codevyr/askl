@@ -489,7 +489,7 @@ answer:
     has 14/114 > S[L:a8af429ad2c9 search:zqx search.zqx 9 zqx f]/I:fc43374215
     has 14/114 > S[L:a8af429ad2c9 search:zqx search.zqx 9 zqx f]/I:fced82e8b8
     has 14/114 > S[L:a8af429ad2c9 search:zqx search.zqx 9 zqx f]/I:fd401fd84d
-    node 114 of 14 "fn_many" path=fn_many type=1 scope=Some(1) leaf="fn_many" folded=false layer=1000001 | itype=1 obj=9 "/p1/many.c" range=[0,524) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..15 "func(\"fn_many\")" sym_lim=None list_lim=None]
+    node 114 of 14 "fn_many" path=fn_many type=1 scope=Some(1) leaf="fn_many" folded=false layer=1000001 | itype=1 obj=9 "/p1/many.c" range=[0,524) nest=0 dfs=1024..2048 name=- sig=- content=[0,524) | project=1 "search_proj_1" root=1000001 | [0..15 "func(\"fn_many\")" sym_lim=None list_lim=None]
     node I:0544f8826b of S[L:a8af429ad2c9 search:zqx search.zqx 9 zqx f] "search:zqx" path=search.zqx type=9 scope=None leaf="zqx" folded=false layer=L:a8af429ad2c9 | itype=1 obj=9 "/p1/many.c" range=[220,223) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [18..31 "search(\"zqx\")" sym_lim=None list_lim=None]
     node I:05cecf0ec0 of S[L:a8af429ad2c9 search:zqx search.zqx 9 zqx f] "search:zqx" path=search.zqx type=9 scope=None leaf="zqx" folded=false layer=L:a8af429ad2c9 | itype=1 obj=9 "/p1/many.c" range=[484,487) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [18..31 "search(\"zqx\")" sym_lim=None list_lim=None]
     node I:07baf40aee of S[L:a8af429ad2c9 search:zqx search.zqx 9 zqx f] "search:zqx" path=search.zqx type=9 scope=None leaf="zqx" folded=false layer=L:a8af429ad2c9 | itype=1 obj=9 "/p1/many.c" range=[268,271) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [18..31 "search(\"zqx\")" sym_lim=None list_lim=None]
@@ -674,7 +674,7 @@ query:
     { search("zq8") }
 answer:
     has 23/123 > S[L:b12dd5f0f8d0 search:zq8 search.zq8 9 zq8 f]/I:8839dfa325
-    node 123 of 23 "h13" path=h13 type=1 scope=Some(2) leaf="h13" folded=false layer=1000001 | itype=1 obj=13 "/p1/argown.c" range=[0,27) nest=0 dfs=1024..3072 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..17 "{ search(\"zq8\") }" sym_lim=None list_lim=None]
+    node 123 of 23 "h13" path=h13 type=1 scope=Some(2) leaf="h13" folded=false layer=1000001 | itype=1 obj=13 "/p1/argown.c" range=[0,27) nest=0 dfs=1024..3072 name=- sig=- content=[0,27) | project=1 "search_proj_1" root=1000001 | [0..17 "{ search(\"zq8\") }" sym_lim=None list_lim=None]
     node I:8839dfa325 of S[L:b12dd5f0f8d0 search:zq8 search.zq8 9 zq8 f] "search:zq8" path=search.zq8 type=9 scope=None leaf="zq8" folded=false layer=L:b12dd5f0f8d0 | itype=1 obj=13 "/p1/argown.c" range=[19,22) nest=2 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [2..15 "search(\"zq8\")" sym_lim=None list_lim=None]
 warnings:
     LeftOut at 0..17 "{ search(\"zq8\") }": "`{ search(\"zq8\") }` leaves out 1 folded (macro-generated) symbol: `g13`. Add `unnest` to list it, or name it" token=None suggestions=[] name_exists=false

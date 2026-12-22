@@ -5,9 +5,9 @@ funnel: roots=all
 query:
     any(g"data_*")
 answer:
-    node 106 of 6 "data_d" path=data_d type=6 scope=None leaf="data_d" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[300,400) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..14 "any(g\"data_*\")" sym_lim=None list_lim=None]
-    node 107 of 7 "data_macro_only" path=data_macro_only type=6 scope=None leaf="data_macro_only" folded=true layer=1000001 | itype=1 obj=1 "/file_x.c" range=[510,550) nest=4 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..14 "any(g\"data_*\")" sym_lim=None list_lim=None]
-    node 109 of 9 "data_g" path=data_g type=6 scope=None leaf="data_g" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[830,840) nest=4 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..14 "any(g\"data_*\")" sym_lim=None list_lim=None]
+    node 106 of 6 "data_d" path=data_d type=6 scope=None leaf="data_d" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[300,400) nest=3 dfs=4096..5120 name=- sig=- content=[300,400) | project=1 "test_project" root=1000001 | [0..14 "any(g\"data_*\")" sym_lim=None list_lim=None]
+    node 107 of 7 "data_macro_only" path=data_macro_only type=6 scope=None leaf="data_macro_only" folded=true layer=1000001 | itype=1 obj=1 "/file_x.c" range=[510,550) nest=4 dfs=6144..7168 name=- sig=- content=[510,550) | project=1 "test_project" root=1000001 | [0..14 "any(g\"data_*\")" sym_lim=None list_lim=None]
+    node 109 of 9 "data_g" path=data_g type=6 scope=None leaf="data_g" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[830,840) nest=4 dfs=9216..10240 name=- sig=- content=[830,840) | project=1 "test_project" root=1000001 | [0..14 "any(g\"data_*\")" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:

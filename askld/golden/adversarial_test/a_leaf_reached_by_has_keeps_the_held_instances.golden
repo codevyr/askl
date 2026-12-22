@@ -6,7 +6,7 @@ query:
     file("/law/inc/lw.h") { has func("lw_read") }
 answer:
     has 10061/10061 > 3001/30011
-    node 10061 of 10061 "/law/inc/lw.h" path=law.inc.lw_h type=2 scope=None leaf="lw_h" folded=false layer=1000001 | itype=6 obj=61 "/law/inc/lw.h" range=[0,100000) nest=1 dfs=2048..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..21 "file(\"/law/inc/lw.h\")" sym_lim=None list_lim=None]
+    node 10061 of 10061 "/law/inc/lw.h" path=law.inc.lw_h type=2 scope=None leaf="lw_h" folded=false layer=1000001 | itype=6 obj=61 "/law/inc/lw.h" range=[0,100000) nest=1 dfs=2048..6144 name=- sig=- content=[0,100000) | project=1 "linux" root=1000001 | [0..21 "file(\"/law/inc/lw.h\")" sym_lim=None list_lim=None]
     node 30011 of 3001 "lw_read" path=lw_read type=1 scope=Some(1) leaf="lw_read" folded=false layer=1000001 | itype=2 obj=61 "/law/inc/lw.h" range=[100,130) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [24..43 "has func(\"lw_read\")" sym_lim=None list_lim=None]
 warnings:
 layers:
@@ -53,14 +53,14 @@ answer:
     has 3102/310263 > 3002/30020
     has 3102/310263 > 3005/30050
     has 3102/310263 > 3007/30070
-    node 30010 of 3001 "lw_read" path=lw_read type=1 scope=Some(1) leaf="lw_read" folded=false layer=1000001 | itype=1 obj=62 "/law/core/lw_read.c" range=[100,300) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [19..36 "has func(g\"lw_*\")" sym_lim=None list_lim=None]
-    node 30020 of 3002 "lw_two" path=lw_two type=1 scope=Some(1) leaf="lw_two" folded=false layer=1000001 | itype=1 obj=63 "/law/core/lw_two_a.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [19..36 "has func(g\"lw_*\")" sym_lim=None list_lim=None]
-    node 30030 of 3003 "lw_check" path=lw_check type=1 scope=Some(1) leaf="lw_check" folded=false layer=1000001 | itype=1 obj=62 "/law/core/lw_read.c" range=[400,500) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [19..36 "has func(g\"lw_*\")" sym_lim=None list_lim=None]
-    node 30040 of 3004 "lw_deep" path=lw_deep type=1 scope=Some(1) leaf="lw_deep" folded=false layer=1000001 | itype=1 obj=62 "/law/core/lw_read.c" range=[600,700) nest=3 dfs=6144..7168 name=- sig=- content=- | project=1 "linux" root=1000001 | [19..36 "has func(g\"lw_*\")" sym_lim=None list_lim=None]
-    node 30050 of 3005 "lw_a" path=lw_a type=1 scope=Some(1) leaf="lw_a" folded=false layer=1000001 | itype=1 obj=63 "/law/core/lw_two_a.c" range=[300,400) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [19..36 "has func(g\"lw_*\")" sym_lim=None list_lim=None]
-    node 30070 of 3007 "lw_both" path=lw_both type=1 scope=Some(1) leaf="lw_both" folded=false layer=1000001 | itype=1 obj=63 "/law/core/lw_two_a.c" range=[500,600) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [19..36 "has func(g\"lw_*\")" sym_lim=None list_lim=None]
-    node 310262 of 3102 "/law/core" path=law.core type=4 scope=None leaf="core" folded=false layer=1000001 | itype=5 obj=62 "/law/core/lw_read.c" range=[0,100000) nest=0 dfs=1024..8192 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..16 "dir(\"/law/core\")" sym_lim=None list_lim=None]
-    node 310263 of 3102 "/law/core" path=law.core type=4 scope=None leaf="core" folded=false layer=1000001 | itype=5 obj=63 "/law/core/lw_two_a.c" range=[0,100000) nest=0 dfs=1024..7168 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..16 "dir(\"/law/core\")" sym_lim=None list_lim=None]
+    node 30010 of 3001 "lw_read" path=lw_read type=1 scope=Some(1) leaf="lw_read" folded=false layer=1000001 | itype=1 obj=62 "/law/core/lw_read.c" range=[100,300) nest=3 dfs=4096..5120 name=- sig=- content=[100,300) | project=1 "linux" root=1000001 | [19..36 "has func(g\"lw_*\")" sym_lim=None list_lim=None]
+    node 30020 of 3002 "lw_two" path=lw_two type=1 scope=Some(1) leaf="lw_two" folded=false layer=1000001 | itype=1 obj=63 "/law/core/lw_two_a.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=[100,200) | project=1 "linux" root=1000001 | [19..36 "has func(g\"lw_*\")" sym_lim=None list_lim=None]
+    node 30030 of 3003 "lw_check" path=lw_check type=1 scope=Some(1) leaf="lw_check" folded=false layer=1000001 | itype=1 obj=62 "/law/core/lw_read.c" range=[400,500) nest=3 dfs=5120..6144 name=- sig=- content=[400,500) | project=1 "linux" root=1000001 | [19..36 "has func(g\"lw_*\")" sym_lim=None list_lim=None]
+    node 30040 of 3004 "lw_deep" path=lw_deep type=1 scope=Some(1) leaf="lw_deep" folded=false layer=1000001 | itype=1 obj=62 "/law/core/lw_read.c" range=[600,700) nest=3 dfs=6144..7168 name=- sig=- content=[600,700) | project=1 "linux" root=1000001 | [19..36 "has func(g\"lw_*\")" sym_lim=None list_lim=None]
+    node 30050 of 3005 "lw_a" path=lw_a type=1 scope=Some(1) leaf="lw_a" folded=false layer=1000001 | itype=1 obj=63 "/law/core/lw_two_a.c" range=[300,400) nest=2 dfs=4096..5120 name=- sig=- content=[300,400) | project=1 "linux" root=1000001 | [19..36 "has func(g\"lw_*\")" sym_lim=None list_lim=None]
+    node 30070 of 3007 "lw_both" path=lw_both type=1 scope=Some(1) leaf="lw_both" folded=false layer=1000001 | itype=1 obj=63 "/law/core/lw_two_a.c" range=[500,600) nest=2 dfs=5120..6144 name=- sig=- content=[500,600) | project=1 "linux" root=1000001 | [19..36 "has func(g\"lw_*\")" sym_lim=None list_lim=None]
+    node 310262 of 3102 "/law/core" path=law.core type=4 scope=None leaf="core" folded=false layer=1000001 | itype=5 obj=62 "/law/core/lw_read.c" range=[0,100000) nest=0 dfs=1024..8192 name=- sig=- content=[0,100000) | project=1 "linux" root=1000001 | [0..16 "dir(\"/law/core\")" sym_lim=None list_lim=None]
+    node 310263 of 3102 "/law/core" path=law.core type=4 scope=None leaf="core" folded=false layer=1000001 | itype=5 obj=63 "/law/core/lw_two_a.c" range=[0,100000) nest=0 dfs=1024..7168 name=- sig=- content=[0,100000) | project=1 "linux" root=1000001 | [0..16 "dir(\"/law/core\")" sym_lim=None list_lim=None]
     stated 3001 -> 3003: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 3002 -> 3005: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 3003 -> 3004: Stated { roles: Roles(0), plain: true, declares: false, holds: false }

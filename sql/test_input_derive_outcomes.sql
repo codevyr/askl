@@ -23,8 +23,8 @@ INSERT INTO layers (id, parent_id, hash, kind, populated)
 OVERRIDING SYSTEM VALUE
 VALUES (1000001, NULL, decode(md5('fixture-root-derive-outcomes'), 'hex'), 'root', TRUE);
 
-INSERT INTO projects (id, project_name, root_path, root_layer_id)
-VALUES (1, 'linux', '/linux', 1000001);
+INSERT INTO projects (id, project_name, root_path, root_layer_id, states_bodies)
+VALUES (1, 'linux', '/linux', 1000001, TRUE);
 
 ALTER TABLE symbols          ALTER COLUMN layer SET DEFAULT 1000001;
 ALTER TABLE symbol_instances ALTER COLUMN layer SET DEFAULT 1000001;
@@ -42,12 +42,12 @@ FROM generate_series(1, 11) AS n;
 -- Files, and the directory over them.
 INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
 SELECT 10000 + id, filesystem_path, 1, 2, NULL FROM objects WHERE project_id = 1;
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-SELECT 10000 + id, 10000 + id, id, int4range(0, 100000), 6 FROM objects WHERE project_id = 1;
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+SELECT 10000 + id, 10000 + id, id, int4range(0, 100000), int4range(0, 100000), 6 FROM objects WHERE project_id = 1;
 INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
 VALUES (9000, '/k', 1, 4, NULL);
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-SELECT 900000 + id, 9000, id, int4range(0, 100000), 5 FROM objects WHERE project_id = 1;
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+SELECT 900000 + id, 9000, id, int4range(0, 100000), int4range(0, 100000), 5 FROM objects WHERE project_id = 1;
 
 -- hook: a declaration in hook.h, a definition in each of d1..d11.c, each
 -- referring to helper.
@@ -55,11 +55,11 @@ INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
 VALUES (20, 'hook',   1, 1, 1),
        (40, 'helper', 1, 1, 1),
        (50, 'REG',    1, 7, 1);
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-VALUES (2001, 20, 1, int4range(100, 120), 2),
-       (400, 40, 13, int4range(100, 200), 1);
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-SELECT 2001 + n, 20, 1 + n, int4range(100, 200), 1 FROM generate_series(1, 11) AS n;
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+VALUES (2001, 20, 1, int4range(100, 120), NULL, 2),
+       (400, 40, 13, int4range(100, 200), int4range(100, 200), 1);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+SELECT 2001 + n, 20, 1 + n, int4range(100, 200), int4range(100, 200), 1 FROM generate_series(1, 11) AS n;
 INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range)
 SELECT 40, 1 + n, int4range(150, 156) FROM generate_series(1, 11) AS n;
 INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range)
@@ -68,12 +68,12 @@ VALUES (20, 13, int4range(150, 154));
 -- dN_fn: one function of its own in each d*.c.
 INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
 SELECT 3000 + n, 'd' || n || '_fn', 1, 1, 1 FROM generate_series(1, 11) AS n;
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-SELECT 3000 + n, 3000 + n, 1 + n, int4range(300, 400), 1 FROM generate_series(1, 11) AS n;
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+SELECT 3000 + n, 3000 + n, 1 + n, int4range(300, 400), int4range(300, 400), 1 FROM generate_series(1, 11) AS n;
 
 -- REG: eleven definitions in regs.h.
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-SELECT 5000 + n, 50, 14, int4range(100 * n, 100 * n + 50), 1 FROM generate_series(1, 11) AS n;
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+SELECT 5000 + n, 50, 14, int4range(100 * n, 100 * n + 50), int4range(100 * n, 100 * n + 50), 1 FROM generate_series(1, 11) AS n;
 
 -- /c (unit D2): a read past its row budget that must keep a row of every
 -- symbol it counts.  tiny_X is one macro defined once (in tiny.h), BIG_X
@@ -88,13 +88,13 @@ VALUES (10015, '/c/tiny.h', 1, 2, NULL),
        (10016, '/c/big.h',  1, 2, NULL),
        (61, 'tiny_X', 1, 7, 1),
        (60, 'BIG_X',  1, 7, 1);
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-VALUES (10015, 10015, 15, int4range(0, 100000), 6),
-       (10016, 10016, 16, int4range(0, 100000), 6);
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-SELECT 6000 + n, 60, 16, int4range(100 * n, 100 * n + 50), 1 FROM generate_series(1, 25) AS n;
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-VALUES (6100, 61, 15, int4range(100, 150), 1);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+VALUES (10015, 10015, 15, int4range(0, 100000), int4range(0, 100000), 6),
+       (10016, 10016, 16, int4range(0, 100000), int4range(0, 100000), 6);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+SELECT 6000 + n, 60, 16, int4range(100 * n, 100 * n + 50), int4range(100 * n, 100 * n + 50), 1 FROM generate_series(1, 25) AS n;
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+VALUES (6100, 61, 15, int4range(100, 150), int4range(100, 150), 1);
 
 -- /m (unit D2, the order made adversarial): BIG_M is one macro defined
 -- forty times in big.h (written first), tiny_a, tiny_b and tiny_c one
@@ -109,22 +109,22 @@ VALUES (20, 1, 'm/big.h',  '/m/big.h',  'cc', 'h20'),
        (24, 1, 'm/uses.c', '/m/uses.c', 'cc', 'h24');
 INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
 SELECT 10000 + id, filesystem_path, 1, 2, NULL FROM objects WHERE id BETWEEN 20 AND 24;
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-SELECT 10000 + id, 10000 + id, id, int4range(0, 100000), 6 FROM objects WHERE id BETWEEN 20 AND 24;
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+SELECT 10000 + id, 10000 + id, id, int4range(0, 100000), int4range(0, 100000), 6 FROM objects WHERE id BETWEEN 20 AND 24;
 INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
 VALUES (70, 'BIG_M',  1, 7, 1),
        (71, 'tiny_a', 1, 7, 1),
        (72, 'tiny_b', 1, 7, 1),
        (73, 'tiny_c', 1, 7, 1),
        (74, 'uses_m', 1, 1, 1);
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-SELECT 7000 + n, 70, 20, int4range(100 * n, 100 * n + 50), 1 FROM generate_series(1, 40) AS n;
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-SELECT 7100 + k, 70, 20 + k, int4range(100, 150), 1 FROM generate_series(1, 3) AS k;
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-SELECT 7200 + k, 70 + k, 20 + k, int4range(200, 250), 1 FROM generate_series(1, 3) AS k;
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-VALUES (7400, 74, 24, int4range(100, 200), 1);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+SELECT 7000 + n, 70, 20, int4range(100 * n, 100 * n + 50), int4range(100 * n, 100 * n + 50), 1 FROM generate_series(1, 40) AS n;
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+SELECT 7100 + k, 70, 20 + k, int4range(100, 150), int4range(100, 150), 1 FROM generate_series(1, 3) AS k;
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+SELECT 7200 + k, 70 + k, 20 + k, int4range(200, 250), int4range(200, 250), 1 FROM generate_series(1, 3) AS k;
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+VALUES (7400, 74, 24, int4range(100, 200), int4range(100, 200), 1);
 INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range)
 VALUES (70, 24, int4range(110, 115)),
        (71, 24, int4range(120, 125)),
@@ -148,13 +148,13 @@ VALUES (10030, '/h/bulk.h', 1, 2, NULL),
        (80, 'BULK',        1, 7, 1),
        (81, 'bulk_target', 1, 1, 1),
        (82, 'bulk_user',   1, 1, 1);
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-VALUES (10030, 10030, 30, int4range(0, 100000), 6),
-       (10031, 10031, 31, int4range(0, 100000), 6),
-       (8100, 81, 31, int4range(100, 200), 1),
-       (8200, 82, 31, int4range(300, 400), 1);
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-SELECT 8000 + n, 80, 30, int4range(100 * n, 100 * n + 50), 1 FROM generate_series(1, 25) AS n;
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+VALUES (10030, 10030, 30, int4range(0, 100000), int4range(0, 100000), 6),
+       (10031, 10031, 31, int4range(0, 100000), int4range(0, 100000), 6),
+       (8100, 81, 31, int4range(100, 200), int4range(100, 200), 1),
+       (8200, 82, 31, int4range(300, 400), int4range(300, 400), 1);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+SELECT 8000 + n, 80, 30, int4range(100 * n, 100 * n + 50), int4range(100 * n, 100 * n + 50), 1 FROM generate_series(1, 25) AS n;
 INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range)
 SELECT 81, 30, int4range(100 * n + 10, 100 * n + 15) FROM generate_series(1, 25) AS n;
 INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range)

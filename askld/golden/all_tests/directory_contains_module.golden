@@ -6,9 +6,9 @@ query:
     dir("/") { has mod }
 answer:
     has 50/501 > 1/10
-    node 10 of 1 "testmodule" path=testmodule type=3 scope=None leaf="testmodule" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [11..18 "has mod" sym_lim=None list_lim=None]
-    node 500 of 50 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=4 obj=2 "/" range=(0,0) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..8 "dir(\"/\")" sym_lim=None list_lim=None]
-    node 501 of 50 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=0 dfs=1024..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..8 "dir(\"/\")" sym_lim=None list_lim=None]
+    node 10 of 1 "testmodule" path=testmodule type=3 scope=None leaf="testmodule" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=1 dfs=2048..7168 name=- sig=- content=[0,1000) | project=1 "test_project" root=1000001 | [11..18 "has mod" sym_lim=None list_lim=None]
+    node 500 of 50 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=4 obj=2 "/" range=(0,0) nest=0 dfs=1024..2048 name=- sig=- content=(0,0) | project=1 "test_project" root=1000001 | [0..8 "dir(\"/\")" sym_lim=None list_lim=None]
+    node 501 of 50 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=0 dfs=1024..7168 name=- sig=- content=[0,1000) | project=1 "test_project" root=1000001 | [0..8 "dir(\"/\")" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:

@@ -5,7 +5,7 @@ funnel: roots=all
 query:
     layer { ephemeral_symbol(name="eph_chain", project_id=1, symbol_type=1); ephemeral_instance(symbol_id=1, object_id=1, start=53300, end=53400, instance_type=1) }; "foo"
 answer:
-    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [162..167 "\"foo\"" sym_lim=None list_lim=None]
+    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=[910,919) | project=1 "test_project" root=1000001 | [162..167 "\"foo\"" sym_lim=None list_lim=None]
     node I:88c9843a36 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[53300,53400) nest=1 dfs=- name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "layer" sym_lim=None list_lim=None] [162..167 "\"foo\"" sym_lim=None list_lim=None]
 warnings:
 layers:

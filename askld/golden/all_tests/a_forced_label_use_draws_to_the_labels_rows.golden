@@ -6,8 +6,8 @@ query:
     @l "my_read"; "other" { forced #l }
 answer:
     edge 2/20 -> 6/60 at file 1 600..700
-    node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [14..21 "\"other\"" sym_lim=None list_lim=None]
-    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..12 "@l \"my_read\"" sym_lim=None list_lim=None] [24..33 "forced #l" sym_lim=None list_lim=None]
+    node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=[600,700) | project=1 "stated" root=1000001 | [14..21 "\"other\"" sym_lim=None list_lim=None]
+    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=[1300,1400) | project=1 "stated" root=1000001 | [0..12 "@l \"my_read\"" sym_lim=None list_lim=None] [24..33 "forced #l" sym_lim=None list_lim=None]
     stated 2 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:

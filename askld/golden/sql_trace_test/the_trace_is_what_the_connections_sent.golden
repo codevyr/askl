@@ -5,7 +5,7 @@ funnel: roots=all
 query:
     "a"
 answer:
-    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"a\"" sym_lim=None list_lim=None]
+    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=[910,919) | project=1 "test_project" root=1000001 | [0..3 "\"a\"" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
@@ -28,8 +28,8 @@ query:
 answer:
     edge 1/91 -> 2/92 at file 1 911..912
     edge 1/91 -> 2/92 at file 1 912..913
-    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"a\"" sym_lim=None list_lim=None]
-    node 92 of 2 "b" path=b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [4..7 "{ }" sym_lim=None list_lim=None]
+    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=[910,919) | project=1 "test_project" root=1000001 | [0..3 "\"a\"" sym_lim=None list_lim=None]
+    node 92 of 2 "b" path=b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=[920,929) | project=1 "test_project" root=1000001 | [4..7 "{ }" sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
@@ -71,10 +71,10 @@ answer:
     has 100/1001 > 1/91
     has 100/1001 > 42/942
     has 101/1003 > 100/1001
-    node 1001 of 100 "/main.c" path=main_c type=2 scope=None leaf="main_c" folded=false layer=1000001 | itype=6 obj=1 "/main.c" range=[0,10000) nest=1 dfs=2048..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "{ \"a\" }" sym_lim=None list_lim=None]
-    node 1003 of 101 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=1 "/main.c" range=[0,10000) nest=0 dfs=1024..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "{ \"a\" }" sym_lim=None list_lim=None]
-    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..5 "\"a\"" sym_lim=None list_lim=None]
-    node 942 of 42 "main" path=main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[9420,9429) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "{ \"a\" }" sym_lim=None list_lim=None]
+    node 1001 of 100 "/main.c" path=main_c type=2 scope=None leaf="main_c" folded=false layer=1000001 | itype=6 obj=1 "/main.c" range=[0,10000) nest=1 dfs=2048..11264 name=- sig=- content=[0,10000) | project=1 "test_project" root=1000001 | [0..7 "{ \"a\" }" sym_lim=None list_lim=None]
+    node 1003 of 101 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=1 "/main.c" range=[0,10000) nest=0 dfs=1024..11264 name=- sig=- content=[0,10000) | project=1 "test_project" root=1000001 | [0..7 "{ \"a\" }" sym_lim=None list_lim=None]
+    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=[910,919) | project=1 "test_project" root=1000001 | [2..5 "\"a\"" sym_lim=None list_lim=None]
+    node 942 of 42 "main" path=main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[9420,9429) nest=2 dfs=10240..11264 name=- sig=- content=[9420,9429) | project=1 "test_project" root=1000001 | [0..7 "{ \"a\" }" sym_lim=None list_lim=None]
     stated 100 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 101 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 42 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -115,8 +115,8 @@ query:
     func { "config.Debug" }
 answer:
     edge 1/91 -> 7/97 at file 1 915..916
-    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
-    node 97 of 7 "config.Debug" path=config.Debug type=6 scope=Some(2) leaf="Debug" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[970,979) nest=2 dfs=18432..19456 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..21 "\"config.Debug\"" sym_lim=None list_lim=None]
+    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=[910,919) | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 97 of 7 "config.Debug" path=config.Debug type=6 scope=Some(2) leaf="Debug" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[970,979) nest=2 dfs=18432..19456 name=- sig=- content=[970,979) | project=1 "test_project" root=1000001 | [7..21 "\"config.Debug\"" sym_lim=None list_lim=None]
     stated 1 -> 7: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
@@ -156,9 +156,9 @@ query:
 answer:
     edge 20/200 -> 21/210 at file 1 110..115
     edge 21/210 -> 22/220 at file 1 210..215
-    node 200 of 20 "driver" path=driver type=6 scope=Some(2) leaf="driver" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[100,120) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..8 "\"driver\"" sym_lim=None list_lim=None]
-    node 210 of 21 "id_table" path=id_table type=6 scope=Some(2) leaf="id_table" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[200,300) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [11..15 "data" sym_lim=None list_lim=None]
-    node 220 of 22 "info_a" path=info_a type=6 scope=Some(2) leaf="info_a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[300,320) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [18..26 "\"info_a\"" sym_lim=None list_lim=None]
+    node 200 of 20 "driver" path=driver type=6 scope=Some(2) leaf="driver" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[100,120) nest=2 dfs=4096..5120 name=- sig=- content=[100,120) | project=1 "test_project" root=1000001 | [0..8 "\"driver\"" sym_lim=None list_lim=None]
+    node 210 of 21 "id_table" path=id_table type=6 scope=Some(2) leaf="id_table" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[200,300) nest=2 dfs=5120..6144 name=- sig=- content=[200,300) | project=1 "test_project" root=1000001 | [11..15 "data" sym_lim=None list_lim=None]
+    node 220 of 22 "info_a" path=info_a type=6 scope=Some(2) leaf="info_a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[300,320) nest=2 dfs=6144..7168 name=- sig=- content=[300,320) | project=1 "test_project" root=1000001 | [18..26 "\"info_a\"" sym_lim=None list_lim=None]
     stated 20 -> 21: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 21 -> 22: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
@@ -218,8 +218,8 @@ funnel: roots=all
 query:
     func("tar") or data("config.Port")
 answer:
-    node 94 of 4 "tar" path=tar type=1 scope=Some(1) leaf="tar" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=15360..16384 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..34 "func(\"tar\") or data(\"config.Port\")" sym_lim=None list_lim=None]
-    node 98 of 8 "config.Port" path=config.Port type=6 scope=Some(2) leaf="Port" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[980,989) nest=2 dfs=19456..20480 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..34 "func(\"tar\") or data(\"config.Port\")" sym_lim=None list_lim=None]
+    node 94 of 4 "tar" path=tar type=1 scope=Some(1) leaf="tar" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=15360..16384 name=- sig=- content=[940,949) | project=1 "test_project" root=1000001 | [0..34 "func(\"tar\") or data(\"config.Port\")" sym_lim=None list_lim=None]
+    node 98 of 8 "config.Port" path=config.Port type=6 scope=Some(2) leaf="Port" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[980,989) nest=2 dfs=19456..20480 name=- sig=- content=[980,989) | project=1 "test_project" root=1000001 | [0..34 "func(\"tar\") or data(\"config.Port\")" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
@@ -472,10 +472,10 @@ funnel: roots=all
 query:
     dir("/") { has mod { has file { has func } } }
 answer:
-    node 5100 of 510 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=1 "/main.c" range=[0,10000) nest=0 dfs=1024..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..8 "dir(\"/\")" sym_lim=None list_lim=None]
-    node 5101 of 510 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=2 "/bar.c" range=[0,10000) nest=0 dfs=1024..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..8 "dir(\"/\")" sym_lim=None list_lim=None]
-    node 5102 of 510 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=3 "/other_main.c" range=[0,10000) nest=0 dfs=1024..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..8 "dir(\"/\")" sym_lim=None list_lim=None]
-    node 5110 of 511 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000002 | itype=5 obj=4 "/project_only_main.c" range=[0,10000) nest=0 dfs=1024..4096 name=- sig=- content=- | project=2 "other_project" root=1000002 | [0..8 "dir(\"/\")" sym_lim=None list_lim=None]
+    node 5100 of 510 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=1 "/main.c" range=[0,10000) nest=0 dfs=1024..11264 name=- sig=- content=[0,10000) | project=1 "test_project" root=1000001 | [0..8 "dir(\"/\")" sym_lim=None list_lim=None]
+    node 5101 of 510 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=2 "/bar.c" range=[0,10000) nest=0 dfs=1024..4096 name=- sig=- content=[0,10000) | project=1 "test_project" root=1000001 | [0..8 "dir(\"/\")" sym_lim=None list_lim=None]
+    node 5102 of 510 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=3 "/other_main.c" range=[0,10000) nest=0 dfs=1024..6144 name=- sig=- content=[0,10000) | project=1 "test_project" root=1000001 | [0..8 "dir(\"/\")" sym_lim=None list_lim=None]
+    node 5110 of 511 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000002 | itype=5 obj=4 "/project_only_main.c" range=[0,10000) nest=0 dfs=1024..4096 name=- sig=- content=[0,10000) | project=2 "other_project" root=1000002 | [0..8 "dir(\"/\")" sym_lim=None list_lim=None]
 warnings:
     Note at 11..18 "has mod": "`has mod` found nothing that relates to `dir(\"/\")`" token=None suggestions=[] name_exists=false
 layers:
@@ -522,8 +522,8 @@ answer:
     edge 1/10 -> 2/20 at file 1 110..114
     edge 1/10 -> 2/20 at file 1 120..124
     edge 1/10 -> 2/20 at file 1 130..134
-    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..8 "\"caller\"" sym_lim=None list_lim=None]
-    node 20 of 2 "hook" path=hook type=6 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,620) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [11..23 "has or calls" sym_lim=None list_lim=None]
+    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=[100,500) | project=1 "test_project" root=1000001 | [0..8 "\"caller\"" sym_lim=None list_lim=None]
+    node 20 of 2 "hook" path=hook type=6 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,620) nest=0 dfs=2048..3072 name=- sig=- content=[600,620) | project=1 "test_project" root=1000001 | [11..23 "has or calls" sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(7), plain: true, declares: false, holds: false }
 warnings:
     PassedOver at 0..8 "\"caller\"": "`has or calls` passed over 1 symbol that `\"caller\"` names without stating a role: `plain`. Whether it calls it is not known; `refs` in its place lists it" token=None suggestions=[] name_exists=false

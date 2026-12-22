@@ -6,8 +6,8 @@ query:
     "GEN" { }
 answer:
     edge 2/20 -> 3/30 at file 1 110..115
-    node 20 of 2 "GEN" path=GEN type=1 scope=Some(1) leaf="GEN" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[100,1000) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "\"GEN\"" sym_lim=None list_lim=None]
-    node 30 of 3 "shown" path=shown type=1 scope=Some(1) leaf="shown" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[5000,5050) nest=1 dfs=18432..19456 name=- sig=- content=- | project=1 "test_project" root=1000001 | [6..9 "{ }" sym_lim=None list_lim=None]
+    node 20 of 2 "GEN" path=GEN type=1 scope=Some(1) leaf="GEN" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[100,1000) nest=1 dfs=2048..3072 name=- sig=- content=[100,1000) | project=1 "test_project" root=1000001 | [0..5 "\"GEN\"" sym_lim=None list_lim=None]
+    node 30 of 3 "shown" path=shown type=1 scope=Some(1) leaf="shown" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[5000,5050) nest=1 dfs=18432..19456 name=- sig=- content=[5000,5050) | project=1 "test_project" root=1000001 | [6..9 "{ }" sym_lim=None list_lim=None]
     stated 2 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
     LeftOut at 6..9 "{ }": "`{ }` leaves out at least 4 folded (macro-generated) symbols: `hid_1`, `hid_3`, `hid_5` and more. Add `unnest` to list them, or name one" token=None suggestions=[] name_exists=false
@@ -47,8 +47,8 @@ query:
     "host" { }
 answer:
     has 5/50 > 6/60
-    node 50 of 5 "host" path=host type=1 scope=Some(1) leaf="host" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[2000,4000) nest=1 dfs=4096..18432 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "\"host\"" sym_lim=None list_lim=None]
-    node 60 of 6 "inner" path=inner type=1 scope=Some(1) leaf="inner" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[2010,2050) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
+    node 50 of 5 "host" path=host type=1 scope=Some(1) leaf="host" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[2000,4000) nest=1 dfs=4096..18432 name=- sig=- content=[2000,4000) | project=1 "test_project" root=1000001 | [0..6 "\"host\"" sym_lim=None list_lim=None]
+    node 60 of 6 "inner" path=inner type=1 scope=Some(1) leaf="inner" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[2010,2050) nest=2 dfs=5120..6144 name=- sig=- content=[2010,2050) | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
 warnings:
     LeftOut at 7..10 "{ }": "`{ }` leaves out at least 4 folded (macro-generated) symbols: `g_1`, `g_10`, `g_11` and more. Add `unnest` to list them, or name one" token=None suggestions=[] name_exists=false
 layers:
@@ -90,11 +90,11 @@ answer:
     edge 2/20 -> 103/1003 at file 1 150..155
     edge 2/20 -> 105/1005 at file 1 170..175
     edge 2/20 -> 106/1006 at file 1 180..185
-    node 1001 of 101 "hid_1" path=hid_1 type=1 scope=Some(1) leaf="hid_1" folded=true layer=1000001 | itype=1 obj=1 "/gen.c" range=[6100,6150) nest=1 dfs=19456..20480 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..14 "unnest" sym_lim=None list_lim=None]
-    node 1003 of 103 "hid_3" path=hid_3 type=1 scope=Some(1) leaf="hid_3" folded=true layer=1000001 | itype=1 obj=1 "/gen.c" range=[6300,6350) nest=1 dfs=21504..22528 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..14 "unnest" sym_lim=None list_lim=None]
-    node 1005 of 105 "hid_5" path=hid_5 type=1 scope=Some(1) leaf="hid_5" folded=true layer=1000001 | itype=1 obj=1 "/gen.c" range=[6500,6550) nest=1 dfs=23552..24576 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..14 "unnest" sym_lim=None list_lim=None]
-    node 1006 of 106 "hid_6" path=hid_6 type=1 scope=Some(1) leaf="hid_6" folded=true layer=1000001 | itype=1 obj=1 "/gen.c" range=[6600,6650) nest=1 dfs=24576..25600 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..14 "unnest" sym_lim=None list_lim=None]
-    node 20 of 2 "GEN" path=GEN type=1 scope=Some(1) leaf="GEN" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[100,1000) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "\"GEN\"" sym_lim=None list_lim=None]
+    node 1001 of 101 "hid_1" path=hid_1 type=1 scope=Some(1) leaf="hid_1" folded=true layer=1000001 | itype=1 obj=1 "/gen.c" range=[6100,6150) nest=1 dfs=19456..20480 name=- sig=- content=[6100,6150) | project=1 "test_project" root=1000001 | [8..14 "unnest" sym_lim=None list_lim=None]
+    node 1003 of 103 "hid_3" path=hid_3 type=1 scope=Some(1) leaf="hid_3" folded=true layer=1000001 | itype=1 obj=1 "/gen.c" range=[6300,6350) nest=1 dfs=21504..22528 name=- sig=- content=[6300,6350) | project=1 "test_project" root=1000001 | [8..14 "unnest" sym_lim=None list_lim=None]
+    node 1005 of 105 "hid_5" path=hid_5 type=1 scope=Some(1) leaf="hid_5" folded=true layer=1000001 | itype=1 obj=1 "/gen.c" range=[6500,6550) nest=1 dfs=23552..24576 name=- sig=- content=[6500,6550) | project=1 "test_project" root=1000001 | [8..14 "unnest" sym_lim=None list_lim=None]
+    node 1006 of 106 "hid_6" path=hid_6 type=1 scope=Some(1) leaf="hid_6" folded=true layer=1000001 | itype=1 obj=1 "/gen.c" range=[6600,6650) nest=1 dfs=24576..25600 name=- sig=- content=[6600,6650) | project=1 "test_project" root=1000001 | [8..14 "unnest" sym_lim=None list_lim=None]
+    node 20 of 2 "GEN" path=GEN type=1 scope=Some(1) leaf="GEN" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[100,1000) nest=1 dfs=2048..3072 name=- sig=- content=[100,1000) | project=1 "test_project" root=1000001 | [0..5 "\"GEN\"" sym_lim=None list_lim=None]
     stated 2 -> 101: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 2 -> 103: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 2 -> 105: Stated { roles: Roles(0), plain: true, declares: false, holds: false }

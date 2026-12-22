@@ -9,11 +9,11 @@ answer:
     edge 5/4001 -> 502/4102 at file 4 20..25
     edge 5/4001 -> 503/4103 at file 4 30..35
     edge 5/4001 -> 504/4104 at file 4 40..45
-    node 4001 of 5 "hub" path=hub type=1 scope=Some(1) leaf="hub" folded=false layer=1000001 | itype=1 obj=4 "/hub.c" range=[0,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "\"hub\"" sym_lim=None list_lim=None]
-    node 4101 of 501 "t_1" path=t_1 type=5 scope=Some(1) leaf="t_1" folded=false layer=1000001 | itype=1 obj=4 "/hub.c" range=[1010,1015) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..13 "g\"t_*\"" sym_lim=None list_lim=None]
-    node 4102 of 502 "t_2" path=t_2 type=5 scope=Some(1) leaf="t_2" folded=false layer=1000001 | itype=1 obj=4 "/hub.c" range=[1020,1025) nest=0 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..13 "g\"t_*\"" sym_lim=None list_lim=None]
-    node 4103 of 503 "t_3" path=t_3 type=5 scope=Some(1) leaf="t_3" folded=false layer=1000001 | itype=1 obj=4 "/hub.c" range=[1030,1035) nest=0 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..13 "g\"t_*\"" sym_lim=None list_lim=None]
-    node 4104 of 504 "t_4" path=t_4 type=5 scope=Some(1) leaf="t_4" folded=false layer=1000001 | itype=1 obj=4 "/hub.c" range=[1040,1045) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..13 "g\"t_*\"" sym_lim=None list_lim=None]
+    node 4001 of 5 "hub" path=hub type=1 scope=Some(1) leaf="hub" folded=false layer=1000001 | itype=1 obj=4 "/hub.c" range=[0,500) nest=0 dfs=1024..2048 name=- sig=- content=[0,500) | project=1 "test_project" root=1000001 | [0..5 "\"hub\"" sym_lim=None list_lim=None]
+    node 4101 of 501 "t_1" path=t_1 type=5 scope=Some(1) leaf="t_1" folded=false layer=1000001 | itype=1 obj=4 "/hub.c" range=[1010,1015) nest=0 dfs=3072..4096 name=- sig=- content=[1010,1015) | project=1 "test_project" root=1000001 | [7..13 "g\"t_*\"" sym_lim=None list_lim=None]
+    node 4102 of 502 "t_2" path=t_2 type=5 scope=Some(1) leaf="t_2" folded=false layer=1000001 | itype=1 obj=4 "/hub.c" range=[1020,1025) nest=0 dfs=4096..5120 name=- sig=- content=[1020,1025) | project=1 "test_project" root=1000001 | [7..13 "g\"t_*\"" sym_lim=None list_lim=None]
+    node 4103 of 503 "t_3" path=t_3 type=5 scope=Some(1) leaf="t_3" folded=false layer=1000001 | itype=1 obj=4 "/hub.c" range=[1030,1035) nest=0 dfs=5120..6144 name=- sig=- content=[1030,1035) | project=1 "test_project" root=1000001 | [7..13 "g\"t_*\"" sym_lim=None list_lim=None]
+    node 4104 of 504 "t_4" path=t_4 type=5 scope=Some(1) leaf="t_4" folded=false layer=1000001 | itype=1 obj=4 "/hub.c" range=[1040,1045) nest=0 dfs=6144..7168 name=- sig=- content=[1040,1045) | project=1 "test_project" root=1000001 | [7..13 "g\"t_*\"" sym_lim=None list_lim=None]
     stated 5 -> 501: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 5 -> 502: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 5 -> 503: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -46,11 +46,11 @@ answer:
     edge 5/4001 -> 501/4101 at file 4 10..15
     edge 5/4001 -> 502/4102 at file 4 20..25
     edges-truncated 5
-    node 4001 of 5 "hub" path=hub type=1 scope=Some(1) leaf="hub" folded=false layer=1000001 | itype=1 obj=4 "/hub.c" range=[0,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "\"hub\"" sym_lim=None list_lim=None]
-    node 4101 of 501 "t_1" path=t_1 type=5 scope=Some(1) leaf="t_1" folded=false layer=1000001 | itype=1 obj=4 "/hub.c" range=[1010,1015) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..13 "g\"t_*\"" sym_lim=None list_lim=None]
-    node 4102 of 502 "t_2" path=t_2 type=5 scope=Some(1) leaf="t_2" folded=false layer=1000001 | itype=1 obj=4 "/hub.c" range=[1020,1025) nest=0 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..13 "g\"t_*\"" sym_lim=None list_lim=None]
-    node 4103 of 503 "t_3" path=t_3 type=5 scope=Some(1) leaf="t_3" folded=false layer=1000001 | itype=1 obj=4 "/hub.c" range=[1030,1035) nest=0 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..13 "g\"t_*\"" sym_lim=None list_lim=None]
-    node 4104 of 504 "t_4" path=t_4 type=5 scope=Some(1) leaf="t_4" folded=false layer=1000001 | itype=1 obj=4 "/hub.c" range=[1040,1045) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..13 "g\"t_*\"" sym_lim=None list_lim=None]
+    node 4001 of 5 "hub" path=hub type=1 scope=Some(1) leaf="hub" folded=false layer=1000001 | itype=1 obj=4 "/hub.c" range=[0,500) nest=0 dfs=1024..2048 name=- sig=- content=[0,500) | project=1 "test_project" root=1000001 | [0..5 "\"hub\"" sym_lim=None list_lim=None]
+    node 4101 of 501 "t_1" path=t_1 type=5 scope=Some(1) leaf="t_1" folded=false layer=1000001 | itype=1 obj=4 "/hub.c" range=[1010,1015) nest=0 dfs=3072..4096 name=- sig=- content=[1010,1015) | project=1 "test_project" root=1000001 | [7..13 "g\"t_*\"" sym_lim=None list_lim=None]
+    node 4102 of 502 "t_2" path=t_2 type=5 scope=Some(1) leaf="t_2" folded=false layer=1000001 | itype=1 obj=4 "/hub.c" range=[1020,1025) nest=0 dfs=4096..5120 name=- sig=- content=[1020,1025) | project=1 "test_project" root=1000001 | [7..13 "g\"t_*\"" sym_lim=None list_lim=None]
+    node 4103 of 503 "t_3" path=t_3 type=5 scope=Some(1) leaf="t_3" folded=false layer=1000001 | itype=1 obj=4 "/hub.c" range=[1030,1035) nest=0 dfs=5120..6144 name=- sig=- content=[1030,1035) | project=1 "test_project" root=1000001 | [7..13 "g\"t_*\"" sym_lim=None list_lim=None]
+    node 4104 of 504 "t_4" path=t_4 type=5 scope=Some(1) leaf="t_4" folded=false layer=1000001 | itype=1 obj=4 "/hub.c" range=[1040,1045) nest=0 dfs=6144..7168 name=- sig=- content=[1040,1045) | project=1 "test_project" root=1000001 | [7..13 "g\"t_*\"" sym_lim=None list_lim=None]
     stated 5 -> 501: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 5 -> 502: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
@@ -79,8 +79,8 @@ query:
     g"in_*" { "lock" }
 answer:
     edge 101/1001 -> 2/3000 at file 1 110..120
-    node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "g\"in_*\"" sym_lim=None list_lim=None]
-    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [10..16 "\"lock\"" sym_lim=None list_lim=None]
+    node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=[100,150) | project=1 "test_project" root=1000001 | [0..7 "g\"in_*\"" sym_lim=None list_lim=None]
+    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=[9000,9050) | project=1 "test_project" root=1000001 | [10..16 "\"lock\"" sym_lim=None list_lim=None]
     stated 101 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
@@ -120,8 +120,8 @@ query:
     g"in_*" { "lock" }
 answer:
     edge 101/1001 -> 2/3000 at file 1 110..120
-    node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "g\"in_*\"" sym_lim=None list_lim=None]
-    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [10..16 "\"lock\"" sym_lim=None list_lim=None]
+    node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=[100,150) | project=1 "test_project" root=1000001 | [0..7 "g\"in_*\"" sym_lim=None list_lim=None]
+    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=[9000,9050) | project=1 "test_project" root=1000001 | [10..16 "\"lock\"" sym_lim=None list_lim=None]
     stated 101 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:

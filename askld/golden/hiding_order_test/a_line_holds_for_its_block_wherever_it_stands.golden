@@ -5,7 +5,7 @@ funnel: roots=all
 query:
     "c" { { }; context hide("b") }
 answer:
-    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"c\"" sym_lim=None list_lim=None]
+    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=[930,939) | project=1 "test_project" root=1000001 | [0..3 "\"c\"" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 6..9 "{ }": "`{ }` is empty because `hide(\"b\")` (line 1) hides what it would find: `test.b`. Write `unhide` on it (`unhide { }`) to find it here" token=None suggestions=[] name_exists=false
 layers:
@@ -63,7 +63,7 @@ funnel: roots=all
 query:
     "c" { context hide("b"); { } }
 answer:
-    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"c\"" sym_lim=None list_lim=None]
+    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=[930,939) | project=1 "test_project" root=1000001 | [0..3 "\"c\"" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 25..28 "{ }": "`{ }` is empty because `hide(\"b\")` (line 1) hides what it would find: `test.b`. Write `unhide` on it (`unhide { }`) to find it here" token=None suggestions=[] name_exists=false
 layers:
@@ -123,9 +123,9 @@ query:
 answer:
     edge 2/92 -> 4/94 at file 1 921..922
     edge 3/93 -> 2/92 at file 1 931..932
-    node 92 of 2 "test.b" path=test.b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [25..28 "{ }" sym_lim=None list_lim=None]
-    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"c\"" sym_lim=None list_lim=None]
-    node 94 of 4 "test.d" path=test.d type=1 scope=Some(1) leaf="d" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [25..28 "{ }" sym_lim=None list_lim=None]
+    node 92 of 2 "test.b" path=test.b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=[920,929) | project=1 "test_project" root=1000001 | [25..28 "{ }" sym_lim=None list_lim=None]
+    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=[930,939) | project=1 "test_project" root=1000001 | [0..3 "\"c\"" sym_lim=None list_lim=None]
+    node 94 of 4 "test.d" path=test.d type=1 scope=Some(1) leaf="d" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=6144..7168 name=- sig=- content=[940,949) | project=1 "test_project" root=1000001 | [25..28 "{ }" sym_lim=None list_lim=None]
     stated 2 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 3 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
@@ -178,7 +178,7 @@ funnel: roots=all
 query:
     "c" { context unhide("b"); { }; context hide("b") }
 answer:
-    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"c\"" sym_lim=None list_lim=None]
+    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=[930,939) | project=1 "test_project" root=1000001 | [0..3 "\"c\"" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 14..25 "unhide(\"b\")": "`unhide(\"b\")` (line 1) shows nothing again: no `hide` comes before it" token=None suggestions=[] name_exists=false
     PassedOver at 27..30 "{ }": "`{ }` is empty because `hide(\"b\")` (line 1) hides what it would find: `test.b`. Write `unhide` on it (`unhide { }`) to find it here" token=None suggestions=[] name_exists=false

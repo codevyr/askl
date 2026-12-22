@@ -7,9 +7,9 @@ query:
 answer:
     edge 401/3201 -> 3/3001 at file 3 110..120
     edge 402/3202 -> 3/3001 at file 3 210..220
-    node 3001 of 3 "hot" path=hot type=1 scope=Some(1) leaf="hot" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[0,50) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..12 "\"hot\"" sym_lim=None list_lim=None]
-    node 3201 of 401 "f_1" path=f_1 type=1 scope=Some(1) leaf="f_1" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[100,150) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
-    node 3202 of 402 "f_2" path=f_2 type=1 scope=Some(1) leaf="f_2" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[200,250) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 3001 of 3 "hot" path=hot type=1 scope=Some(1) leaf="hot" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[0,50) nest=0 dfs=1024..2048 name=- sig=- content=[0,50) | project=1 "test_project" root=1000001 | [7..12 "\"hot\"" sym_lim=None list_lim=None]
+    node 3201 of 401 "f_1" path=f_1 type=1 scope=Some(1) leaf="f_1" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[100,150) nest=0 dfs=2048..3072 name=- sig=- content=[100,150) | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 3202 of 402 "f_2" path=f_2 type=1 scope=Some(1) leaf="f_2" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[200,250) nest=0 dfs=3072..4096 name=- sig=- content=[200,250) | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
     stated 401 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 402 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
@@ -49,8 +49,8 @@ query:
     "f_1" { "hot" }
 answer:
     edge 401/3201 -> 3/3001 at file 3 110..120
-    node 3001 of 3 "hot" path=hot type=1 scope=Some(1) leaf="hot" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[0,50) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..13 "\"hot\"" sym_lim=None list_lim=None]
-    node 3201 of 401 "f_1" path=f_1 type=1 scope=Some(1) leaf="f_1" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[100,150) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "\"f_1\"" sym_lim=None list_lim=None]
+    node 3001 of 3 "hot" path=hot type=1 scope=Some(1) leaf="hot" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[0,50) nest=0 dfs=1024..2048 name=- sig=- content=[0,50) | project=1 "test_project" root=1000001 | [8..13 "\"hot\"" sym_lim=None list_lim=None]
+    node 3201 of 401 "f_1" path=f_1 type=1 scope=Some(1) leaf="f_1" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[100,150) nest=0 dfs=2048..3072 name=- sig=- content=[100,150) | project=1 "test_project" root=1000001 | [0..5 "\"f_1\"" sym_lim=None list_lim=None]
     stated 401 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:

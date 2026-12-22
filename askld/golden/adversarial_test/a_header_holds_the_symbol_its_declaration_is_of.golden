@@ -42,9 +42,9 @@ query:
 answer:
     edge 1/10 -> 3/30 at file 1 110..115
     has 10002/10002 > 1/11
-    node 10 of 1 "vfs_read" path=vfs_read type=1 scope=Some(1) leaf="vfs_read" folded=false layer=1000001 | itype=1 obj=1 "/fs/read_write.c" range=[100,300) nest=1 dfs=2048..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [24..51 "has func(\"vfs_read\") symbol" sym_lim=None list_lim=None]
-    node 10002 of 10002 "/include/fs.h" path=include.fs_h type=2 scope=None leaf="fs_h" folded=false layer=1000001 | itype=6 obj=2 "/include/fs.h" range=[0,100000) nest=0 dfs=1024..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..21 "file(\"/include/fs.h\")" sym_lim=None list_lim=None]
-    node 30 of 3 "rw_verify_area" path=rw_verify_area type=1 scope=Some(1) leaf="rw_verify_area" folded=false layer=1000001 | itype=1 obj=1 "/fs/read_write.c" range=[400,500) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [54..70 "\"rw_verify_area\"" sym_lim=None list_lim=None]
+    node 10 of 1 "vfs_read" path=vfs_read type=1 scope=Some(1) leaf="vfs_read" folded=false layer=1000001 | itype=1 obj=1 "/fs/read_write.c" range=[100,300) nest=1 dfs=2048..4096 name=- sig=- content=[100,300) | project=1 "linux" root=1000001 | [24..51 "has func(\"vfs_read\") symbol" sym_lim=None list_lim=None]
+    node 10002 of 10002 "/include/fs.h" path=include.fs_h type=2 scope=None leaf="fs_h" folded=false layer=1000001 | itype=6 obj=2 "/include/fs.h" range=[0,100000) nest=0 dfs=1024..4096 name=- sig=- content=[0,100000) | project=1 "linux" root=1000001 | [0..21 "file(\"/include/fs.h\")" sym_lim=None list_lim=None]
+    node 30 of 3 "rw_verify_area" path=rw_verify_area type=1 scope=Some(1) leaf="rw_verify_area" folded=false layer=1000001 | itype=1 obj=1 "/fs/read_write.c" range=[400,500) nest=1 dfs=4096..5120 name=- sig=- content=[400,500) | project=1 "linux" root=1000001 | [54..70 "\"rw_verify_area\"" sym_lim=None list_lim=None]
     stated 1 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
@@ -129,9 +129,9 @@ query:
 answer:
     edge 3001/30010 -> 3003/30030 at file 62 110..115
     has 10061/10061 > 3001/30011
-    node 10061 of 10061 "/law/inc/lw.h" path=law.inc.lw_h type=2 scope=None leaf="lw_h" folded=false layer=1000001 | itype=6 obj=61 "/law/inc/lw.h" range=[0,100000) nest=1 dfs=2048..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..21 "file(\"/law/inc/lw.h\")" sym_lim=None list_lim=None]
-    node 30010 of 3001 "lw_read" path=lw_read type=1 scope=Some(1) leaf="lw_read" folded=false layer=1000001 | itype=1 obj=62 "/law/core/lw_read.c" range=[100,300) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [24..50 "has func(\"lw_read\") symbol" sym_lim=None list_lim=None]
-    node 30030 of 3003 "lw_check" path=lw_check type=1 scope=Some(1) leaf="lw_check" folded=false layer=1000001 | itype=1 obj=62 "/law/core/lw_read.c" range=[400,500) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [53..63 "\"lw_check\"" sym_lim=None list_lim=None]
+    node 10061 of 10061 "/law/inc/lw.h" path=law.inc.lw_h type=2 scope=None leaf="lw_h" folded=false layer=1000001 | itype=6 obj=61 "/law/inc/lw.h" range=[0,100000) nest=1 dfs=2048..6144 name=- sig=- content=[0,100000) | project=1 "linux" root=1000001 | [0..21 "file(\"/law/inc/lw.h\")" sym_lim=None list_lim=None]
+    node 30010 of 3001 "lw_read" path=lw_read type=1 scope=Some(1) leaf="lw_read" folded=false layer=1000001 | itype=1 obj=62 "/law/core/lw_read.c" range=[100,300) nest=3 dfs=4096..5120 name=- sig=- content=[100,300) | project=1 "linux" root=1000001 | [24..50 "has func(\"lw_read\") symbol" sym_lim=None list_lim=None]
+    node 30030 of 3003 "lw_check" path=lw_check type=1 scope=Some(1) leaf="lw_check" folded=false layer=1000001 | itype=1 obj=62 "/law/core/lw_read.c" range=[400,500) nest=3 dfs=5120..6144 name=- sig=- content=[400,500) | project=1 "linux" root=1000001 | [53..63 "\"lw_check\"" sym_lim=None list_lim=None]
     stated 3001 -> 3003: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:

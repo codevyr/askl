@@ -28,9 +28,9 @@ VALUES
     (1000001, NULL, decode(md5('fixture-root-1'), 'hex'), 'root', TRUE),
     (1000002, NULL, decode(md5('fixture-root-2'), 'hex'), 'root', TRUE);
 
-INSERT INTO projects (id, project_name, root_path, root_layer_id) VALUES
-    (1, 'search_proj_1', '/p1', 1000001),
-    (2, 'search_proj_2', '/p2', 1000002);
+INSERT INTO projects (id, project_name, root_path, root_layer_id, states_bodies) VALUES
+    (1, 'search_proj_1', '/p1', 1000001, TRUE),
+    (2, 'search_proj_2', '/p2', 1000002, TRUE);
 
 -- Project 1 section: symbols/instances below inherit project 1's root layer.
 ALTER TABLE symbols          ALTER COLUMN layer SET DEFAULT 1000001;
@@ -148,12 +148,12 @@ INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope) VALUES
     (34, 'fam_b',         1, 1, 2),
     (35, 'fam_in',        1, 1, 2);
 
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type) VALUES
-    (110, 10, 1, int4range(0, 16),  1),
-    (111, 11, 2, int4range(0, 12),  1),
-    (112, 12, 3, int4range(0, 27),  1),
-    (114, 14, 9, int4range(0, 524), 1),
-    (115, 15, 10, int4range(0, 14), 1);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type) VALUES
+    (110, 10, 1, int4range(0, 16), int4range(0, 16),  1),
+    (111, 11, 2, int4range(0, 12), int4range(0, 12),  1),
+    (112, 12, 3, int4range(0, 27), int4range(0, 27),  1),
+    (114, 14, 9, int4range(0, 524), int4range(0, 524), 1),
+    (115, 15, 10, int4range(0, 14), int4range(0, 14), 1);
 
 -- Object 11: the co-extensive cluster, numbered BY HAND because this is exactly
 -- the shape ranges cannot express.  The macro is clamped to its own name, so its
@@ -171,12 +171,12 @@ INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type
 --    3072  4096   2    [0,21)          coext_assert
 --    6144  7168   1    [0,21)        coext_attr
 INSERT INTO symbol_instances
-    (id, symbol, object_id, offset_range, instance_type,
+    (id, symbol, object_id, offset_range, content_range, instance_type,
      dfs_enter, dfs_exit, nesting_level) VALUES
-    (116, 16, 11, int4range(0, 21), 3, 1024, 10240, 0),
-    (117, 17, 11, int4range(0, 21), 1, 2048,  5120, 1),
-    (118, 18, 11, int4range(0, 21), 2, 3072,  4096, 2),
-    (119, 19, 11, int4range(0, 21), 1, 6144,  7168, 1);
+    (116, 16, 11, int4range(0, 21), int4range(0, 21), 3, 1024, 10240, 0),
+    (117, 17, 11, int4range(0, 21), int4range(0, 21), 1, 2048,  5120, 1),
+    (118, 18, 11, int4range(0, 21), NULL, 2, 3072,  4096, 2),
+    (119, 19, 11, int4range(0, 21), int4range(0, 21), 1, 6144,  7168, 1);
 
 -- FOLDED SYMBOLS: what a macro generated and nobody wrote down.  Folding is
 -- the symbol's -- "not listed by default" -- and decides nothing about where a
@@ -187,19 +187,19 @@ UPDATE symbols SET folded = TRUE WHERE id IN (21, 22, 25);
 -- `number_fixture_tree` derives the whole tree.  Leaving dfs_exit at 0 is what
 -- opts these rows into that pass.
 INSERT INTO symbol_instances
-    (id, symbol, object_id, offset_range, instance_type) VALUES
-    (120, 20, 12, int4range(0, 29),  1),  -- fn_host
-    (121, 21, 12, int4range(15, 27), 1),  -- gen_out, symbol folded
-    (122, 22, 12, int4range(19, 26), 1);  -- gen_in,  symbol folded
+    (id, symbol, object_id, offset_range, content_range, instance_type) VALUES
+    (120, 20, 12, int4range(0, 29), int4range(0, 29),  1),  -- fn_host
+    (121, 21, 12, int4range(15, 27), int4range(15, 27), 1),  -- gen_out, symbol folded
+    (122, 22, 12, int4range(19, 26), int4range(19, 26), 1);  -- gen_in,  symbol folded
 
 -- Object 13: a macro invocation inside a function, and the declaration it
 -- generates -- extent the whole invocation, symbol folded, which is what the
 -- indexer produces.  The invocation itself is a reference to `M13`, not an
 -- instance, so there is no row for it.
 INSERT INTO symbol_instances
-    (id, symbol, object_id, offset_range, instance_type) VALUES
-    (123, 23, 13, int4range(0, 27),  1),  -- h13, the caller
-    (125, 25, 13, int4range(15, 25), 1);  -- g13, generated, symbol folded
+    (id, symbol, object_id, offset_range, content_range, instance_type) VALUES
+    (123, 23, 13, int4range(0, 27), int4range(0, 27),  1),  -- h13, the caller
+    (125, 25, 13, int4range(15, 25), int4range(15, 25), 1);  -- g13, generated, symbol folded
 
 -- Object 14: the CO-EXTENSIVE CONTAINER CHAIN every real file object carries --
 -- its module, its directory and the file itself, all covering [0, len).  Stated
@@ -216,12 +216,12 @@ INSERT INTO symbol_instances
 -- `zk4` at [7,10) is inside the file but outside h14, so its owner is decided
 -- entirely by the chain -- which is the case this object exists for.
 INSERT INTO symbol_instances
-    (id, symbol, object_id, offset_range, instance_type,
+    (id, symbol, object_id, offset_range, content_range, instance_type,
      dfs_enter, dfs_exit, nesting_level) VALUES
-    (126, 26, 14, int4range(0, 27),  5, 1024, 10240, 0),
-    (127, 27, 14, int4range(0, 27),  5, 2048,  9216, 1),
-    (128, 28, 14, int4range(0, 27),  9, 3072,  8192, 2),
-    (129, 29, 14, int4range(11, 26), 1, 4096,  5120, 3);
+    (126, 26, 14, int4range(0, 27), int4range(0, 27),  5, 1024, 10240, 0),
+    (127, 27, 14, int4range(0, 27), int4range(0, 27),  5, 2048,  9216, 1),
+    (128, 28, 14, int4range(0, 27), int4range(0, 27),  9, 3072,  8192, 2),
+    (129, 29, 14, int4range(11, 26), int4range(11, 26), 1, 4096,  5120, 3);
 
 -- Object 15: BYTES AND TREE DISAGREE.  `blah` is what the macro declared before
 -- the function's head; its extent is the invocation, and the invocation lies
@@ -234,11 +234,11 @@ INSERT INTO symbol_instances
 --     2048  3072   1   [0,18)      blah        (bytes inside blah_send's)
 --     4096  5120   1   [0,34)      blah_send
 INSERT INTO symbol_instances
-    (id, symbol, object_id, offset_range, instance_type,
+    (id, symbol, object_id, offset_range, content_range, instance_type,
      dfs_enter, dfs_exit, nesting_level) VALUES
-    (130, 30, 15, int4range(0, 35), 9, 1024, 8192, 0),
-    (131, 31, 15, int4range(0, 18), 2, 2048, 3072, 1),
-    (132, 32, 15, int4range(0, 34), 1, 4096, 5120, 1);
+    (130, 30, 15, int4range(0, 35), int4range(0, 35), 9, 1024, 8192, 0),
+    (131, 31, 15, int4range(0, 18), NULL, 2, 2048, 3072, 1),
+    (132, 32, 15, int4range(0, 34), int4range(0, 34), 1, 4096, 5120, 1);
 
 -- Object 16: `fam_in` is inside `fam_a` and lies in `fam_b`'s bytes as well.
 --
@@ -247,11 +247,11 @@ INSERT INTO symbol_instances
 --     2048  3072   1   [0,7)       fam_in
 --     5120  6144   0   [0,13)    fam_b
 INSERT INTO symbol_instances
-    (id, symbol, object_id, offset_range, instance_type,
+    (id, symbol, object_id, offset_range, content_range, instance_type,
      dfs_enter, dfs_exit, nesting_level) VALUES
-    (133, 33, 16, int4range(0, 13), 2, 1024, 4096, 0),
-    (135, 35, 16, int4range(0, 7),  2, 2048, 3072, 1),
-    (134, 34, 16, int4range(0, 13), 2, 5120, 6144, 0);
+    (133, 33, 16, int4range(0, 13), NULL, 2, 1024, 4096, 0),
+    (135, 35, 16, int4range(0, 7), NULL,  2, 2048, 3072, 1),
+    (134, 34, 16, int4range(0, 13), NULL, 2, 5120, 6144, 0);
 
 -- Project 2 section: switch the layer DEFAULT to project 2's root layer.
 ALTER TABLE symbols          ALTER COLUMN layer SET DEFAULT 1000002;
@@ -269,8 +269,8 @@ INSERT INTO objects (id, project_id, module_path, filesystem_path, filetype, con
 INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope) VALUES
     (13, 'fn_case',     2, 1, 1);
 
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type) VALUES
-    (113, 13, 4, int4range(0, 12),  1);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type) VALUES
+    (113, 13, 4, int4range(0, 12), int4range(0, 12),  1);
 
 ALTER TABLE symbols          ALTER COLUMN layer DROP DEFAULT;
 ALTER TABLE symbol_instances ALTER COLUMN layer DROP DEFAULT;

@@ -13,8 +13,8 @@ INSERT INTO layers (id, parent_id, hash, kind, populated)
 OVERRIDING SYSTEM VALUE
 VALUES (1000001, NULL, decode(md5('fixture-root-rec'), 'hex'), 'root', TRUE);
 
-INSERT INTO projects (id, project_name, root_path, root_layer_id)
-VALUES (1, 'test_project', '/test_project', 1000001);
+INSERT INTO projects (id, project_name, root_path, root_layer_id, states_bodies)
+VALUES (1, 'test_project', '/test_project', 1000001, TRUE);
 
 ALTER TABLE symbols          ALTER COLUMN layer SET DEFAULT 1000001;
 ALTER TABLE symbol_instances ALTER COLUMN layer SET DEFAULT 1000001;
@@ -36,11 +36,11 @@ VALUES (1, 'rec', 1, 1, 1),
 
 -- Instance 10 is in object 2 and is the LOWEST id of symbol 1 — it is both
 -- the caller below and the row `ORDER BY to_inst.id` would otherwise choose.
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-VALUES (10, 1, 2, int4range(100, 200), 1),
-       (20, 1, 1, int4range(100, 200), 1),
-       (30, 1, 3, int4range(100, 200), 1),
-       (40, 2, 1, int4range(300, 400), 1);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+VALUES (10, 1, 2, int4range(100, 200), int4range(100, 200), 1),
+       (20, 1, 1, int4range(100, 200), int4range(100, 200), 1),
+       (30, 1, 3, int4range(100, 200), int4range(100, 200), 1),
+       (40, 2, 1, int4range(300, 400), int4range(300, 400), 1);
 
 -- `rec` calls itself, from inside instance 10 (the lowest-id `rec`).
 -- `caller` calls `rec` too, from an instance that is not a `rec` at all.

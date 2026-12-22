@@ -32,8 +32,8 @@ VALUES (1000001, NULL, decode(md5('fixture-root-relation-rows'), 'hex'), 'root',
 
 -- What ingest would have observed of these rows: both relations, and no
 -- reference that states a role.
-INSERT INTO projects (id, project_name, root_path, root_layer_id, has_declares, has_holds)
-VALUES (1, 'test_project', '/test_project', 1000001, TRUE, TRUE);
+INSERT INTO projects (id, project_name, root_path, root_layer_id, has_declares, has_holds, states_bodies)
+VALUES (1, 'test_project', '/test_project', 1000001, TRUE, TRUE, TRUE);
 
 ALTER TABLE symbols          ALTER COLUMN layer SET DEFAULT 1000001;
 ALTER TABLE symbol_instances ALTER COLUMN layer SET DEFAULT 1000001;
@@ -63,22 +63,22 @@ VALUES (50, '/',        1, 4, NULL),
 
 UPDATE symbols SET folded = TRUE WHERE id IN (11, 12);
 
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
-VALUES (500, 50, 1, int4range(0, 2000), 5),      -- the directory, over the file
-       (510, 51, 1, int4range(0, 2000), 6),      -- the file
-       (10,  1,  1, int4range(100, 400), 1),     -- ops
-       (20,  2,  1, int4range(150, 200), 1),     -- slot, inside ops
-       (30,  3,  1, int4range(500, 600), 1),     -- my_read
-       (40,  4,  1, int4range(700, 800), 1),     -- plain
-       (60,  5,  1, int4range(900, 1000), 1),    -- DEFINE_X, the #define
-       (70,  6,  1, int4range(1100, 1150), 1),   -- lock
-       (80,  7,  1, int4range(1300, 1400), 1),   -- DEFINE_Y, the #define
-       (90,  8,  1, int4range(1500, 1550), 1),   -- both
-       (100, 9,  1, int4range(1600, 1650), 1),   -- bare_slot
-       (110, 10, 1, int4range(1700, 1800), 1),   -- kept
-       (120, 11, 1, int4range(1900, 1950), 1),   -- hidden
-       (130, 12, 1, int4range(2000, 2100), 1),   -- GEN_Z, the #define
-       (140, 13, 1, int4range(2200, 2250), 1);   -- gen_only
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+VALUES (500, 50, 1, int4range(0, 2000), int4range(0, 2000), 5),      -- the directory, over the file
+       (510, 51, 1, int4range(0, 2000), int4range(0, 2000), 6),      -- the file
+       (10,  1,  1, int4range(100, 400), int4range(100, 400), 1),     -- ops
+       (20,  2,  1, int4range(150, 200), int4range(150, 200), 1),     -- slot, inside ops
+       (30,  3,  1, int4range(500, 600), int4range(500, 600), 1),     -- my_read
+       (40,  4,  1, int4range(700, 800), int4range(700, 800), 1),     -- plain
+       (60,  5,  1, int4range(900, 1000), int4range(900, 1000), 1),    -- DEFINE_X, the #define
+       (70,  6,  1, int4range(1100, 1150), int4range(1100, 1150), 1),   -- lock
+       (80,  7,  1, int4range(1300, 1400), int4range(1300, 1400), 1),   -- DEFINE_Y, the #define
+       (90,  8,  1, int4range(1500, 1550), int4range(1500, 1550), 1),   -- both
+       (100, 9,  1, int4range(1600, 1650), int4range(1600, 1650), 1),   -- bare_slot
+       (110, 10, 1, int4range(1700, 1800), int4range(1700, 1800), 1),   -- kept
+       (120, 11, 1, int4range(1900, 1950), int4range(1900, 1950), 1),   -- hidden
+       (130, 12, 1, int4range(2000, 2100), int4range(2000, 2100), 1),   -- GEN_Z, the #define
+       (140, 13, 1, int4range(2200, 2250), int4range(2200, 2250), 1);   -- gen_only
 
 -- On `slot`'s declaration: the slot HOLDS my_read (relation 2) ...
 INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range, relation)

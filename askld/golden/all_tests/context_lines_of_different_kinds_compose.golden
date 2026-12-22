@@ -7,7 +7,7 @@ query:
     context hide(package("test"))
     "a"
 answer:
-    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [62..65 "\"a\"" sym_lim=None list_lim=None]
+    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=[2010,2019) | project=1 "test_project" root=1000001 | [62..65 "\"a\"" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
@@ -29,7 +29,7 @@ query:
     context project("test_project") hide(package("test"))
     "a"
 answer:
-    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [54..57 "\"a\"" sym_lim=None list_lim=None]
+    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=[2010,2019) | project=1 "test_project" root=1000001 | [54..57 "\"a\"" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:

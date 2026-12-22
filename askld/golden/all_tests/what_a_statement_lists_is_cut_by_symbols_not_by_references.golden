@@ -10,11 +10,11 @@ answer:
     edge 1/10 -> 2/20 at file 1 130..135
     edge 1/10 -> 2/20 at file 1 140..145
     edge 1/10 -> 3/30 at file 1 200..205
-    node 10 of 1 "user" path=user type=1 scope=Some(1) leaf="user" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "\"user\"" sym_lim=None list_lim=None]
-    node 20 of 2 "twin" path=twin type=1 scope=Some(1) leaf="twin" folded=false layer=1000001 | itype=1 obj=2 "/b.h" range=[10,20) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
-    node 21 of 2 "twin" path=twin type=1 scope=Some(1) leaf="twin" folded=false layer=1000001 | itype=1 obj=3 "/c.h" range=[10,20) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
-    node 22 of 2 "twin" path=twin type=1 scope=Some(1) leaf="twin" folded=false layer=1000001 | itype=1 obj=4 "/d.h" range=[10,20) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
-    node 30 of 3 "solo" path=solo type=1 scope=Some(1) leaf="solo" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
+    node 10 of 1 "user" path=user type=1 scope=Some(1) leaf="user" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=[100,500) | project=1 "test_project" root=1000001 | [0..6 "\"user\"" sym_lim=None list_lim=None]
+    node 20 of 2 "twin" path=twin type=1 scope=Some(1) leaf="twin" folded=false layer=1000001 | itype=1 obj=2 "/b.h" range=[10,20) nest=0 dfs=1024..2048 name=- sig=- content=[10,20) | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
+    node 21 of 2 "twin" path=twin type=1 scope=Some(1) leaf="twin" folded=false layer=1000001 | itype=1 obj=3 "/c.h" range=[10,20) nest=0 dfs=1024..2048 name=- sig=- content=[10,20) | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
+    node 22 of 2 "twin" path=twin type=1 scope=Some(1) leaf="twin" folded=false layer=1000001 | itype=1 obj=4 "/d.h" range=[10,20) nest=0 dfs=1024..2048 name=- sig=- content=[10,20) | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
+    node 30 of 3 "solo" path=solo type=1 scope=Some(1) leaf="solo" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=[600,700) | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 1 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
@@ -56,11 +56,11 @@ answer:
     edge 1/10 -> 2/20 at file 1 130..135
     edge 1/10 -> 2/20 at file 1 140..145
     edge 1/10 -> 3/30 at file 1 200..205
-    node 10 of 1 "user" path=user type=1 scope=Some(1) leaf="user" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "\"user\"" sym_lim=None list_lim=None]
-    node 20 of 2 "twin" path=twin type=1 scope=Some(1) leaf="twin" folded=false layer=1000001 | itype=1 obj=2 "/b.h" range=[10,20) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
-    node 21 of 2 "twin" path=twin type=1 scope=Some(1) leaf="twin" folded=false layer=1000001 | itype=1 obj=3 "/c.h" range=[10,20) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
-    node 22 of 2 "twin" path=twin type=1 scope=Some(1) leaf="twin" folded=false layer=1000001 | itype=1 obj=4 "/d.h" range=[10,20) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
-    node 30 of 3 "solo" path=solo type=1 scope=Some(1) leaf="solo" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
+    node 10 of 1 "user" path=user type=1 scope=Some(1) leaf="user" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=[100,500) | project=1 "test_project" root=1000001 | [0..6 "\"user\"" sym_lim=None list_lim=None]
+    node 20 of 2 "twin" path=twin type=1 scope=Some(1) leaf="twin" folded=false layer=1000001 | itype=1 obj=2 "/b.h" range=[10,20) nest=0 dfs=1024..2048 name=- sig=- content=[10,20) | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
+    node 21 of 2 "twin" path=twin type=1 scope=Some(1) leaf="twin" folded=false layer=1000001 | itype=1 obj=3 "/c.h" range=[10,20) nest=0 dfs=1024..2048 name=- sig=- content=[10,20) | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
+    node 22 of 2 "twin" path=twin type=1 scope=Some(1) leaf="twin" folded=false layer=1000001 | itype=1 obj=4 "/d.h" range=[10,20) nest=0 dfs=1024..2048 name=- sig=- content=[10,20) | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
+    node 30 of 3 "solo" path=solo type=1 scope=Some(1) leaf="solo" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=[600,700) | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 1 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
@@ -102,11 +102,11 @@ answer:
     edge 1/10 -> 2/20 at file 1 130..135
     edge 1/10 -> 2/20 at file 1 140..145
     edge 1/10 -> 3/30 at file 1 200..205
-    node 10 of 1 "user" path=user type=1 scope=Some(1) leaf="user" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "\"user\"" sym_lim=None list_lim=None]
-    node 20 of 2 "twin" path=twin type=1 scope=Some(1) leaf="twin" folded=false layer=1000001 | itype=1 obj=2 "/b.h" range=[10,20) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
-    node 21 of 2 "twin" path=twin type=1 scope=Some(1) leaf="twin" folded=false layer=1000001 | itype=1 obj=3 "/c.h" range=[10,20) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
-    node 22 of 2 "twin" path=twin type=1 scope=Some(1) leaf="twin" folded=false layer=1000001 | itype=1 obj=4 "/d.h" range=[10,20) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
-    node 30 of 3 "solo" path=solo type=1 scope=Some(1) leaf="solo" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
+    node 10 of 1 "user" path=user type=1 scope=Some(1) leaf="user" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=[100,500) | project=1 "test_project" root=1000001 | [0..6 "\"user\"" sym_lim=None list_lim=None]
+    node 20 of 2 "twin" path=twin type=1 scope=Some(1) leaf="twin" folded=false layer=1000001 | itype=1 obj=2 "/b.h" range=[10,20) nest=0 dfs=1024..2048 name=- sig=- content=[10,20) | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
+    node 21 of 2 "twin" path=twin type=1 scope=Some(1) leaf="twin" folded=false layer=1000001 | itype=1 obj=3 "/c.h" range=[10,20) nest=0 dfs=1024..2048 name=- sig=- content=[10,20) | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
+    node 22 of 2 "twin" path=twin type=1 scope=Some(1) leaf="twin" folded=false layer=1000001 | itype=1 obj=4 "/d.h" range=[10,20) nest=0 dfs=1024..2048 name=- sig=- content=[10,20) | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
+    node 30 of 3 "solo" path=solo type=1 scope=Some(1) leaf="solo" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=[600,700) | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 1 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
@@ -148,11 +148,11 @@ answer:
     edge 1/10 -> 2/20 at file 1 130..135
     edge 1/10 -> 2/20 at file 1 140..145
     edge 1/10 -> 3/30 at file 1 200..205
-    node 10 of 1 "user" path=user type=1 scope=Some(1) leaf="user" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "\"user\"" sym_lim=None list_lim=None]
-    node 20 of 2 "twin" path=twin type=1 scope=Some(1) leaf="twin" folded=false layer=1000001 | itype=1 obj=2 "/b.h" range=[10,20) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
-    node 21 of 2 "twin" path=twin type=1 scope=Some(1) leaf="twin" folded=false layer=1000001 | itype=1 obj=3 "/c.h" range=[10,20) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
-    node 22 of 2 "twin" path=twin type=1 scope=Some(1) leaf="twin" folded=false layer=1000001 | itype=1 obj=4 "/d.h" range=[10,20) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
-    node 30 of 3 "solo" path=solo type=1 scope=Some(1) leaf="solo" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
+    node 10 of 1 "user" path=user type=1 scope=Some(1) leaf="user" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=[100,500) | project=1 "test_project" root=1000001 | [0..6 "\"user\"" sym_lim=None list_lim=None]
+    node 20 of 2 "twin" path=twin type=1 scope=Some(1) leaf="twin" folded=false layer=1000001 | itype=1 obj=2 "/b.h" range=[10,20) nest=0 dfs=1024..2048 name=- sig=- content=[10,20) | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
+    node 21 of 2 "twin" path=twin type=1 scope=Some(1) leaf="twin" folded=false layer=1000001 | itype=1 obj=3 "/c.h" range=[10,20) nest=0 dfs=1024..2048 name=- sig=- content=[10,20) | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
+    node 22 of 2 "twin" path=twin type=1 scope=Some(1) leaf="twin" folded=false layer=1000001 | itype=1 obj=4 "/d.h" range=[10,20) nest=0 dfs=1024..2048 name=- sig=- content=[10,20) | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
+    node 30 of 3 "solo" path=solo type=1 scope=Some(1) leaf="solo" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=[600,700) | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 1 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:

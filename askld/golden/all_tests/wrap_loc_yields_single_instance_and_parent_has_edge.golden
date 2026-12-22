@@ -8,9 +8,9 @@ answer:
     has 100/1001 > 9/99
     has 101/1003 > 100/1001
     has 9/99 > S[L:afd7b36bda37 loc:main.c:1 loc.main.c.1 9 1 f]/I:2b3d702a05
-    node 1001 of 100 "/main.c" path=main_c type=2 scope=None leaf="main_c" folded=false layer=1000001 | itype=6 obj=1 "/main.c" range=[0,1000) nest=1 dfs=2048..20480 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..42 "{loc(\"main.c\", 1, project=\"test_project\")}" sym_lim=None list_lim=None]
-    node 1003 of 101 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=1 "/main.c" range=[0,1000) nest=0 dfs=1024..20480 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..42 "{loc(\"main.c\", 1, project=\"test_project\")}" sym_lim=None list_lim=None]
-    node 99 of 9 "wrap_loc_target" path=wrap_loc_target type=1 scope=Some(1) leaf="wrap_loc_target" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[0,50) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..42 "{loc(\"main.c\", 1, project=\"test_project\")}" sym_lim=None list_lim=None]
+    node 1001 of 100 "/main.c" path=main_c type=2 scope=None leaf="main_c" folded=false layer=1000001 | itype=6 obj=1 "/main.c" range=[0,1000) nest=1 dfs=2048..20480 name=- sig=- content=[0,1000) | project=1 "test_project" root=1000001 | [0..42 "{loc(\"main.c\", 1, project=\"test_project\")}" sym_lim=None list_lim=None]
+    node 1003 of 101 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=1 "/main.c" range=[0,1000) nest=0 dfs=1024..20480 name=- sig=- content=[0,1000) | project=1 "test_project" root=1000001 | [0..42 "{loc(\"main.c\", 1, project=\"test_project\")}" sym_lim=None list_lim=None]
+    node 99 of 9 "wrap_loc_target" path=wrap_loc_target type=1 scope=Some(1) leaf="wrap_loc_target" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[0,50) nest=2 dfs=3072..4096 name=- sig=- content=[0,50) | project=1 "test_project" root=1000001 | [0..42 "{loc(\"main.c\", 1, project=\"test_project\")}" sym_lim=None list_lim=None]
     node I:2b3d702a05 of S[L:afd7b36bda37 loc:main.c:1 loc.main.c.1 9 1 f] "loc:main.c:1" path=loc.main.c.1 type=9 scope=None leaf="1" folded=false layer=L:afd7b36bda37 | itype=1 obj=1 "/main.c" range=[0,24) nest=3 dfs=- name=- sig=- content=- | project=1 "test_project" root=1000001 | [1..41 "loc(\"main.c\", 1, project=\"test_project\")" sym_lim=None list_lim=None]
 warnings:
 layers:

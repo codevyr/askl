@@ -141,7 +141,7 @@ funnel: roots=all
 query:
     file("/main.c")
 answer:
-    node 1001 of 100 "/main.c" path=main_c type=2 scope=None leaf="main_c" folded=false layer=1000001 | itype=6 obj=1 "/main.c" range=[0,10000) nest=1 dfs=2048..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "file(\"/main.c\")" sym_lim=None list_lim=None]
+    node 1001 of 100 "/main.c" path=main_c type=2 scope=None leaf="main_c" folded=false layer=1000001 | itype=6 obj=1 "/main.c" range=[0,10000) nest=1 dfs=2048..11264 name=- sig=- content=[0,10000) | project=1 "test_project" root=1000001 | [0..15 "file(\"/main.c\")" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
@@ -195,7 +195,7 @@ funnel: roots=all
 query:
     project("test_project") file("/main.c")
 answer:
-    node 1001 of 100 "/main.c" path=main_c type=2 scope=None leaf="main_c" folded=false layer=1000001 | itype=6 obj=1 "/main.c" range=[0,10000) nest=1 dfs=2048..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..39 "project(\"test_project\") file(\"/main.c\")" sym_lim=None list_lim=None]
+    node 1001 of 100 "/main.c" path=main_c type=2 scope=None leaf="main_c" folded=false layer=1000001 | itype=6 obj=1 "/main.c" range=[0,10000) nest=1 dfs=2048..11264 name=- sig=- content=[0,10000) | project=1 "test_project" root=1000001 | [0..39 "project(\"test_project\") file(\"/main.c\")" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:

@@ -6,7 +6,7 @@ query:
     layer { ephemeral_instance(symbol_id=4, object_id=1, start=911, end=912, instance_type=1) }; "foo" { has "tar" }
 answer:
     has 1/91 > 4/I:e6aa0ef390
-    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [93..98 "\"foo\"" sym_lim=None list_lim=None]
+    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=[910,919) | project=1 "test_project" root=1000001 | [93..98 "\"foo\"" sym_lim=None list_lim=None]
     node I:e6aa0ef390 of 4 "tar" path=tar type=1 scope=Some(1) leaf="tar" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[911,912) nest=3 dfs=- name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "layer" sym_lim=None list_lim=None] [101..110 "has \"tar\"" sym_lim=None list_lim=None]
 warnings:
 layers:

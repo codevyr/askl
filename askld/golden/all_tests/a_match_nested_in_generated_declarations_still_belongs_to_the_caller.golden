@@ -6,7 +6,7 @@ query:
     { search("k7z") }
 answer:
     has 20/120 > S[L:3006b9dc82fd search:k7z search.k7z 9 k7z f]/I:4a9cbea101
-    node 120 of 20 "fn_host" path=fn_host type=1 scope=Some(2) leaf="fn_host" folded=false layer=1000001 | itype=1 obj=12 "/p1/nestmac.c" range=[0,29) nest=0 dfs=1024..4096 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..17 "{ search(\"k7z\") }" sym_lim=None list_lim=None]
+    node 120 of 20 "fn_host" path=fn_host type=1 scope=Some(2) leaf="fn_host" folded=false layer=1000001 | itype=1 obj=12 "/p1/nestmac.c" range=[0,29) nest=0 dfs=1024..4096 name=- sig=- content=[0,29) | project=1 "search_proj_1" root=1000001 | [0..17 "{ search(\"k7z\") }" sym_lim=None list_lim=None]
     node I:4a9cbea101 of S[L:3006b9dc82fd search:k7z search.k7z 9 k7z f] "search:k7z" path=search.k7z type=9 scope=None leaf="k7z" folded=false layer=L:3006b9dc82fd | itype=1 obj=12 "/p1/nestmac.c" range=[22,25) nest=3 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [2..15 "search(\"k7z\")" sym_lim=None list_lim=None]
 warnings:
     LeftOut at 0..17 "{ search(\"k7z\") }": "`{ search(\"k7z\") }` leaves out 2 folded (macro-generated) symbols: `gen_in`, `gen_out`. Add `unnest` to list them, or name one" token=None suggestions=[] name_exists=false

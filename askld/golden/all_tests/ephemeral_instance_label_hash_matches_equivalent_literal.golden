@@ -39,7 +39,7 @@ funnel: roots=all
 query:
     @target "foo"; layer { ephemeral_instance(symbol_id="@target", object_id=1, start=60500, end=60600, instance_type=1) }
 answer:
-    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..13 "@target \"foo\"" sym_lim=None list_lim=None]
+    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=[910,919) | project=1 "test_project" root=1000001 | [0..13 "@target \"foo\"" sym_lim=None list_lim=None]
     node I:d9c09f704b of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[60500,60600) nest=1 dfs=- name=- sig=- content=- | project=1 "test_project" root=1000001 | [15..20 "layer" sym_lim=None list_lim=None]
 warnings:
 layers:

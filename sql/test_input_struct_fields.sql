@@ -12,8 +12,8 @@ INSERT INTO layers (id, parent_id, hash, kind, populated)
 OVERRIDING SYSTEM VALUE
 VALUES (1000001, NULL, decode(md5('fixture-root-1'), 'hex'), 'root', TRUE);
 
-INSERT INTO projects (id, project_name, root_path, root_layer_id)
-VALUES (1, 'test_project', '/test_project', 1000001);
+INSERT INTO projects (id, project_name, root_path, root_layer_id, states_bodies)
+VALUES (1, 'test_project', '/test_project', 1000001, TRUE);
 
 ALTER TABLE symbols          ALTER COLUMN layer SET DEFAULT 1000001;
 ALTER TABLE symbol_instances ALTER COLUMN layer SET DEFAULT 1000001;
@@ -48,20 +48,20 @@ INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope) VALUES
     (5, 'Helper', 1, 1, NULL);
 
 -- Directory sentinel + containment, file source instance
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type) VALUES
-    (500, 50, 2, int4range(0, 0), 4),
-    (501, 50, 1, int4range(0, 2000), 5),
-    (510, 51, 1, int4range(0, 2000), 6);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type) VALUES
+    (500, 50, 2, int4range(0, 0), 'empty'::int4range, 4),
+    (501, 50, 1, int4range(0, 2000), int4range(0, 2000), 5),
+    (510, 51, 1, int4range(0, 2000), int4range(0, 2000), 6);
 
 -- struct Outer { Inner a; ... b; };  fields nest inside the struct
-INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type) VALUES
-    (10, 1, 1, int4range(100, 400), 1),   -- Outer          [100, 400)
-    (20, 2, 1, int4range(150, 200), 1),   -- Outer.a        [150, 200)
-    (30, 3, 1, int4range(250, 300), 1),   -- Outer.b        [250, 300)
-    (40, 4, 1, int4range(500, 600), 1),   -- Inner          [500, 600)
-    (45, 5, 1, int4range(700, 800), 1),   -- Helper         [700, 800)
-    (60, 6, 1, int4range(1000, 1400), 1), -- Wrapper        [1000, 1400)
-    (70, 7, 1, int4range(1100, 1200), 1); -- Wrapper.Nested [1100, 1200)
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type) VALUES
+    (10, 1, 1, int4range(100, 400), int4range(100, 400), 1),   -- Outer          [100, 400)
+    (20, 2, 1, int4range(150, 200), int4range(150, 200), 1),   -- Outer.a        [150, 200)
+    (30, 3, 1, int4range(250, 300), int4range(250, 300), 1),   -- Outer.b        [250, 300)
+    (40, 4, 1, int4range(500, 600), int4range(500, 600), 1),   -- Inner          [500, 600)
+    (45, 5, 1, int4range(700, 800), int4range(700, 800), 1),   -- Helper         [700, 800)
+    (60, 6, 1, int4range(1000, 1400), int4range(1000, 1400), 1), -- Wrapper        [1000, 1400)
+    (70, 7, 1, int4range(1100, 1200), int4range(1100, 1200), 1); -- Wrapper.Nested [1100, 1200)
 
 INSERT INTO symbol_refs(to_symbol, from_object, from_offset_range) VALUES
     (4, 1, int4range(170, 180)),    -- Outer.a names Inner  (field inside Outer)
