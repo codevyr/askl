@@ -86,6 +86,9 @@ diesel::table! {
         states_roles -> Bool,
         has_declares -> Bool,
         has_holds -> Bool,
+        // What the whole upload claims (header and every chunk with
+        // instances): an instance without a content range has no body.
+        states_bodies -> Bool,
     }
 }
 

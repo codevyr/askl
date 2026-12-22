@@ -69,8 +69,6 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[I:d66d7f82fd]; int8[] ARRAY[50]; int8[] ARRAY[50]; int8 10001
     1x cached/Persistent #ec6c7243fd91ff48 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8[] ARRAY[20,30,40]; int8 4
-    1x cached/Plain #07d3fd81ee72ae52 "SELECT \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_"
-        binds: 
     1x cached/Plain #0a883bb3efad451f "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[10]; int8[] ARRAY[1000001,L:2ef08d1429bd]; int8[] ARRAY[10]; int4 5; int8[] ARRAY[1000001,L:2ef08d1429bd]; int4 5; int8[] ARRAY[1000001,L:2ef08d1429bd]; int8[] ARRAY[10]; int8[] ARRAY[1000001,L:2ef08d1429bd]; int8[] ARRAY[1000001,L:2ef08d1429bd]; int8[] ARRAY[1000001,L:2ef08d1429bd]; int8[] ARRAY[1000001,L:2ef08d1429bd]; int8[] ARRAY[1000001]; int8[] ARRAY[10]; int8[] ARRAY[1000001,L:2ef08d1429bd]; int4 1; int8[] ARRAY[1000001,L:2ef08d1429bd]; int8[] ARRAY[1000001,L:2ef08d1429bd]; int8[] ARRAY[1000001]; int8 10001; int8[] ARRAY[1000001,L:2ef08d1429bd]; int8[] ARRAY[1000001,L:2ef08d1429bd]; int8[] ARRAY[1000001]; int8 1; int8[] ARRAY[1000001,L:2ef08d1429bd]; int8[] ARRAY[1000001,L:2ef08d1429bd]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001,L:2ef08d1429bd]; int8[] ARRAY[1000001,L:2ef08d1429bd]; int8[] ARRAY[1000001]; int8 1
     1x cached/Plain #8ec75b542cafd7e8 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
@@ -79,6 +77,8 @@ sql:
         binds: int8[] ARRAY[10]; int4 5; int8[] ARRAY[1000001,L:2ef08d1429bd]; int8[] ARRAY[10]; int4 5; int8[] ARRAY[1000001,L:2ef08d1429bd]; int4 5; int8[] ARRAY[1000001,L:2ef08d1429bd]; int8[] ARRAY[1000001,L:2ef08d1429bd]; int8[] ARRAY[1000001,L:2ef08d1429bd]; int8[] ARRAY[1000001,L:2ef08d1429bd]; int8[] ARRAY[1000001,L:2ef08d1429bd]; int8[] ARRAY[1000001]; int8[] ARRAY[10]; int8[] ARRAY[1000001,L:2ef08d1429bd]; int4 1; int8[] ARRAY[1000001,L:2ef08d1429bd]; int8[] ARRAY[1000001,L:2ef08d1429bd]; int8[] ARRAY[1000001]; int8 10001; int8[] ARRAY[1000001,L:2ef08d1429bd]; int8[] ARRAY[1000001,L:2ef08d1429bd]; int8[] ARRAY[1000001]; int8 1; int8[] ARRAY[1000001,L:2ef08d1429bd]; int8[] ARRAY[1000001,L:2ef08d1429bd]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001,L:2ef08d1429bd]; int8[] ARRAY[1000001,L:2ef08d1429bd]; int8[] ARRAY[1000001]; int8 1
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
+    1x cached/Plain #cb4ed148fb470185 "SELECT \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_"
+        binds: 
     1x cached/Plain #d30269ea2450561c "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
         binds: int8[] ARRAY[1000001,L:2ef08d1429bd]; int8[] ARRAY[1000001,L:2ef08d1429bd]; int8[] ARRAY[1000001]; int8[] ARRAY[I:d66d7f82fd]; int8[] ARRAY[1000001,L:2ef08d1429bd]; int8[] ARRAY[1000001,L:2ef08d1429bd]; int8[] ARRAY[1000001]; int8[] ARRAY[I:d66d7f82fd]
 === query 2
@@ -150,8 +150,6 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[I:e175428f06]; int8[] ARRAY[50]; int8[] ARRAY[50]; int8 10001
     1x cached/Persistent #ec6c7243fd91ff48 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8[] ARRAY[20,30,40]; int8 4
-    1x cached/Plain #07d3fd81ee72ae52 "SELECT \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_"
-        binds: 
     1x cached/Plain #0a883bb3efad451f "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[10]; int8[] ARRAY[1000001,L:b098751153aa]; int8[] ARRAY[10]; int4 5; int8[] ARRAY[1000001,L:b098751153aa]; int4 5; int8[] ARRAY[1000001,L:b098751153aa]; int8[] ARRAY[10]; int8[] ARRAY[1000001,L:b098751153aa]; int8[] ARRAY[1000001,L:b098751153aa]; int8[] ARRAY[1000001,L:b098751153aa]; int8[] ARRAY[1000001,L:b098751153aa]; int8[] ARRAY[1000001]; int8[] ARRAY[10]; int8[] ARRAY[1000001,L:b098751153aa]; int4 1; int8[] ARRAY[1000001,L:b098751153aa]; int8[] ARRAY[1000001,L:b098751153aa]; int8[] ARRAY[1000001]; int8 10001; int8[] ARRAY[1000001,L:b098751153aa]; int8[] ARRAY[1000001,L:b098751153aa]; int8[] ARRAY[1000001]; int8 1; int8[] ARRAY[1000001,L:b098751153aa]; int8[] ARRAY[1000001,L:b098751153aa]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001,L:b098751153aa]; int8[] ARRAY[1000001,L:b098751153aa]; int8[] ARRAY[1000001]; int8 1
     1x cached/Plain #8ec75b542cafd7e8 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
@@ -160,6 +158,8 @@ sql:
         binds: int8[] ARRAY[10]; int4 5; int8[] ARRAY[1000001,L:b098751153aa]; int8[] ARRAY[10]; int4 5; int8[] ARRAY[1000001,L:b098751153aa]; int4 5; int8[] ARRAY[1000001,L:b098751153aa]; int8[] ARRAY[1000001,L:b098751153aa]; int8[] ARRAY[1000001,L:b098751153aa]; int8[] ARRAY[1000001,L:b098751153aa]; int8[] ARRAY[1000001,L:b098751153aa]; int8[] ARRAY[1000001]; int8[] ARRAY[10]; int8[] ARRAY[1000001,L:b098751153aa]; int4 1; int8[] ARRAY[1000001,L:b098751153aa]; int8[] ARRAY[1000001,L:b098751153aa]; int8[] ARRAY[1000001]; int8 10001; int8[] ARRAY[1000001,L:b098751153aa]; int8[] ARRAY[1000001,L:b098751153aa]; int8[] ARRAY[1000001]; int8 1; int8[] ARRAY[1000001,L:b098751153aa]; int8[] ARRAY[1000001,L:b098751153aa]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001,L:b098751153aa]; int8[] ARRAY[1000001,L:b098751153aa]; int8[] ARRAY[1000001]; int8 1
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
+    1x cached/Plain #cb4ed148fb470185 "SELECT \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_"
+        binds: 
     1x cached/Plain #d30269ea2450561c "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
         binds: int8[] ARRAY[1000001,L:b098751153aa]; int8[] ARRAY[1000001,L:b098751153aa]; int8[] ARRAY[1000001]; int8[] ARRAY[I:e175428f06]; int8[] ARRAY[1000001,L:b098751153aa]; int8[] ARRAY[1000001,L:b098751153aa]; int8[] ARRAY[1000001]; int8[] ARRAY[I:e175428f06]
 === query 3

@@ -154,6 +154,8 @@ struct NewProject {
     symbol_chunks_total: Option<i32>,
     object_chunks_total: Option<i32>,
     root_layer_id: i64,
+    /// What the header states; see `upload::withdraw_the_claim_of_bodies`.
+    states_bodies: bool,
 }
 
 #[derive(Insertable, Clone)]

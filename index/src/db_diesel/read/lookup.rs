@@ -20,14 +20,16 @@ impl MatchedInstance {
     }
 }
 
-/// What the index of one project was observed to state when it was uploaded
+/// What the index of one project stated when it was uploaded
 /// ([`Index::what_projects_state`]).
 ///
 /// AN INDEX THAT STATES NOTHING CANNOT BE ASKED BY WHAT IT DID NOT STATE.  A
 /// role word answers nothing on an index whose references state no role, and
 /// a relation word answers nothing on one that has no such rows; either
 /// answer looks like a fact about the code and is one about the index.
-/// These are observations of the upload, never claims about an indexer.
+/// The roles and relations are observations of the upload's rows, never
+/// claims about an indexer; `states_bodies` is the one claim, made by the
+/// index itself, because no row can show that a missing range is meant.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProjectStates {
     pub project: i32,
@@ -38,6 +40,11 @@ pub struct ProjectStates {
     pub has_declares: bool,
     /// Some row is a `holds` relation.
     pub has_holds: bool,
+    /// The whole upload claimed that an instance without a content range
+    /// has no body.  Unlike the three above, a claim of the index, not an
+    /// observation of its rows; false is "not stated", and then a missing
+    /// range says nothing.
+    pub states_bodies: bool,
 }
 
 impl ProjectStates {
@@ -372,32 +379,36 @@ impl Index {
 
     /// What each project's index states, by project id.
     ///
-    /// Observed at ingest and stored with the project (migration
-    /// `2026-11-22-000002`), so asking costs one small cached read and no
+    /// Stored with the project at ingest (migrations `2026-11-22-000002`
+    /// and `2026-12-22-000001`), so asking costs one small cached read and no
     /// look at the references.  The cache is cleared by every upload, as it
     /// is for anything else an upload changes.
     pub async fn what_projects_state(&self) -> Result<Vec<ProjectStates>> {
         use crate::schema_diesel::projects;
 
-        let rows: std::sync::Arc<Vec<(i32, String, bool, bool, bool)>> = self
+        let rows: std::sync::Arc<Vec<(i32, String, bool, bool, bool, bool)>> = self
             .cached_load(projects::table.order(projects::id.asc()).select((
                 projects::id,
                 projects::project_name,
                 projects::states_roles,
                 projects::has_declares,
                 projects::has_holds,
+                projects::states_bodies,
             )))
             .await
             .map_err(|e| anyhow::anyhow!("Failed to read what the indices state: {}", e))?;
         Ok(rows
             .iter()
             .map(
-                |(project, name, states_roles, has_declares, has_holds)| ProjectStates {
-                    project: *project,
-                    name: name.clone(),
-                    states_roles: *states_roles,
-                    has_declares: *has_declares,
-                    has_holds: *has_holds,
+                |(project, name, states_roles, has_declares, has_holds, states_bodies)| {
+                    ProjectStates {
+                        project: *project,
+                        name: name.clone(),
+                        states_roles: *states_roles,
+                        has_declares: *has_declares,
+                        has_holds: *has_holds,
+                        states_bodies: *states_bodies,
+                    }
                 },
             )
             .collect())

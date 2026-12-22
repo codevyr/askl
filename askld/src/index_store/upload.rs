@@ -64,6 +64,8 @@ impl IndexStore {
             ));
         }
 
+        let states_bodies = upload.states_bodies;
+
         let mut conn = self.get_upload_conn().await?;
         // Cancellation-safe invalidation: creating a project may cascade-
         // delete a zombie's persistent rows inside the transaction.
@@ -73,6 +75,7 @@ impl IndexStore {
                 conn,
                 project_name,
                 root_path,
+                states_bodies,
                 symbol_chunks_total,
                 object_chunks_total,
             )
@@ -335,11 +338,16 @@ impl IndexStore {
 
 /// Create or resume a project in a transaction.
 ///
+/// `states_bodies` is what the header states (see
+/// [`withdraw_the_claim_of_bodies`]): a new project starts from it, a resumed
+/// one keeps its claim only if this header makes it too.
+///
 /// Returns `(project_id, resumed)`.
 async fn create_project(
     conn: &mut AsyncPgConnection,
     project_name: String,
     root_path: String,
+    states_bodies: bool,
     symbol_chunks_total: Option<i32>,
     object_chunks_total: Option<i32>,
 ) -> Result<(i32, bool), UploadError> {
@@ -372,6 +380,9 @@ async fn create_project(
                     project_id = existing_id,
                     "upload_index: resuming uploading project"
                 );
+                if !states_bodies {
+                    withdraw_the_claim_of_bodies(conn, existing_id).await?;
+                }
                 return Ok((existing_id, true));
             }
             UploadStatus::Failed | UploadStatus::Deleting => {
@@ -455,6 +466,7 @@ async fn create_project(
                 symbol_chunks_total,
                 object_chunks_total,
                 root_layer_id,
+                states_bodies,
             })
             .returning(index_schema::projects::id)
             .get_result(conn)
@@ -534,6 +546,9 @@ async fn do_upload_objects(
     }
 
     record_what_the_upload_states(conn, project_id, Observed::of(&ref_rows)).await?;
+    if !instance_rows.is_empty() && !upload.states_bodies {
+        withdraw_the_claim_of_bodies(conn, project_id).await?;
+    }
 
     Ok(())
 }
@@ -597,6 +612,31 @@ async fn record_what_the_upload_states(
             p::has_declares.eq(p::has_declares.or(said(seen.declares))),
             p::has_holds.eq(p::has_holds.or(said(seen.holds))),
         ))
+        .execute(conn)
+        .await
+        .map_err(|e| UploadError::Storage(e.to_string()))?;
+    Ok(())
+}
+
+/// A part of the upload that carries instances, or the header, did not state
+/// its bodies, so the project does not (`index.projects.states_bodies`).
+///
+/// A CLAIM OF COMPLETENESS IS AN AND, NOT AN OR.  `states_bodies` says that
+/// an instance without a content range has no body, of the whole project;
+/// one chunk whose missing ranges mean nothing makes it false for every
+/// instance.  So the header, which comes before every chunk, sets the
+/// project's starting value ([`create_project`]), and each chunk with
+/// instances that does not state it clears it.  Only ever clears: chunks
+/// arrive in any order, and a clear commits with the chunk's rows in its
+/// transaction, so the result does not depend on the order.  A chunk with
+/// no instances has no missing range and says nothing either way.
+async fn withdraw_the_claim_of_bodies(
+    conn: &mut AsyncPgConnection,
+    project_id: i32,
+) -> Result<(), UploadError> {
+    use index_schema::projects::dsl as p;
+    diesel::update(p::projects.filter(p::id.eq(project_id)))
+        .set(p::states_bodies.eq(false))
         .execute(conn)
         .await
         .map_err(|e| UploadError::Storage(e.to_string()))?;
@@ -1033,6 +1073,21 @@ fn build_symbol_instances(
             } else {
                 index::db_diesel::INSTANCE_TYPE_DEFINITION
             };
+            let content_range = span_to_range(instance.content.as_ref(), "content")?;
+            if let Some(content) = &content_range {
+                if content.start < instance.start_offset || content.end > instance.end_offset {
+                    return Err(UploadError::Invalid(format!(
+                        "object {}: the instance of symbol {} at [{}, {}) has a content \
+                         span [{}, {}) that lies outside it",
+                        object.local_id,
+                        instance.symbol_local_id,
+                        instance.start_offset,
+                        instance.end_offset,
+                        content.start,
+                        content.end
+                    )));
+                }
+            }
             rows.push(NewSymbolInstance {
                 symbol: symbol_id,
                 object_id,
@@ -1044,7 +1099,7 @@ fn build_symbol_instances(
                 dfs_exit: instance.dfs_exit,
                 name_range: span_to_range(instance.name.as_ref(), "name")?,
                 signature_range: span_to_range(instance.signature.as_ref(), "signature")?,
-                content_range: span_to_range(instance.content.as_ref(), "content")?,
+                content_range,
             });
         }
     }
@@ -2038,6 +2093,46 @@ mod tests {
         };
         let obj_map = HashMap::from([(1i64, 1i32)]);
         assert!(build_symbol_instances(1, 1000001, &[object], &obj_map).is_err());
+    }
+
+    /// The format puts every finer span "within [start_offset, end_offset)";
+    /// a body that lies outside its instance is refused, and the message
+    /// says which instance.
+    #[test]
+    fn a_content_span_outside_its_extent_is_refused() {
+        let content = |start: i32, end: i32| {
+            let mut i = inst(10, 1, 100, 400);
+            i.content = Some(crate::proto::askl::index::Span { start, end });
+            UploadObject {
+                local_id: 3,
+                symbol_instances: vec![i],
+                ..Default::default()
+            }
+        };
+        let obj_map = HashMap::from([(3i64, 1i32)]);
+        let build = |start: i32, end: i32| {
+            build_symbol_instances(1, 1000001, &[content(start, end)], &obj_map)
+        };
+
+        for (start, end) in [(90, 200), (300, 401), (50, 60), (400, 410)] {
+            match build(start, end) {
+                Err(super::UploadError::Invalid(message)) => assert_eq!(
+                    message,
+                    format!(
+                        "object 3: the instance of symbol 10 at [100, 400) has a content \
+                         span [{start}, {end}) that lies outside it"
+                    )
+                ),
+                Ok(_) | Err(_) => panic!("[{start}, {end}) must be refused as invalid"),
+            }
+        }
+
+        // The whole extent, a part of it, and an empty span at either end lie
+        // within it.
+        for (start, end) in [(100, 400), (120, 380), (100, 100), (400, 400)] {
+            let rows = build(start, end).unwrap();
+            assert_eq!(rows[0].content_range, Some(start..end));
+        }
     }
 
     #[test]

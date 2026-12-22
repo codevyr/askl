@@ -388,6 +388,7 @@ async fn ensure_project(
     token: &str,
     project_name: &str,
     root_path: &str,
+    states_bodies: bool,
     symbol_chunks: i32,
     object_chunks: i32,
     force: bool,
@@ -422,11 +423,7 @@ async fn ensure_project(
         "{}/v1/index/projects?symbol_chunks={}&object_chunks={}",
         base_url, symbol_chunks, object_chunks
     );
-    let skeleton = Project {
-        project_name: project_name.to_string(),
-        root_path: root_path.to_string(),
-        ..Default::default()
-    };
+    let skeleton = skeleton(project_name, root_path, states_bodies);
     let mut buf = Vec::with_capacity(skeleton.encoded_len());
     skeleton.encode(&mut buf)?;
 
@@ -487,6 +484,41 @@ async fn ensure_project(
         committed_symbol_seqs,
         committed_object_seqs,
     })
+}
+
+/// The message that creates the project: its name, its root, and what the
+/// index states of itself, without symbols or objects.
+fn skeleton(project_name: &str, root_path: &str, states_bodies: bool) -> Project {
+    Project {
+        project_name: project_name.to_string(),
+        root_path: root_path.to_string(),
+        states_bodies,
+        ..Default::default()
+    }
+}
+
+/// The objects in chunks of [`OBJECTS_PER_CHUNK`], numbered from 0.  Each
+/// chunk repeats `states_bodies`: the server keeps it only if every chunk
+/// that carries instances says it.
+fn encode_object_chunks(
+    objects: &[askld::proto::askl::index::Object],
+    states_bodies: bool,
+) -> Result<Vec<(i32, Bytes)>> {
+    objects
+        .chunks(OBJECTS_PER_CHUNK)
+        .enumerate()
+        .map(|(seq, objects)| {
+            let msg = Project {
+                objects: objects.to_vec(),
+                states_bodies,
+                ..Default::default()
+            };
+            let mut buf = Vec::with_capacity(msg.encoded_len());
+            msg.encode(&mut buf)
+                .map_err(|e| anyhow!("Failed to encode object chunk {}: {}", seq, e))?;
+            Ok((seq as i32, Bytes::from(buf)))
+        })
+        .collect()
 }
 
 /// Batch-check which content hashes are already in the store.
@@ -592,6 +624,7 @@ async fn upload_project_core(
     token: &str,
     project_name: String,
     root_path: String,
+    states_bodies: bool,
     all_symbols: Vec<askld::proto::askl::index::Symbol>,
     all_objects: Vec<askld::proto::askl::index::Object>,
     content_file_paths: Vec<String>,
@@ -617,21 +650,7 @@ async fn upload_project_core(
         })
         .collect::<Result<Vec<_>>>()?;
 
-    // Encode object chunks
-    let object_chunks: Vec<(i32, Bytes)> = all_objects
-        .chunks(OBJECTS_PER_CHUNK)
-        .enumerate()
-        .map(|(seq, objects)| {
-            let msg = Project {
-                objects: objects.to_vec(),
-                ..Default::default()
-            };
-            let mut buf = Vec::with_capacity(msg.encoded_len());
-            msg.encode(&mut buf)
-                .map_err(|e| anyhow!("Failed to encode object chunk {}: {}", seq, e))?;
-            Ok((seq as i32, Bytes::from(buf)))
-        })
-        .collect::<Result<Vec<_>>>()?;
+    let object_chunks = encode_object_chunks(&all_objects, states_bodies)?;
 
     let n_symbol_chunks = symbol_chunks.len() as i32;
     let n_object_chunks = object_chunks.len() as i32;
@@ -655,6 +674,7 @@ async fn upload_project_core(
         token,
         &project_name,
         &root_path,
+        states_bodies,
         n_symbol_chunks,
         n_object_chunks,
         force,
@@ -848,6 +868,7 @@ async fn upload_single_file(
         token,
         project_name,
         root_path,
+        upload.states_bodies,
         all_symbols,
         all_objects,
         Vec::new(), // no content files for single-file upload
@@ -926,6 +947,7 @@ async fn upload_directory(
         token,
         project_name,
         root_path,
+        upload.states_bodies,
         all_symbols,
         all_objects,
         content_file_paths,
@@ -1063,6 +1085,34 @@ mod tests {
             Endpoints::new("http://api.example.com").contents(),
             "http://api.example.com/v1/index/contents"
         );
+    }
+
+    /// The server keeps `states_bodies` only if the header and every chunk
+    /// with instances say it, so the client puts the index's statement on
+    /// each of them, and never adds one the index did not make.
+    #[test]
+    fn every_part_of_an_upload_carries_what_the_index_states() {
+        use askld::proto::askl::index::Object;
+        let objects: Vec<Object> = (0..(OBJECTS_PER_CHUNK as i64 + 1))
+            .map(|local_id| Object {
+                local_id,
+                ..Default::default()
+            })
+            .collect();
+        for states_bodies in [true, false] {
+            let header = skeleton("p", "/p", states_bodies);
+            assert_eq!(header.states_bodies, states_bodies);
+            assert_eq!(
+                (header.project_name.as_str(), header.root_path.as_str()),
+                ("p", "/p")
+            );
+            let chunks = encode_object_chunks(&objects, states_bodies).unwrap();
+            assert_eq!(chunks.len(), 2);
+            for (_, bytes) in chunks {
+                let chunk = Project::decode(bytes).unwrap();
+                assert_eq!(chunk.states_bodies, states_bodies);
+            }
+        }
     }
 
     #[test]

@@ -11979,6 +11979,203 @@ fn uploading_references_records_what_the_index_states() {
     });
 }
 
+/// AN INDEX STATES ITS BODIES ONLY IF ALL OF IT SAYS SO.  `states_bodies` is a
+/// claim of completeness ("an instance without `content` has no body"), not
+/// an observation, so it is not added up over chunks: the header and every
+/// chunk that carries instances must state it, or the project does not.
+#[test]
+fn an_upload_states_bodies_only_when_all_of_it_does() {
+    use crate::index_store::IndexStore;
+    use crate::proto::askl::index::{
+        Object as UploadObject, Project as UploadProject, Symbol as UploadSymbol,
+        SymbolInstance as UploadInstance,
+    };
+    use crate::test_util::{create_isolated_fixture, store_and_index_with_shared_cache};
+    use diesel_async::{AsyncConnection, AsyncPgConnection, RunQueryDsl};
+    use index::db_diesel::Index;
+    let fx = create_isolated_fixture(VERB_TEST);
+
+    /// One chunk of objects: whether it states bodies, and whether its
+    /// object carries an instance.
+    #[derive(Clone, Copy)]
+    struct Chunk {
+        states: bool,
+        instances: bool,
+    }
+    const STATING: Chunk = Chunk {
+        states: true,
+        instances: true,
+    };
+    const SILENT: Chunk = Chunk {
+        states: false,
+        instances: true,
+    };
+    const NO_INSTANCES: Chunk = Chunk {
+        states: false,
+        instances: false,
+    };
+
+    /// The fixture's project, replaced by an upload of `header` and `chunks`
+    /// (see `uploading_two_instances_at_one_extent_keeps_both` for why it is
+    /// replaced rather than created).  Returns what the project states.
+    async fn upload(
+        store: &IndexStore,
+        index: &Index,
+        conn: &mut AsyncPgConnection,
+        header: bool,
+        chunks: &[Chunk],
+        finalize: bool,
+    ) -> bool {
+        diesel::sql_query(
+            "UPDATE index.projects SET upload_status = 'failed' \
+             WHERE project_name = 'test_project'",
+        )
+        .execute(conn)
+        .await
+        .unwrap();
+        let (pid, _) = store
+            .upload_index(
+                UploadProject {
+                    project_name: "test_project".to_string(),
+                    root_path: "/test_project".to_string(),
+                    states_bodies: header,
+                    ..Default::default()
+                },
+                Some(1),
+                Some(chunks.len() as i32),
+            )
+            .await
+            .unwrap();
+        store
+            .upload_symbol_chunk(
+                pid,
+                0,
+                vec![UploadSymbol {
+                    local_id: 1,
+                    name: "f".to_string(),
+                    r#type: 1,
+                    ..Default::default()
+                }],
+            )
+            .await
+            .unwrap();
+        for (seq, chunk) in chunks.iter().enumerate() {
+            let local_id = seq as i64 + 1;
+            let instances = if chunk.instances {
+                vec![UploadInstance {
+                    symbol_local_id: 1,
+                    instance_type: 1,
+                    start_offset: 0,
+                    end_offset: 10,
+                    dfs_enter: 0,
+                    dfs_exit: 8192,
+                    nesting_level: 0,
+                    ..Default::default()
+                }]
+            } else {
+                Vec::new()
+            };
+            store
+                .upload_object_chunk(
+                    pid,
+                    seq as i32,
+                    UploadProject {
+                        states_bodies: chunk.states,
+                        objects: vec![UploadObject {
+                            local_id,
+                            module_path: "mod".to_string(),
+                            filesystem_path: format!("/test_project/f{local_id}.c"),
+                            filetype: "c".to_string(),
+                            content: format!("file {local_id}").into_bytes(),
+                            symbol_instances: instances,
+                            ..Default::default()
+                        }],
+                        ..Default::default()
+                    },
+                )
+                .await
+                .unwrap();
+        }
+        if finalize {
+            store.finalize_project(pid).await.unwrap();
+        }
+        states_bodies(index).await
+    }
+
+    /// What the fixture's project states, read as the engine reads it.
+    async fn states_bodies(index: &Index) -> bool {
+        let states = index.what_projects_state().await.unwrap();
+        let [state] = states
+            .iter()
+            .filter(|state| state.name == "test_project")
+            .collect::<Vec<_>>()[..]
+        else {
+            panic!("one project `test_project`, got {states:?}")
+        };
+        state.states_bodies
+    }
+
+    let mut rt = tokio::runtime::Runtime::new().unwrap();
+    let local = tokio::task::LocalSet::new();
+    local.block_on(&mut rt, async {
+        let (store, index) = store_and_index_with_shared_cache(fx.url()).await;
+        let mut conn = AsyncPgConnection::establish(fx.url()).await.unwrap();
+        // The fixture wrote its objects, projects and root layers with
+        // explicit ids and left the sequences behind them; these uploads
+        // create the project more than once.
+        for advance in [
+            "SELECT setval(pg_get_serial_sequence('index.objects', 'id'), \
+             (SELECT max(id) FROM index.objects))",
+            "SELECT setval(pg_get_serial_sequence('index.projects', 'id'), \
+             (SELECT max(id) FROM index.projects))",
+            "SELECT setval('index.root_layer_id_seq', (SELECT max(id) FROM index.layers))",
+        ] {
+            diesel::sql_query(advance).execute(&mut conn).await.unwrap();
+        }
+
+        // The fixture's project, as every project stored before the field.
+        assert!(!states_bodies(&index).await);
+
+        // The header and every chunk with instances state it; a chunk with
+        // none says nothing about bodies and takes nothing away.
+        let all = [STATING, STATING, NO_INSTANCES];
+        assert!(upload(&store, &index, &mut conn, true, &all, true).await);
+
+        // One chunk with instances does not state it, whichever comes first.
+        for chunks in [[STATING, SILENT], [SILENT, STATING]] {
+            assert!(!upload(&store, &index, &mut conn, true, &chunks, true).await);
+        }
+
+        // An indexer that never sets the field.
+        assert!(!upload(&store, &index, &mut conn, false, &[SILENT, SILENT], true).await);
+
+        // A header that does not state it, before chunks that do.
+        assert!(!upload(&store, &index, &mut conn, false, &[STATING], true).await);
+
+        // A project that stated it, uploaded again by an index that does not.
+        assert!(upload(&store, &index, &mut conn, true, &[STATING], true).await);
+        assert!(!upload(&store, &index, &mut conn, false, &[SILENT], true).await);
+
+        // A resumed upload whose header no longer states it.
+        assert!(upload(&store, &index, &mut conn, true, &[STATING, STATING], false).await);
+        let (pid, resumed) = store
+            .upload_index(
+                UploadProject {
+                    project_name: "test_project".to_string(),
+                    root_path: "/test_project".to_string(),
+                    ..Default::default()
+                },
+                Some(1),
+                Some(2),
+            )
+            .await
+            .unwrap();
+        assert!(resumed);
+        store.finalize_project(pid).await.unwrap();
+        assert!(!states_bodies(&index).await);
+    });
+}
+
 /// A RELATION SAYS WHERE IT HAPPENED, across the chunks of an upload.  The
 /// field's header and the file that assigns it are in different chunks, sent
 /// in any order; a chunk knows the stored id of its own objects only.  So a
