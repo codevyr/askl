@@ -62,6 +62,12 @@ pub(crate) struct Inst {
     /// one place of its container.
     #[diesel(sql_type = Integer)]
     pub(crate) kind: i32,
+    /// Whether the instance has a body: the index records a content range
+    /// for it (`content_range IS NOT NULL`; an empty range is a body).  A
+    /// declaration, a comment, a file nothing read and an ephemeral row
+    /// have none (`DECISIONS.md` §4j).
+    #[diesel(sql_type = Bool)]
+    pub(crate) body: bool,
 }
 
 impl Inst {
@@ -131,7 +137,7 @@ impl FixtureData {
         let instances: Vec<Inst> = diesel::sql_query(
             "SELECT si.id, si.symbol, si.object_id AS object, si.dfs_enter AS enter, \
                     si.dfs_exit AS exit, si.nesting_level AS level, si.layer, \
-                    si.instance_type AS kind \
+                    si.instance_type AS kind, si.content_range IS NOT NULL AS body \
              FROM index.symbol_instances si WHERE si.layer = ANY($1) ORDER BY si.id",
         )
         .bind::<Array<BigInt>, _>(layers)
@@ -178,7 +184,8 @@ fn load_from(url: &str) -> FixtureData {
     .expect("load the symbols");
     let instances: Vec<Inst> = diesel::sql_query(format!(
         "SELECT id, symbol, object_id AS object, dfs_enter AS enter, dfs_exit AS exit, \
-                nesting_level AS level, layer, instance_type AS kind \
+                nesting_level AS level, layer, instance_type AS kind, \
+                content_range IS NOT NULL AS body \
          FROM index.symbol_instances WHERE layer IN ({VISIBLE}) ORDER BY id"
     ))
     .load(conn)

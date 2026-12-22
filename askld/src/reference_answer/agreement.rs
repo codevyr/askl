@@ -43,13 +43,34 @@ pub(super) struct Known {
     why: &'static str,
 }
 
-/// Law M (`DECISIONS.md` §4h): the compiled core (unit M1) and the
-/// optional statements' derives (unit M2) reach the held instance along
-/// `has`, by symbol where a statement says `symbol`.  Labels (unit M3)
-/// disagree nowhere yet: a label use stands for its label's symbols in the
-/// oracle and the engine alike.
+/// The body rule (`DECISIONS.md` §4j; the oracle's point 8, unit BO): a
+/// line selects its parent only when the instance at its parent end has a
+/// body.  The engine does not ask it yet (unit BE): it keeps a parent
+/// through a declaration, which has no body.
 #[rustfmt::skip]
-pub(super) const KNOWN: &[Known] = &[];
+pub(super) const KNOWN: &[Known] = &[
+    Known {
+        fixture: crate::test_util::TEST_INPUT_SEARCH,
+        query: r#"func("fam_in") { search("zr2") }"#,
+        read_cap: None,
+        unit: "BE",
+        why: "the search hit lies in the declaration 135 of `fam_in`, which has no body: the engine keeps it as the hit's holder, the oracle keeps nothing",
+    },
+    Known {
+        fixture: crate::test_util::TEST_INPUT_SEARCH,
+        query: r#"func("fam_a") { search("zr2") }"#,
+        read_cap: None,
+        unit: "BE",
+        why: "the search hit lies in the declaration 133 of `fam_a`, which has no body: the engine keeps it as the hit's holder, the oracle keeps nothing",
+    },
+    Known {
+        fixture: crate::test_util::TEST_INPUT_SEARCH,
+        query: r#"func("coext_assert") { search("wq9") }"#,
+        read_cap: None,
+        unit: "BE",
+        why: "the search hit lies in the declaration 118 of `coext_assert`, which has no body: the engine keeps it as the hit's holder, the oracle keeps nothing",
+    },
+];
 
 /// `detail`, a disagreement another test found between the engine and the
 /// oracle on `query`, unless `query` is in [`KNOWN`] (at any read cap).

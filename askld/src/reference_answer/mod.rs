@@ -104,6 +104,22 @@
 //!
 //!    Lines are still followed from things (points 3 and 6): a place of a
 //!    thing that is not kept still relates its thing.
+//! 8. **A line selects its parent only when the instance at its parent end
+//!    has a body** (`DECISIONS.md` §4j; [`Way::starts_at`]): the index
+//!    records a content range for it, and an empty range is a body.  A line
+//!    SELECTS its parent when it is the reason the parent statement's row is
+//!    kept: the line of a required child (both ends in the core, points 4
+//!    and 5), and the line through which an optional statement is derived
+//!    from its child (point 6: both statements above the name in `{ {
+//!    "kfree" } }`).  So a place without a body (a declaration, a comment, a
+//!    file nothing read, an ephemeral row) starts no such line: it neither
+//!    relates its thing (point 3) nor witnesses the line (point 7).  Under
+//!    `symbol` this holds per line, of the place the line starts at, not of
+//!    the statement's rows.  Untouched: a child LISTED from its parent (an
+//!    optional child, point 6), and the far end of every line.  A container
+//!    is asked through its rows like anything else: a place always has a
+//!    body, a sentinel an empty one, a file's own row one when the file was
+//!    read.
 //!
 //! A statement written with `forced` is a component of its own, selected by
 //! itself (`statement/drawn.rs`); a `quiet` statement is computed like any
@@ -191,6 +207,8 @@ mod a5c;
 mod agreement;
 #[cfg(test)]
 mod all_cores;
+#[cfg(test)]
+mod body_rule;
 #[cfg(test)]
 mod corpus;
 #[cfg(test)]
@@ -460,7 +478,13 @@ pub(crate) fn note_truth(
                     loop {
                         let mut changed = false;
                         for &(a, b) in edges.iter().filter(|&&edge| edge != (p, c)) {
-                            let (ka, kb) = e.semi_join(&reduced[&a], &reduced[&b], b, false);
+                            let (ka, kb) = e.semi_join(
+                                &reduced[&a],
+                                &reduced[&b],
+                                b,
+                                false,
+                                Way::SelectsParent,
+                            );
                             changed |= ka.len() != reduced[&a].len();
                             changed |= kb.len() != reduced[&b].len();
                             reduced.insert(a, ka);
@@ -475,7 +499,9 @@ pub(crate) fn note_truth(
                 let related = |x: &Rows, y: &Rows| -> bool {
                     // `x` the rows of `s`, `y` of `nb`.
                     let (parents, children) = if s == p { (x, y) } else { (y, x) };
-                    !e.semi_join(parents, children, c, false).0.is_empty()
+                    !e.semi_join(parents, children, c, false, Way::SelectsParent)
+                        .0
+                        .is_empty()
                 };
                 let own_rows = &candidates[&s];
                 let near = side(nb);
@@ -722,7 +748,8 @@ impl<'a> Evaluation<'a> {
             loop {
                 let mut changed = false;
                 for &(p, c) in &core_edges {
-                    let (keep_p, keep_c) = self.semi_join(&reduced[&p], &reduced[&c], c, false);
+                    let (keep_p, keep_c) =
+                        self.semi_join(&reduced[&p], &reduced[&c], c, false, Way::SelectsParent);
                     changed |= keep_p.len() != reduced[&p].len();
                     changed |= keep_c.len() != reduced[&c].len();
                     reduced.insert(p, keep_p);
@@ -753,11 +780,26 @@ impl<'a> Evaluation<'a> {
                     let nested = self.lists_one_level(optional);
                     let listed = if self.parent[optional] == Some(done) {
                         // An optional child: what the parent's rows relate to.
-                        self.semi_join(from, &candidates[&optional], optional, nested)
-                            .1
+                        // The parent is there already: the line lists.
+                        self.semi_join(
+                            from,
+                            &candidates[&optional],
+                            optional,
+                            nested,
+                            Way::ListsChild,
+                        )
+                        .1
                     } else {
                         // An optional parent: what relates to the child's rows.
-                        self.semi_join(&candidates[&optional], from, done, nested).0
+                        // The line selects it.
+                        self.semi_join(
+                            &candidates[&optional],
+                            from,
+                            done,
+                            nested,
+                            Way::SelectsParent,
+                        )
+                        .0
                     };
                     rows[optional] = Some(listed);
                     derived_from.insert(optional, done);
@@ -944,13 +986,15 @@ impl<'a> Evaluation<'a> {
     /// rows of `children` related to some row of `parents`, by the edge of
     /// statement `child` (the child of the two).  A parent row is related
     /// by its thing; a child row by its symbol where a reference reaches
-    /// it, by its thing where containment does (point 3).
+    /// it, by its thing where containment does (point 3).  `way`: whether
+    /// the line selects the parent or lists the child (point 8).
     fn semi_join(
         &self,
         parents: &Rows,
         children: &Rows,
         child: usize,
         nested: bool,
+        way: Way,
     ) -> (Rows, Rows) {
         let edge: Edge = self.statements[child].edge_expr().row_test();
         let data = self.data;
@@ -962,7 +1006,7 @@ impl<'a> Evaluation<'a> {
             let pi = &data.instances[p];
             let reached = related_of
                 .entry(self.thing_in(parent, pi))
-                .or_insert_with(|| self.reached(parent, pi, &edge, child, nested));
+                .or_insert_with(|| self.reached(parent, pi, &edge, child, nested, way));
             for &c in children {
                 if reached.reaches(self, child, &data.instances[c]) {
                     keep_parents.insert(p);
@@ -974,10 +1018,22 @@ impl<'a> Evaluation<'a> {
     }
 
     /// What the thing of row `p` of statement `parent` reaches by the edge
-    /// of statement `child`, over every place of the thing.
-    fn reached(&self, parent: usize, p: &Inst, edge: &Edge, child: usize, nested: bool) -> Reached {
+    /// of statement `child`, over every place of the thing a line followed
+    /// `way` starts at (point 8).
+    fn reached(
+        &self,
+        parent: usize,
+        p: &Inst,
+        edge: &Edge,
+        child: usize,
+        nested: bool,
+        way: Way,
+    ) -> Reached {
         let mut out = Reached::default();
-        for place in self.places(parent, self.thing_in(parent, p)) {
+        for place in self
+            .places(parent, self.thing_in(parent, p))
+            .filter(|place| way.starts_at(place))
+        {
             out.extend(self.place_reaches(place, edge, child, nested));
         }
         out
@@ -1078,12 +1134,15 @@ impl<'a> Evaluation<'a> {
                                 .map(|&at| data.instances[at].symbol)
                                 .collect(),
                         };
+                        // The line selects `s` (it narrows it): a row
+                        // witnesses it only where the line starts (point 8).
                         matched(s)
                             .iter()
                             .copied()
                             .filter(|&at| {
-                                self.place_reaches(&data.instances[at], &edge, c, nested)
-                                    .meets(&ended)
+                                let row = &data.instances[at];
+                                Way::SelectsParent.starts_at(row)
+                                    && self.place_reaches(row, &edge, c, nested).meets(&ended)
                             })
                             .collect::<Vec<_>>()
                     })
@@ -1100,7 +1159,19 @@ impl<'a> Evaluation<'a> {
                     .iter()
                     .map(|&at| self.thing_in(p, &data.instances[at]))
                     .collect();
-                let places: Vec<&Inst> = things.iter().flat_map(|&t| self.places(p, t)).collect();
+                // Both in the core, the line selects the parent too, and
+                // starts only where it may (point 8); `s` derived from `p`,
+                // it lists `s` from wherever `p` is.
+                let way = if core(p) && core(s) {
+                    Way::SelectsParent
+                } else {
+                    Way::ListsChild
+                };
+                let places: Vec<&Inst> = things
+                    .iter()
+                    .flat_map(|&t| self.places(p, t))
+                    .filter(|place| way.starts_at(place))
+                    .collect();
                 let referred: HashSet<i64> = match edge.refs() {
                     Some(test) => places
                         .iter()
@@ -1140,6 +1211,31 @@ impl<'a> Evaluation<'a> {
             out.insert(s, kept);
         }
         out
+    }
+}
+
+/// WHICH WAY A LINE IS FOLLOWED (point 8): it selects its parent, or it
+/// lists its child from a parent that is there already.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Way {
+    /// The line is the reason the parent statement's row is kept: the line
+    /// of a required child (both ends in the core), and the line through
+    /// which an optional statement is derived from its child.
+    SelectsParent,
+    /// The parent is there; the line finds an optional child derived from
+    /// it (`"a" { }`, `"a" { func }`).
+    ListsChild,
+}
+
+impl Way {
+    /// A LINE SELECTS ITS PARENT ONLY WHEN THE INSTANCE AT ITS PARENT END
+    /// HAS A BODY (`content_range IS NOT NULL`; an empty range is a body;
+    /// `DECISIONS.md` §4j).  Whether a line followed this way may start at
+    /// `place`, a place of the parent thing: the instance whose extent
+    /// encloses the reference row, or the holder of the held instance.  A
+    /// line that lists asks nothing of it.
+    fn starts_at(self, place: &Inst) -> bool {
+        self == Way::ListsChild || place.body
     }
 }
 

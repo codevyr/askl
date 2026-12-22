@@ -37,7 +37,9 @@
 -- declarations 11 (vfs_read), 41 (vfs_write), 202 (hyperv_cleanup) and
 -- EXPORT_SYMBOL(vfs_fsync) 71 have none.  `__user` 23 (230) in compiler.h
 -- is `#define __user` with nothing after it: its body is an EMPTY range,
--- and an empty range is a body.  No case names it.
+-- and an empty range is a body.  No case names it.  The cases of the body
+-- rule (prototypes that own lines, a header, a file nothing read, an empty
+-- body that owns a line) are under /body, described where it is inserted.
 --
 -- Every file has a file symbol, id 10000 + its object id, instance id the
 -- same.  A code symbol's instance id is its symbol id times ten (plus one,
@@ -592,6 +594,78 @@ VALUES (3003, 62, int4range(110, 115)),   -- lw_read -> lw_check
        (3006, 63, int4range(520, 525)),   -- ... and lw_b
        (3011, 63, int4range(805, 808)),   -- LW_NAME of lw_two_a.c -> LW_T
        (3006, 64, int4range(110, 115));   -- lw_two of lw_two_b.c -> lw_b
+
+-- ================================================================ /body
+-- The body rule (`DECISIONS.md` §4j: a line selects its parent only when
+-- the instance at its parent end has a body), on prototypes that own lines.
+-- In `linux`, under /body; every name is new, so no other query sees them.
+--
+-- /body/inc/bd.h (81)   bd_type 4002 (40020), a struct, defined
+--                       bd_fn 4001, its prototype (40011) -> bd_type
+--                       bd_ext 4004, a prototype (40041) -> bd_type; no
+--                         definition anywhere
+--                       bd_inline 4005 (40050), a static inline, defined
+--                         -> bd_callee
+--                       BD_EMPTY 4008 (40080), a macro whose body is an
+--                         EMPTY range; its head names bd_type (a line, so
+--                         that the empty range is asked)
+-- /body/bd.c (82)       bd_fn (40010) -> bd_type, bd_callee
+--                       bd_callee 4003 (40030)
+--                       bd_user 4006 (40060) -> bd_ext
+--                       bd_main 4007 (40070) -> bd_fn
+-- /body/unbuilt.c (83)  a file git lists and no compilation opened: its
+--                       own row has no content range.  It is given one
+--                       line, to bd_type, which no indexer writes, so that
+--                       the rule (not the absence of lines) is what keeps
+--                       it from selecting.
+-- /body 4100            a directory over the three files (4100 * 100 +
+--                       object); its places have a body, the one over
+--                       unbuilt.c too.
+INSERT INTO objects (id, project_id, module_path, filesystem_path, filetype, content_hash)
+VALUES (81, 1, 'inc/bd.h',  '/body/inc/bd.h',  'cc', 'b81'),
+       (82, 1, 'bd.c',      '/body/bd.c',      'cc', 'b82'),
+       (83, 1, 'unbuilt.c', '/body/unbuilt.c', 'cc', 'b83');
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+SELECT 10000 + id, filesystem_path, 1, 2, NULL FROM objects WHERE id BETWEEN 81 AND 83;
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+VALUES (10081, 10081, 81, int4range(0, 100000), int4range(0, 100000), 6),
+       (10082, 10082, 82, int4range(0, 100000), int4range(0, 100000), 6),
+       (10083, 10083, 83, int4range(0, 100000), NULL, 6);   -- not read
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+VALUES (4100, '/body', 1, 4, NULL);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+SELECT 410000 + id, 4100, id, int4range(0, 100000), int4range(0, 100000), 5
+FROM objects WHERE id BETWEEN 81 AND 83;
+
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+VALUES (4001, 'bd_fn',     1, 1, 1),
+       (4002, 'bd_type',   1, 5, 1),
+       (4003, 'bd_callee', 1, 1, 1),
+       (4004, 'bd_ext',    1, 1, 1),
+       (4005, 'bd_inline', 1, 1, 1),
+       (4006, 'bd_user',   1, 1, 1),
+       (4007, 'bd_main',   1, 1, 1),
+       (4008, 'BD_EMPTY',  1, 7, 1);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+VALUES (40020, 4002, 81, int4range(100, 200), int4range(100, 200), 1),   -- bd_type
+       (40011, 4001, 81, int4range(300, 330), NULL, 2),                  -- bd_fn, declared
+       (40041, 4004, 81, int4range(400, 430), NULL, 2),                  -- bd_ext, declared
+       (40050, 4005, 81, int4range(500, 600), int4range(500, 600), 1),   -- bd_inline
+       (40080, 4008, 81, int4range(700, 730), int4range(730, 730), 1),   -- BD_EMPTY
+       (40010, 4001, 82, int4range(100, 200), int4range(100, 200), 1),   -- bd_fn
+       (40030, 4003, 82, int4range(300, 400), int4range(300, 400), 1),   -- bd_callee
+       (40060, 4006, 82, int4range(500, 600), int4range(500, 600), 1),   -- bd_user
+       (40070, 4007, 82, int4range(700, 800), int4range(700, 800), 1);   -- bd_main
+INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range)
+VALUES (4002, 81, int4range(310, 317)),   -- the prototype of bd_fn -> bd_type
+       (4002, 81, int4range(410, 417)),   -- the prototype of bd_ext -> bd_type
+       (4003, 81, int4range(510, 519)),   -- bd_inline -> bd_callee
+       (4002, 81, int4range(710, 717)),   -- BD_EMPTY -> bd_type
+       (4002, 82, int4range(110, 117)),   -- bd_fn -> bd_type
+       (4003, 82, int4range(120, 129)),   -- bd_fn -> bd_callee
+       (4004, 82, int4range(510, 516)),   -- bd_user -> bd_ext
+       (4001, 82, int4range(710, 715)),   -- bd_main -> bd_fn
+       (4002, 83, int4range(10, 17));     -- in unbuilt.c -> bd_type
 
 ALTER TABLE symbols          ALTER COLUMN layer DROP DEFAULT;
 ALTER TABLE symbol_instances ALTER COLUMN layer DROP DEFAULT;

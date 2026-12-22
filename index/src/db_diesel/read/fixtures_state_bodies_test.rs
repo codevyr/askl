@@ -11,7 +11,9 @@
 //!
 //! and every content range lies within its extent.  Every fixture project
 //! states its bodies (`projects.states_bodies`), except the ones a fixture
-//! describes as an index that states nothing ([`STATES_NOTHING`]).
+//! describes as an index that states nothing ([`STATES_NOTHING`]).  A file
+//! git lists and no compilation opened has no content range on its own row
+//! (§4j, working choice 10): such a row is named in [`UNREAD_FILES`].
 
 use super::Index;
 use crate::symbols::InstanceType;
@@ -24,6 +26,12 @@ use diesel::{Connection, QueryableByName, RunQueryDsl};
 /// states nothing -- no roles, no relations, not its bodies.  Its rows carry
 /// the bodies all the same.
 const STATES_NOTHING: &[(&str, &str)] = &[(Index::TEST_INPUT_ROLE_WORDS, "silent")];
+
+/// (fixture, instance id): a file's own row that stands for a file git
+/// lists and nothing read, so it has no content range.
+/// - `/body/unbuilt.c`: the body rule's case of a file that selects no
+///   parent (`reference_answer/body_rule.rs`).
+const UNREAD_FILES: &[(&str, i64)] = &[(Index::TEST_INPUT_ADVERSARIAL_CASES, 10083)];
 
 #[derive(QueryableByName, Debug)]
 struct Wrong {
@@ -121,6 +129,7 @@ async fn every_fixture_states_its_bodies() -> anyhow::Result<()> {
 
     let mut broken = Vec::new();
     let mut empty = 0;
+    let mut unread_seen = Vec::new();
     // One database per fixture: a fixture's rows block reverting the
     // migrations, which is how a load starts.
     let server = url.rsplit_once('/').expect("a database url").0.to_string();
@@ -131,6 +140,13 @@ async fn every_fixture_states_its_bodies() -> anyhow::Result<()> {
         let _index = Index::connect_with_test_input(&url, fixture).await?;
         let conn = &mut PgConnection::establish(&url)?;
         for w in wrong_instances(conn) {
+            let unread_file = w.content == "none"
+                && UNREAD_FILES.contains(&(*fixture, w.id))
+                && InstanceType::Source as i32 == w.instance_type;
+            if unread_file {
+                unread_seen.push((*fixture, w.id));
+                continue;
+            }
             broken.push(format!(
                 "{fixture}: instance {} (type {}) extent {} content {}",
                 w.id, w.instance_type, w.extent, w.content
@@ -153,6 +169,10 @@ async fn every_fixture_states_its_bodies() -> anyhow::Result<()> {
         broken.is_empty(),
         "fixtures that break the table of bodies:\n{}",
         broken.join("\n")
+    );
+    assert_eq!(
+        unread_seen, UNREAD_FILES,
+        "every file named as not read is a file's own row without a content range"
     );
     assert!(
         empty > 0,
