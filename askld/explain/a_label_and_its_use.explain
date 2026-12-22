@@ -69,7 +69,8 @@ value %3 symbols=1 : Set<Instance, whole> 1
 
 after the statements:
 %18 = read step=answer cached_read persistent #3ff7ece912e8cf58 nolimit
-%19 = read step=answer cached_read persistent #99059e42762a30eb nolimit
+%19 = read step=answer cached_read persistent #961c63c6663bde08 limit=1001 rows=0 : whole
+%20 = read step=answer cached_read persistent #99059e42762a30eb nolimit
 
 answer:
      totals instances=2 symbols=2 shown=2 references=2 edges=1 containment=0

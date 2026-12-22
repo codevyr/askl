@@ -656,7 +656,8 @@ mod tests {
     #[test]
     fn an_edge_to_an_optional_statement_is_read_once() {
         let statements = statements_issued(r#""main" { { } }"#);
-        assert_eq!(statements, 19, "`\"main\" {{ {{ }} }}`");
+        // 19, and since unit BC the read of the answer's comments.
+        assert_eq!(statements, 19 + 1, "`\"main\" {{ {{ }} }}`");
     }
 
     /// One warning as a test reads it: its span's start, its kind, its

@@ -32,6 +32,8 @@ sql:
         binds: int8[] ARRAY[2005,2006,2007,2008]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8 4
     1x cached/Persistent #775d25eb989ae958 "WITH child_symbols AS MATERIALIZED (SELECT DISTINCT x.symbol"
         binds: int8[] ARRAY[3000]; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[3000]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 31; int8 31; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1; int8 1
+    1x cached/Persistent #961c63c6663bde08 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[2,205,206,207,208]; int4 10; int8 4
     1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[2005,2006,2007,2008,3000]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #de37e284223dbd3e "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
@@ -105,6 +107,8 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001; int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #7094a47168d73c64 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,1001,2001,2002,2003,2004,2005,2006,2007,2008,2009]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8 1001
+    1x cached/Persistent #961c63c6663bde08 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1,2,101,201,202,203,204,205,206,207,208,209]; int4 10; int8 1001
     1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,1001,2001,2002,2003,2004,2005,2006,2007,2008,2009,3000]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #d1641d5376448613 "WITH child_symbols AS MATERIALIZED (SELECT DISTINCT x.symbol"

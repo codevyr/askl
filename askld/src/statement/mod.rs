@@ -74,6 +74,11 @@ pub struct ExecutionResult {
     /// read among the shown symbols' instances only.  `nodes` holds every
     /// symbol the statements kept; what is shipped is `nodes` among these.
     pub shown: Shown,
+    /// The read of the shown symbols' comments stopped at its limit
+    /// ([`index::db_diesel::Index::comments_of`]): a node may lack a comment
+    /// of its symbol.  Assembly capping, like `edges_truncated`: an
+    /// invitation to page a node's instances, never a warning.
+    pub comments_cut: bool,
 }
 
 impl ExecutionResult {
@@ -84,6 +89,7 @@ impl ExecutionResult {
         warnings: Vec<Diagnostic>,
         edges_truncated: Vec<SymbolId>,
         shown: Shown,
+        comments_cut: bool,
     ) -> ExecutionResult {
         ExecutionResult {
             nodes,
@@ -92,6 +98,7 @@ impl ExecutionResult {
             warnings,
             edges_truncated,
             shown,
+            comments_cut,
         }
     }
 }
@@ -1677,6 +1684,27 @@ impl Statement {
         .await
         .map_err(|e| self.command.failed(e.to_string()))?;
 
+        // A NODE LISTS THE INSTANCES ITS STATEMENTS KEPT AND THE COMMENTS OF
+        // ITS SYMBOL (unit BC; `DECISIONS.md` §4j, working choice 2).  A
+        // comment is never asked by itself; it is kept with its symbol
+        // whenever one of the symbol's instances is, so that the body view
+        // (comment and definition, stitched) and a client's comment section
+        // have it however the symbol was kept.  It is added here, to the
+        // answer, after every statement, cap and edge read: it is no
+        // statement's row (it names none), so labels, set steps, caps and
+        // budgets never see it, and it owns no line, so no edge is lost by
+        // reading it last.  A comment a statement kept already is not added
+        // again.
+        let shown_symbols: Vec<SymbolId> = shown.symbols().iter().map(|s| SymbolId(*s)).collect();
+        let comments = issued_for(for_answer, cfg.index.comments_of(&shown_symbols, &ctx.eph))
+            .await
+            .map_err(|e| self.command.failed(e.to_string()))?;
+        for comment in comments.nodes {
+            node_map
+                .entry(comment.symbol_instance.id)
+                .or_insert(comment);
+        }
+
         Ok(ExecutionResult::new(
             NodeList(node_map.into_values().collect()),
             ref_edges,
@@ -1684,6 +1712,7 @@ impl Statement {
             warnings,
             edges_truncated,
             shown,
+            comments.cut,
         ))
     }
 }

@@ -238,12 +238,13 @@ fn a_non_empty_answer_issues_nothing_more() {
 }
 
 // The statements each query issued at the commit before this unit
-// (751ca38d), counted by these tests' own helper.
+// (751ca38d), counted by these tests' own helper; an answer that is not
+// empty issues one more since unit BC, the read of its symbols' comments.
 const BEFORE_NO_MARK_HELPS: usize = 10;
 const BEFORE_NO_SUCH_NAME: usize = 20;
 const BEFORE_CONTAINER: usize = 8;
-const BEFORE_MARKED_HEADER: usize = 17;
-const BEFORE_LW_READ: usize = 13;
+const BEFORE_MARKED_HEADER: usize = 17 + 1;
+const BEFORE_LW_READ: usize = 13 + 1;
 
 /// THE MARK SENTENCE QUOTES A QUERY THAT RUNS (unit K2): the statement it
 /// names, with `symbol` after it, put in that statement's place, parses and

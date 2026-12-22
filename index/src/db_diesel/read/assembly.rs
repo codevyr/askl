@@ -1,9 +1,65 @@
-//! Edges among a settled answer: reference edges and containment edges
-//! between instances that are both in it.
+//! What a settled answer reads for itself: reference edges and containment
+//! edges between instances that are both in it, and the comments of its
+//! symbols.
 
 use super::*;
 
+/// The comments of an answer's symbols ([`Index::comments_of`]): their
+/// rows, and whether the read was cut.
+#[derive(Debug, Default)]
+pub struct Comments {
+    pub nodes: Vec<SelectionNode>,
+    /// The read stopped at its limit: some symbol may have a comment that
+    /// is not among `nodes`.
+    pub cut: bool,
+}
+
 impl Index {
+    /// THE COMMENTS OF THE ANSWER'S SYMBOLS (unit BC; `DECISIONS.md` §4j,
+    /// working choice 2): every `documentation` instance of `symbols` in the
+    /// layers the request sees, wherever it is (a comment in a header is
+    /// the comment of a function defined in a `.c` file all the same).
+    ///
+    /// One read for all of the answer's symbols, bounded like every other
+    /// read: at most the read cap's rows (`ReadLimit::of`), in no order.  A
+    /// merged name has thousands of instances and few comments, so the
+    /// bound is rarely met; when it is, `cut` says some comments may be
+    /// missing.  The rows name no statement.
+    pub async fn comments_of(&self, symbols: &[SymbolId], eph: &EphContext) -> Result<Comments> {
+        use crate::schema_diesel::symbol_instances;
+
+        if symbols.is_empty() {
+            return Ok(Comments::default());
+        }
+        // Canonical order: the ids are rendered binds, part of the
+        // SQL-cache key.
+        let mut ids: Vec<i64> = symbols.iter().map(|s| s.0).collect();
+        ids.sort_unstable();
+        ids.dedup();
+        let limit = ReadLimit::of(eph);
+        let rows: Vec<(Symbol, SymbolInstance, Object, Project)> = self
+            .cached_load_partitioned(eph, Some(limit), |vis| {
+                build_current_query(vis)
+                    .filter(symbol_instances::symbol.eq_any(ids.clone()))
+                    .filter(symbol_instances::instance_type.eq(mixins::INSTANCE_TYPE_DOCUMENTATION))
+                    .limit(limit.get())
+            })
+            .await
+            .map_err(|e| anyhow::anyhow!("Failed to read the comments of the answer: {}", e))?;
+        let cut = limit.is_cut(rows.len());
+        let nodes = rows
+            .into_iter()
+            .map(|(symbol, symbol_instance, object, project)| SelectionNode {
+                symbol,
+                symbol_instance,
+                object,
+                project,
+                query_statements: vec![],
+            })
+            .collect();
+        Ok(Comments { nodes, cut })
+    }
+
     /// Discover all reference edges between a set of selected instances.
     /// Returns the ref edges among `instance_ids` and, second, the source
     /// instance ids whose out-edge list was truncated by the E1 per-node cap

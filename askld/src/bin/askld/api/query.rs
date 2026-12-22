@@ -432,10 +432,11 @@ async fn run(
 /// decided to show ([`ExecutionResult::shown`]), the per-node listing cap,
 /// the objects the response names.
 fn assemble(prepared: &Prepared, res: ExecutionResult) -> Graph {
-    let Prepared {
-        listing_default, ..
-    } = prepared;
-    let listing_default = *listing_default;
+    assemble_with(prepared.listing_default, res)
+}
+
+/// [`assemble`] at the per-node listing cap `listing_default`.
+fn assemble_with(listing_default: usize, res: ExecutionResult) -> Graph {
     info!("Symbols: {:#?}", res.nodes.as_vec().len());
     info!("Edges: {:#?}", res.edges.0.len());
     info!("Has edges: {:#?}", res.has_edges.0.len());
@@ -613,12 +614,17 @@ fn assemble(prepared: &Prepared, res: ExecutionResult) -> Graph {
         }
 
         // `total_instances` is how many instances of the symbol THIS answer
-        // holds (what the statements matched), before the listing cap; the
+        // holds (what the statements kept, and the symbol's comments: the
+        // engine's answer lists both, unit BC), before the listing cap; the
         // symbol's own total is the instances endpoint's to give.  A
         // statement stands for instances (DECISIONS 4h), so the two differ
-        // whenever a statement matched some of a symbol's instances.
+        // whenever a statement matched some of a symbol's instances.  When
+        // the read of the comments was cut, any node may lack one: every
+        // node says its list is truncated, and the instances endpoint pages
+        // the rest.
         let (symbol_instances, instances_truncated, total_instances) =
             cap_instances(symbol_instances, listing_for(symbol.id));
+        let instances_truncated = instances_truncated || res.comments_cut;
         for inst in &symbol_instances {
             shipped_objects.insert(inst.object_id.clone());
         }
@@ -1124,6 +1130,160 @@ mod tests {
         let (kept, trunc, _) = cap_instances(many, 0);
         assert!(!trunc);
         assert_eq!(kept.len(), 2);
+    }
+
+    /// One row of the engine's answer: `usage` (symbol 4) of the fixture of
+    /// `kept_comments_test`, its instance `id` of type `itype` at `start`.
+    fn row(
+        id: i64,
+        itype: index::symbols::InstanceType,
+        start: i32,
+        end: i32,
+        statement: bool,
+    ) -> index::db_diesel::SelectionNode {
+        use index::models_diesel::{Object, Project, Symbol, SymbolInstance};
+        use std::ops::Bound::{Excluded, Included};
+        index::db_diesel::SelectionNode {
+            symbol: Symbol {
+                id: 4,
+                name: "usage".into(),
+                symbol_path: "usage".into(),
+                project_id: 1,
+                symbol_type: index::symbols::SymbolType::Function as i32,
+                symbol_scope: Some(1),
+                leaf_name: "usage".into(),
+                layer: 1,
+                folded: false,
+            },
+            symbol_instance: SymbolInstance {
+                id,
+                symbol: 4,
+                object_id: 3,
+                offset_range: (Included(start), Excluded(end)),
+                instance_type: itype as i32,
+                layer: 1,
+                nesting_level: 0,
+                dfs_enter: 0,
+                dfs_exit: 0,
+                name_range: None,
+                signature_range: None,
+                content_range: None,
+            },
+            object: Object {
+                id: 3,
+                project_id: 1,
+                module_path: "x.c".into(),
+                filesystem_path: "/x.c".into(),
+                filetype: "cc".into(),
+                content_hash: "hx".into(),
+                layer: 1,
+            },
+            project: Project {
+                id: 1,
+                project_name: "p".into(),
+                root_path: "/".into(),
+                upload_status: "done".into(),
+                root_layer_id: 1,
+            },
+            // A comment kept with its symbol names no statement.
+            query_statements: if statement {
+                vec![index::db_diesel::QueryStatementRange {
+                    start: 0,
+                    end: 13,
+                    text: "func(\"usage\")".into(),
+                    symbols_limit: None,
+                    listing_limit: None,
+                }]
+            } else {
+                vec![]
+            },
+        }
+    }
+
+    /// The engine's answer of `func("usage") { "helper" }`: the definition
+    /// its statement kept, and the comment kept with the symbol.
+    fn kept_with_its_comment(comments_cut: bool) -> ExecutionResult {
+        use index::symbols::InstanceType::{Definition, Documentation};
+        ExecutionResult::new(
+            askld::cfg::NodeList(
+                [
+                    row(50, Definition, 19, 49, true),
+                    row(52, Documentation, 0, 18, false),
+                ]
+                .into_iter()
+                .collect(),
+            ),
+            askld::cfg::EdgeList::new(),
+            askld::cfg::HasEdgeList::new(),
+            Vec::new(),
+            Vec::new(),
+            askld::statement::Shown::all([4]),
+            comments_cut,
+        )
+    }
+
+    /// A KEPT SYMBOL KEEPS ITS COMMENTS (unit BC) in the full answer: the
+    /// node lists the comment beside the definition, `total_instances`
+    /// counts both (the instances THIS answer holds, DECISIONS 4h), and the
+    /// node names the statement that kept it.
+    #[test]
+    fn a_node_lists_its_comment_and_counts_it() {
+        let g = assemble_with(10, kept_with_its_comment(false));
+        let json = serde_json::to_value(&g).unwrap();
+        let node = &json["nodes"][0];
+        let mut types: Vec<String> = node["symbol_instances"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|i| i["instance_type"].as_str().unwrap().to_string())
+            .collect();
+        types.sort();
+        assert_eq!(types, vec!["definition", "documentation"], "{node}");
+        assert_eq!(node["total_instances"], 2);
+        assert_eq!(node["instances_truncated"], false);
+        assert_eq!(node["query_statements"].as_array().unwrap().len(), 1);
+
+        // Under a listing cap of one, the definition is kept and the node
+        // says so; the total is still both.
+        let g = assemble_with(1, kept_with_its_comment(false));
+        let json = serde_json::to_value(&g).unwrap();
+        assert_eq!(json["nodes"][0]["total_instances"], 2);
+        assert_eq!(json["nodes"][0]["instances_truncated"], true);
+    }
+
+    /// Past the bound of the comments' read, every node may lack a comment:
+    /// it says its list is truncated, and the instances endpoint pages the
+    /// rest.
+    #[test]
+    fn a_cut_read_of_the_comments_truncates_every_node() {
+        let g = assemble_with(10, kept_with_its_comment(true));
+        let json = serde_json::to_value(&g).unwrap();
+        assert_eq!(json["nodes"][0]["instances_truncated"], true);
+        assert_eq!(json["nodes"][0]["total_instances"], 2);
+    }
+
+    /// The body view of a function kept through a required child shows its
+    /// comment, before its code.
+    #[test]
+    fn the_body_of_a_kept_symbol_shows_its_comment_before_its_code() {
+        let g = assemble_with(10, kept_with_its_comment(false));
+        let mut sources = SourceMap::new();
+        sources.insert(
+            "3".into(),
+            b"/* Print usage. */\nvoid usage(void) { helper(); }\n".to_vec(),
+        );
+        let md = render_markdown(
+            r#"func("usage") { "helper" }"#,
+            &g,
+            &sources,
+            Projection::Body,
+        );
+        // The fenced body, after the signature line.
+        let body = &md[md.find("```c\n").expect(&md)..];
+        assert!(
+            body.starts_with("```c\n/* Print usage. */\nvoid usage(void) { helper(); }\n```"),
+            "{md}"
+        );
     }
 
     #[test]

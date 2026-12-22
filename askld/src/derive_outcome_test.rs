@@ -217,7 +217,9 @@ fn a_whole_derive_issues_no_extra_statement() {
     .into_iter()
     .map(|q| crate::test_util::run_query_with_records(FIXTURE, q).2.len())
     .collect();
-    assert_eq!(counts, vec![16, 9, 13, 12]);
+    // Each answer is not empty: one statement more since unit BC, the read
+    // of its symbols' comments.
+    assert_eq!(counts, vec![16 + 1, 9 + 1, 13 + 1, 12 + 1]);
 }
 
 /// EVERY LOOK PAST A BUDGET HAS A BUDGET OF ITS OWN (unit H1).  On /h (the

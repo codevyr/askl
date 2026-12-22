@@ -59,6 +59,8 @@ mod hiding_notice_test;
 #[cfg(test)]
 mod hiding_order_test;
 #[cfg(test)]
+mod kept_comments_test;
+#[cfg(test)]
 mod label_order_test;
 #[cfg(test)]
 mod leftover_wordings_test;

@@ -26,7 +26,7 @@
 //! | [`held_by_test`] | a compiled core's leaf reached by `has`: the rows its parent's kept rows hold (unit W1) | the join of [`held_test`] the other way round |
 //! | [`ask_answer`] | `which_relate`'s containment step, a parent place against a child by its thing (unit M2; by its symbol where the child says `symbol`) | parents: [`instances_of_things`] (marked: [`instances_of_symbols`]) then [`held_test`]; children: [`instances_of_things`] then [`held_by_test`] (marked: [`symbols_held_test`]) |
 //! | [`contained_page_sql`], [`contained_count_sql`] | fetch-more: the instances one symbol contains, a page and a capped count | the streaming LATERAL shape of the reference page (`references.rs`: 3 ms against 2.9 s there); not measured for containment itself |
-//! | [`instances_under_page_sql`] | fetch-more: a symbol's instances inside a parent symbol | `EXISTS` per instance; no measured reason recorded |
+//! | [`instances_under_page_sql`] | fetch-more: a symbol's instances inside a parent symbol, and its comments | `EXISTS` per instance; no measured reason recorded |
 //!
 //! Why `has_children` has a step at all.  PG's planner picks a pathological
 //! nested-loop join order for it when its `id = ANY($source_ids)` filter is
@@ -1041,9 +1041,15 @@ pub(crate) fn contained_page_sql() -> String {
 }
 
 /// The page of `Index::list_symbol_instances_under`: the instances of one
-/// symbol (`$1`) inside an instance of another (`$3`), strictly after the
+/// symbol (`$1`) inside an instance of another (`$3`), and the symbol's
+/// comments (instance type `$9`) wherever they are, strictly after the
 /// display cursor `($4, $5, $6)`, at most `$7`, under the visible layers
 /// `$2`, the objects at the visible roots `$8`.
+///
+/// A node lists the instances its statements kept and the comments of its
+/// symbol (unit BC): a node the skeleton placed in a container's context
+/// counts its symbol's comments that no container holds, and its page lists
+/// them, under each parent.
 pub(crate) fn instances_under_page_sql() -> String {
     format!(
         "SELECT si.id AS instance_id, si.instance_type, si.object_id, \
@@ -1053,12 +1059,12 @@ pub(crate) fn instances_under_page_sql() -> String {
          JOIN index.objects o ON o.id = si.object_id AND o.layer = ANY($8) \
          WHERE si.symbol = $1 AND si.layer = ANY($2) \
            AND (si.object_id, lower(si.offset_range), si.id) > ($4, $5, $6) \
-           AND EXISTS ( \
+           AND (si.instance_type = $9 OR EXISTS ( \
              SELECT 1 FROM index.symbol_instances pi \
              WHERE pi.symbol = $3 AND pi.layer = ANY($2) \
                AND pi.object_id = si.object_id \
                AND {held} \
-           ) \
+           )) \
          ORDER BY si.object_id, lower(si.offset_range), si.id \
          LIMIT $7",
         held = contains("pi", "si"),

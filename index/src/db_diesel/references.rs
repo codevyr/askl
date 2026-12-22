@@ -436,11 +436,13 @@ impl Index {
     }
 
     /// One page of a symbol's instances CONTAINED BY `parent_symbol` — the
-    /// listing behind a node that the server split into a containment
-    /// context. The same symbol under several parents is several nodes with
-    /// disjoint instance sets, so each pages only its own partition; the
-    /// union of all parents plus the parentless case is the symbol's whole
-    /// set, with no overlap. Same display-order keyset as the unscoped page.
+    /// listing behind a node that the server placed in a containment
+    /// context — and the symbol's comments wherever they are (unit BC: a
+    /// node lists its symbol's comments).  The same symbol under several
+    /// parents is several nodes, each paging its own partition and, beside
+    /// it, the comments; the union of all parents plus the parentless case
+    /// is the symbol's whole set. Same display-order keyset as the unscoped
+    /// page.
     pub async fn list_symbol_instances_under(
         &self,
         symbol_id: i64,
@@ -469,7 +471,8 @@ impl Index {
             .bind::<Integer, _>(a_off)
             .bind::<BigInt, _>(a_id)
             .bind::<BigInt, _>(fetch.get())
-            .bind::<Array<BigInt>, _>(&roots);
+            .bind::<Array<BigInt>, _>(&roots)
+            .bind::<Integer, _>(super::mixins::INSTANCE_TYPE_DOCUMENTATION);
         let traced = super::sql_trace::record_limited(SqlPath::FetchMore, &query, fetch);
         let mut rows: Vec<SymbolInstancePageRow> = traced
             .time(query.get_results(&mut *connection))

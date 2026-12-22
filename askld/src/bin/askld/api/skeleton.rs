@@ -20,7 +20,7 @@
 //! `detail=full` keep the inlined shape.
 
 use index::roles::RefKind;
-use index::symbols::SymbolType;
+use index::symbols::{InstanceType, SymbolType};
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
 
@@ -167,13 +167,29 @@ pub fn to_skeleton(graph: Graph) -> SkeletonGraph {
     let no_witnesses: Vec<&str> = Vec::new();
 
     // 2. Context per instance, and the set of contexts per symbol.
+    //
+    // A COMMENT IS DRAWN WITH ITS SYMBOL (unit BC).  The answer lists a
+    // symbol's comments with the instances its statements kept, wherever
+    // the comments are; one that no container of the answer holds opens no
+    // context of its own (it would draw the symbol a second time, at the
+    // root, holding nothing but its comment): it is counted in each context
+    // of its symbol, as the instances endpoint lists it under each parent.
+    // A comment a container holds is placed there, as every instance is;
+    // a symbol that has nothing but unheld comments is drawn at the root.
     let mut instance_context: HashMap<&str, Context> = HashMap::new();
     let mut symbol_contexts: HashMap<String, Vec<Context>> = HashMap::new();
+    let mut unheld_comments: HashMap<String, Vec<&str>> = HashMap::new();
     for node in &graph.nodes {
         let mut contexts: Vec<Context> = Vec::new();
         let unshipped = witnesses
             .get(&node.id().to_string())
             .unwrap_or(&no_witnesses);
+        let comments: HashSet<&str> = node
+            .instances()
+            .iter()
+            .filter(|inst| inst.instance_type == InstanceType::Documentation)
+            .map(|inst| inst.id.as_str())
+            .collect();
         let ids = node
             .instances()
             .iter()
@@ -183,13 +199,24 @@ pub fn to_skeleton(graph: Graph) -> SkeletonGraph {
             let ctx: Context = child_inst_to_parent
                 .get(id)
                 .map(|(parent, _)| parent.clone());
+            if ctx.is_none() && comments.contains(id) {
+                unheld_comments
+                    .entry(node.id().to_string())
+                    .or_default()
+                    .push(id);
+                continue;
+            }
             if !contexts.contains(&ctx) {
                 contexts.push(ctx.clone());
             }
             instance_context.insert(id, ctx);
         }
+        if contexts.is_empty() {
+            contexts.push(None);
+        }
         symbol_contexts.insert(node.id().to_string(), contexts);
     }
+    let no_comments: Vec<&str> = Vec::new();
 
     // 3. Build skeleton nodes, splitting where a symbol has several
     //    contexts. `instance_to_node` carries the remapping the edges need.
@@ -216,6 +243,7 @@ pub fn to_skeleton(graph: Graph) -> SkeletonGraph {
                 .iter()
                 .filter(|i| instance_context.get(i.id.as_str()) == Some(ctx))
                 .collect();
+            let comments = unheld_comments.get(&symbol).unwrap_or(&no_comments);
 
             for inst in &instances {
                 instance_to_node.insert(inst.id.as_str(), id.clone());
@@ -246,7 +274,7 @@ pub fn to_skeleton(graph: Graph) -> SkeletonGraph {
 
             // A split node's counts describe its own context; only an
             // unsplit node can claim the symbol's total.
-            let instance_count = instances.len() + held.len();
+            let instance_count = instances.len() + held.len() + comments.len();
             nodes.push(SkeletonNode {
                 id,
                 symbol_ids: vec![symbol.clone()],
@@ -561,6 +589,106 @@ mod tests {
             "one split per file that holds an instance"
         );
         assert_eq!(sk.has_edges.len(), 2);
+    }
+
+    fn comment(id: &str, symbol: i64, object_id: &str) -> NodeSymbolInstance {
+        NodeSymbolInstance {
+            instance_type: InstanceType::Documentation,
+            ..inst(id, symbol, object_id, SymbolType::Function)
+        }
+    }
+
+    /// A KEPT SYMBOL KEEPS ITS COMMENTS (unit BC), and is drawn once: the
+    /// definition 20 of `usage` is in the file 1 the answer shows, its
+    /// comment 22 in a header the answer does not show.  The comment opens
+    /// no context at the root: `usage` is one node, in the file, counting
+    /// both.  With the file's has-edge gone (nothing holds either), it is
+    /// one node at the root.
+    #[test]
+    fn a_comment_no_container_holds_is_drawn_with_its_symbol() {
+        let nodes = || {
+            vec![
+                node(1, "x.c", vec![inst("10", 1, "o1", SymbolType::File)]),
+                node(
+                    2,
+                    "usage",
+                    vec![
+                        inst("20", 2, "o1", SymbolType::Function),
+                        comment("22", 2, "o2"),
+                    ],
+                ),
+            ]
+        };
+        let sk = to_skeleton(graph_of(nodes(), vec![has(1, 2, 10, 20)], vec![]));
+        let usage: Vec<&SkeletonNode> = sk.nodes.iter().filter(|n| n.label == "usage").collect();
+        assert_eq!(usage.len(), 1, "one node");
+        assert_eq!(usage[0].id, "2");
+        assert_eq!(usage[0].parent_symbol.as_deref(), Some("1"));
+        assert_eq!(usage[0].instance_count, 2);
+
+        let sk = to_skeleton(graph_of(nodes(), vec![], vec![]));
+        let usage: Vec<&SkeletonNode> = sk.nodes.iter().filter(|n| n.label == "usage").collect();
+        assert_eq!(usage.len(), 1);
+        assert_eq!(usage[0].parent_symbol, None);
+        assert_eq!(usage[0].instance_count, 2);
+    }
+
+    /// Split in two files, each node counts the comment no container
+    /// holds; a symbol that is nothing but a comment is drawn at the root;
+    /// a comment a container holds is placed there, as any instance.
+    #[test]
+    fn a_comment_is_counted_in_each_context_of_its_symbol() {
+        let g = graph_of(
+            vec![
+                node(1, "a.c", vec![inst("10", 1, "o1", SymbolType::File)]),
+                node(3, "b.c", vec![inst("30", 3, "o3", SymbolType::File)]),
+                node(
+                    2,
+                    "main",
+                    vec![
+                        inst("20", 2, "o1", SymbolType::Function),
+                        inst("21", 2, "o3", SymbolType::Function),
+                        comment("22", 2, "o2"),
+                    ],
+                ),
+                node(4, "lonely", vec![comment("40", 4, "o2")]),
+            ],
+            vec![has(1, 2, 10, 20), has(3, 2, 30, 21)],
+            vec![],
+        );
+        let sk = to_skeleton(g);
+        let main: Vec<&SkeletonNode> = sk.nodes.iter().filter(|n| n.label == "main").collect();
+        assert_eq!(main.len(), 2, "one per file, none at the root");
+        assert!(main.iter().all(|n| n.instance_count == 2));
+        let lonely = sk.nodes.iter().find(|n| n.label == "lonely").unwrap();
+        assert_eq!(
+            (lonely.parent_symbol.as_deref(), lonely.instance_count),
+            (None, 1)
+        );
+
+        let g = graph_of(
+            vec![
+                node(1, "x.h", vec![inst("10", 1, "o1", SymbolType::File)]),
+                node(
+                    2,
+                    "usage",
+                    vec![
+                        inst("20", 2, "o2", SymbolType::Function),
+                        comment("22", 2, "o1"),
+                    ],
+                ),
+            ],
+            vec![has(1, 2, 10, 22)],
+            vec![],
+        );
+        let sk = to_skeleton(g);
+        let parents: HashSet<Option<String>> = sk
+            .nodes
+            .iter()
+            .filter(|n| n.label == "usage")
+            .map(|n| n.parent_symbol.clone())
+            .collect();
+        assert_eq!(parents, HashSet::from([None, Some("1".to_string())]));
     }
 
     #[test]
