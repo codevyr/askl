@@ -47,10 +47,11 @@ pub(crate) mod role;
 mod scope_helpers;
 pub mod shown;
 pub(crate) mod staged;
+mod under_no;
 
 pub use self::context::BlockContext;
 pub use self::core::Role;
-pub use self::drawn::ChildKind;
+pub use self::drawn::{ChildKind, Selects};
 pub use self::parse::{build_dependency_graph, build_empty_statement, build_statement};
 pub(crate) use self::parse::{is_context_line, CONTEXT_BEGINS_ITS_LINE};
 pub use self::predicate::StatementPredicate;
@@ -618,7 +619,7 @@ impl Statement {
     pub fn drawn_from(&self) -> Option<Rc<Statement>> {
         match self.kind {
             ChildKind::Drawn(_) => self.written_parent(),
-            ChildKind::Plain | ChildKind::Some => None,
+            ChildKind::Plain | ChildKind::Some | ChildKind::No => None,
         }
     }
 
@@ -1201,6 +1202,24 @@ impl Statement {
         // records.
         let (statements, ir, _) = crate::plan::build::of_query(self)?;
         ctx.ir = Some(ir);
+        // NOT RUN UNTIL UNIT NO2: the antijoin of `no` has no read yet.  A
+        // query that passed every refusal of the language is refused here,
+        // after the IR is built (so `explain` prints it), at the word.
+        if let Some(no) = statements
+            .iter()
+            .find(|s| matches!(s.kind(), ChildKind::No))
+        {
+            // `no` is written in front of its statement (`parse`), so the
+            // statement's text begins with it.
+            let span = no.command().span();
+            let word = span.sub_span(span.start(), span.start() + "no".len());
+            return Err(pest::error::Error::new_from_span(
+                pest::error::ErrorVariant::CustomError {
+                    message: "`no` is not supported yet: the engine cannot run it".to_string(),
+                },
+                word.as_pest_span(),
+            ));
+        }
         // The statements the reads in flight name (unit N11).
         ctx.progress().know(&statements);
 
@@ -1824,7 +1843,7 @@ fn implicit_reference(
 /// it uses.  A parent or a provider outside `statements` has no position:
 /// the query's own root wraps every top-level statement and must not join
 /// them into one graph.
-fn core_records(statements: &[Rc<Statement>]) -> Vec<core::CoreRecord> {
+pub(super) fn core_records(statements: &[Rc<Statement>]) -> Vec<core::CoreRecord> {
     let index: HashMap<*const Statement, usize> = statements
         .iter()
         .enumerate()
@@ -1834,9 +1853,12 @@ fn core_records(statements: &[Rc<Statement>]) -> Vec<core::CoreRecord> {
         .iter()
         .map(|s| core::CoreRecord {
             starts: s.starts(),
+            // A `no` child is a component of its own: resolved by itself,
+            // then tested from its parent (`role::starts`).
             parent: s
                 .parent()
                 .and_then(|p| p.upgrade())
+                .filter(|_| !matches!(s.kind(), ChildKind::No))
                 .and_then(|p| index.get(&Rc::as_ptr(&p)).copied()),
             uses: s
                 .get_state()
@@ -1873,7 +1895,7 @@ pub(crate) fn canonical_ids(ids: impl Iterator<Item = i64>) -> Vec<i64> {
 impl Hierarchy for Statement {
     fn parent(&self) -> Option<Weak<Statement>> {
         match self.kind {
-            ChildKind::Plain | ChildKind::Some => self.parent.borrow().clone(),
+            ChildKind::Plain | ChildKind::Some | ChildKind::No => self.parent.borrow().clone(),
             ChildKind::Drawn(_) => None,
         }
     }

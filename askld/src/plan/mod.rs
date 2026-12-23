@@ -90,6 +90,9 @@ pub enum Kind {
     Plain,
     /// Written with `some`: required whatever it names.
     Some,
+    /// Written with `no`: a component of its own, resolved by itself; its
+    /// line is an [`Op::Antijoin`] on the parent, not a condition.
+    No,
     /// Written with `forced`: its line is drawn and requires nothing.
     Drawn,
 }
@@ -191,6 +194,11 @@ pub struct OperandOp {
 pub enum Op {
     Statement(StatementOp),
     Condition(ConditionOp),
+    /// The line of a `no` child (`DECISIONS.md` §4j): the parent keeps a
+    /// row only when no line `edge` admits runs from it to a row the child
+    /// ended with.  The child's component is resolved first, by itself; the
+    /// test removes rows of the parent and adds none.
+    Antijoin(ConditionOp),
     Operand(OperandOp),
 }
 
@@ -198,7 +206,7 @@ impl Op {
     /// The row type of the value.
     pub fn row_type(&self) -> RowType {
         match self {
-            Op::Statement(_) | Op::Condition(_) => RowType::Instance,
+            Op::Statement(_) | Op::Condition(_) | Op::Antijoin(_) => RowType::Instance,
             // The engine passes a label as its symbols today (`7-ir.md` §2:
             // "labels hold symbol ids").
             Op::Operand(OperandOp {
@@ -295,7 +303,7 @@ impl Ir {
     pub fn tree_of(&self, value: Value) -> Option<usize> {
         let statement = match self.get(value)? {
             Op::Statement(s) => return Some(s.tree),
-            Op::Condition(c) => c.child,
+            Op::Condition(c) | Op::Antijoin(c) => c.child,
             Op::Operand(o) => o.statement,
         };
         self.statement(statement).map(|s| s.tree)

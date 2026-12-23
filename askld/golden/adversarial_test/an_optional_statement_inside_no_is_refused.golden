@@ -1,0 +1,18 @@
+# golden answers of adversarial_test::an_optional_statement_inside_no_is_refused; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact adversarial_test::an_optional_statement_inside_no_is_refused ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    "vfs_read" { no func { data } }
+error:
+     --> 1:24
+      |
+    1 | "vfs_read" { no func { data } }
+      |                        ^--^
+      |
+      = `data` under `no` only lists, and nothing under `no` is shown: write `some data` to make it part of the test
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

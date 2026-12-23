@@ -1,5 +1,6 @@
 legend:
      op    alternative          one of the ways the choice on the line above was chosen among, each printed, the chosen one too, in the order compared: on a core, a statement it can be read from (root=); on a stage read, a neighbour it can be walked from (from=), or a statement its core can be read from; on a ring, a cut statement it can be read around; with what the estimator said its read works (work=), and the type cut when it is known to be cut; none when fewer than two were compared or nothing was known of any
+     op    antijoin             the test by which a statement written with no removes from its parent (in=) every row from which a line runs to what the statement ended with; the statement is resolved by itself first, and nothing it finds is drawn
      op    arm                  one arm of a walk: the relation it walks (refs or has), its kind, its budget, the row type it visits and, when counted, how many it reaches
      op    compiled             the compiled read of a core, issued for its root: one SQL statement that walks outward from the root, keeps the rows every condition admits, and reads each statement back out from what its neighbour kept
      op    condition            the link by which a statement is reached from its parent (in=) when both are statements of one core, as a read of its own
@@ -24,6 +25,7 @@ legend:
      field context              the record of its block: what the context lines of the blocks around it hold for it
      field drawn                written with forced: a relation to its parent that is drawn and requires nothing
      field in                   the statement whose braces hold it; top when none does
+     field no                   written with no: its parent keeps a row only when it has no such child; resolved by itself, and not drawn
      field own                  the terms it wrote itself
      field quiet                written with quiet: computed but not drawn, and neither are the statements in its braces
      field relates              its relationship to the statement it is in
@@ -133,6 +135,7 @@ legend:
      key   why=cheapest         of every statement the core can be read from, the one whose read works the least (rows over the budget they are read under, summed; a range certainly below another first, else measured, else guessed, unknown the largest), a tie to the lower number; rows=: its own count
      key   why=depth            one of its reads would nest its tests deeper than the budget a read may nest
      key   why=first            nothing is known of the work of any statement the core can be read from: the first written that names a start
+     key   why=no               written with no: it starts its own component, resolved by itself before its parent is tested
      key   why=some             written with some: required, whatever it names
      key   why=start            it names where to start: a name, a glob, or a source that is not all
      key   why=tests            one of its reads would hold more tests than the budget a read may hold

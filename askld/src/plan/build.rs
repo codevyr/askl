@@ -105,6 +105,7 @@ pub(crate) fn of_statements_under(
         let kind = match s.kind() {
             ChildKind::Plain => Kind::Plain,
             ChildKind::Some => Kind::Some,
+            ChildKind::No => Kind::No,
             ChildKind::Drawn(_) => Kind::Drawn,
         };
         let command = s.command();
@@ -112,10 +113,22 @@ pub(crate) fn of_statements_under(
             .all_verbs()
             .any(|v| !v.is_source() && word_names_a_start(v.as_ref()));
 
-        // The condition: a line of a core.
+        // The condition: a line of a core.  The line of a `no` child is a
+        // test of its parent of its own, whatever the parent's role.
         if let Some(p) = parent {
             let parent_role = statements[p - 1].get_state().role;
-            if role == Role::Required && parent_role == Role::Required && kind != Kind::Drawn {
+            if kind == Kind::No {
+                later.push(Instruction {
+                    value: next,
+                    op: Op::Antijoin(ConditionOp {
+                        parent: p,
+                        child: value,
+                        edge: s.edge_expr().row_test(),
+                    }),
+                });
+                next += 1;
+            } else if role == Role::Required && parent_role == Role::Required && kind != Kind::Drawn
+            {
                 later.push(Instruction {
                     value: next,
                     op: Op::Condition(ConditionOp {

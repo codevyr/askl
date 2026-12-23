@@ -25,7 +25,8 @@
 //!   how a statement was read: a statement that names nothing is derived
 //!   from its neighbour, whatever its role.
 //! - [`starts`]: names a start, or is written with `some`
-//!   ([`super::ChildKind::Some`]).  What law 8 counts as a terminal.
+//!   ([`super::ChildKind::Some`]) or `no` ([`super::ChildKind::No`], which
+//!   starts its own component only).  What law 8 counts as a terminal.
 //! - [`roles`]: the core is every statement that starts and every statement
 //!   on a route between two that do ([`super::core::core_roles`], which says
 //!   what "between" means once a label use closes a cycle).  The executor
@@ -62,8 +63,15 @@ pub(crate) fn names_a_start(command: &Command) -> bool {
 /// Whether a statement starts something: it names a start, or it is
 /// written with `some`.  `names_a_start` is [`names_a_start`] of its
 /// command (the statement record holds it, folded once).
+///
+/// A `no` statement starts too, but only its own component: it and its
+/// subtree are resolved by themselves before the parent is tested
+/// (`DECISIONS.md` §4j choices 5 and 6), so its line to the parent is no
+/// edge of law 8 (the statement records cut it), and it
+/// starts nothing for the parent (`super::anchor::tree_names_a_start`).
+/// Inside, it is what the statements of its braces are required toward.
 pub(crate) fn starts(names_a_start: bool, kind: &ChildKind) -> bool {
-    names_a_start || matches!(kind, ChildKind::Some)
+    names_a_start || matches!(kind, ChildKind::Some | ChildKind::No)
 }
 
 /// Each statement's role, in the order of `records`: every statement that

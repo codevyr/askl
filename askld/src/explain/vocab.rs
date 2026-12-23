@@ -230,6 +230,7 @@ tokens! {
         Statement => "statement", "a statement of the query, numbered in pre-order: its own words, the line they start on, its row type";
         Context => "context", "a `context` line: numbered among the statements, no instruction of the IR; what it holds shows in the records of the statements it holds for";
         Condition => "condition", "the link by which a statement is reached from its parent (in=) when both are statements of one core, as a read of its own";
+        Antijoin => "antijoin", "the test by which a statement written with no removes from its parent (in=) every row from which a line runs to what the statement ended with; the statement is resolved by itself first, and nothing it finds is drawn";
         Operand => "operand", "a source of a statement: a label's value, a materialised layer, or every row";
         Core => "core", "a core: the required statements of one top-level statement, read together, joined by their conditions (lines=)";
         Read => "read", "a read: named Rk, a read the placement planned; named Sk, a stage read the placement planned for a core read in stages; named %n, one SQL statement the engine issued";
@@ -259,6 +260,7 @@ tokens! {
         Quiet => "quiet", "written with quiet: computed but not drawn, and neither are the statements in its braces";
         Drawn => "drawn", "written with forced: a relation to its parent that is drawn and requires nothing";
         Some => "some", "written with some: required, whatever it names";
+        No => "no", "written with no: its parent keeps a row only when it has no such child; resolved by itself, and not drawn";
         Role => "role", "its role, required or optional, and for a required statement why it is required (why=)";
         Own => "own", "the terms it wrote itself";
         Relates => "relates", "its relationship to the statement it is in";
@@ -279,6 +281,7 @@ tokens! {
     RoleWhy (At::After(Key::Why)) {
         Start => "start", "it names where to start: a name, a glob, or a source that is not all";
         Some => "some", "written with some: required, whatever it names";
+        No => "no", "written with no: it starts its own component, resolved by itself before its parent is tested";
         Between => "between", "it lies between two statements that are required because they name a start or are written with some";
     }
 }
@@ -759,6 +762,7 @@ mod tests {
             "a `context` line, the record a `context` line writes",
         ),
         ("some", "the word `some`"),
+        ("no", "the word `no`"),
         ("quiet", "the word `quiet`"),
         ("project", "the setting `project(…)` writes"),
         ("package", "the setting `package(…)` writes"),

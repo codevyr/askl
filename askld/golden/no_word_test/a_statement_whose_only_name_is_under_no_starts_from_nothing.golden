@@ -1,0 +1,18 @@
+# golden answers of no_word_test::a_statement_whose_only_name_is_under_no_starts_from_nothing; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact no_word_test::a_statement_whose_only_name_is_under_no_starts_from_nothing ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    func { no "kfree" }
+error:
+     --> 1:1
+      |
+    1 | func { no "kfree" }
+      | ^-----------------^
+      |
+      = `func { no "kfree" }` starts from nothing definite, so it selects nothing: no statement in it names a start (a name such as `"main"`, a glob such as `g"vfs_*"`, or a source such as `search("…")` or `#label`).  To start from every match, write `all where func { no "kfree" }`
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

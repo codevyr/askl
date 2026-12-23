@@ -121,6 +121,7 @@ fn the_ir_is_built_from_the_parsed_query_alone() {
         .map(|i| match &i.op {
             Op::Statement(s) => format!("%{} statement {} {:?}", i.value, s.text, s.role),
             Op::Condition(c) => format!("%{} condition %{} on %{}", i.value, c.child, c.parent),
+            Op::Antijoin(c) => format!("%{} antijoin %{} on %{}", i.value, c.child, c.parent),
             Op::Operand(o) => format!(
                 "%{} operand {} of %{} {:?}",
                 i.value, o.text, o.statement, o.source
@@ -181,6 +182,56 @@ fn a_top_level_statement_that_names_nothing_has_no_ir() {
     );
 }
 
+/// A `no` child (`DECISIONS.md` §4j, unit NO1) is a component of its own:
+/// required by itself (with the statements of its braces it is required
+/// toward), and its line to the parent is an antijoin, not a condition,
+/// whatever the parent's role.  It starts nothing for the parent: `func` in
+/// the second query lies between nothing, and is optional.
+#[test]
+fn a_no_child_is_an_antijoin_of_its_own_component() {
+    let words = |query: &str| -> Vec<String> {
+        let root = crate::parser::parse(query).expect("the query parses");
+        let (_, ir, _) = build::of_query(&root).expect("the query is not refused");
+        ir.instructions()
+            .iter()
+            .filter_map(|i| match &i.op {
+                Op::Statement(s) => Some(format!(
+                    "%{} statement {} {:?} {:?}",
+                    i.value, s.text, s.kind, s.role
+                )),
+                Op::Condition(c) => Some(format!(
+                    "%{} condition %{} on %{}",
+                    i.value, c.child, c.parent
+                )),
+                Op::Antijoin(c) => Some(format!(
+                    "%{} antijoin %{} on %{}",
+                    i.value, c.child, c.parent
+                )),
+                Op::Operand(_) => None,
+            })
+            .collect()
+    };
+    assert_eq!(
+        words(r#""p" { no "b" { "c" } }"#),
+        vec![
+            "%1 statement \"p\" { … } Plain Required",
+            "%2 statement no \"b\" { … } No Required",
+            "%3 statement \"c\" Plain Required",
+            "%4 antijoin %2 on %1",
+            "%5 condition %3 on %2",
+        ]
+    );
+    assert_eq!(
+        words(r#""p" { func { no "b" } }"#),
+        vec![
+            "%1 statement \"p\" { … } Plain Required",
+            "%2 statement func { … } Plain Optional",
+            "%3 statement no \"b\" No Required",
+            "%4 antijoin %3 on %2",
+        ]
+    );
+}
+
 /// One instruction per statement, per condition (a line of a core) and per
 /// set operand; an optional statement's line is no condition; the statements
 /// keep the numbers `askl explain` gives them, the rest come after.
@@ -197,6 +248,7 @@ fn the_ir_has_one_instruction_per_statement_condition_and_operand() {
                 i.value, s.text, s.tree, s.parent, s.role
             ),
             Op::Condition(c) => format!("%{} condition %{} on %{}", i.value, c.child, c.parent),
+            Op::Antijoin(c) => format!("%{} antijoin %{} on %{}", i.value, c.child, c.parent),
             Op::Operand(o) => format!(
                 "%{} operand {} of %{} {:?}",
                 i.value, o.text, o.statement, o.source

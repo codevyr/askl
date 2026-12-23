@@ -789,6 +789,22 @@ impl IrPart {
                         Flag::Bodies
                     );
                 }
+                IrOp::Antijoin(c) => {
+                    let visits: Vec<&str> = c.visits().into_iter().map(|r| r.word()).collect();
+                    // The line of a `no` child selects its parent too, and
+                    // asks it of its bodies (`DECISIONS.md` §4j).
+                    let _ = writeln!(
+                        out,
+                        "%{} = {} %{} {} {} {} {} : Set<{row}>",
+                        instruction.value,
+                        Op::Antijoin,
+                        c.child,
+                        kv(Key::In, format!("%{}", c.parent)),
+                        kv(Key::Edge, edge_words(c.edge)),
+                        kv(Key::Visits, visits.join(",")),
+                        Flag::Bodies
+                    );
+                }
                 IrOp::Operand(o) => {
                     let source = match o.source {
                         Source::Label { provider: Some(p) } => format!(
@@ -1025,8 +1041,10 @@ fn statement(
     if let crate::statement::ChildKind::Drawn(line) = statement.kind() {
         field(out, Field::Drawn, &quoted(&line.written()));
     }
-    if let crate::statement::ChildKind::Some = statement.kind() {
-        field(out, Field::Some, "");
+    match statement.kind() {
+        crate::statement::ChildKind::Some => field(out, Field::Some, ""),
+        crate::statement::ChildKind::No => field(out, Field::No, ""),
+        _ => {}
     }
     // The role, and which part of the rule gave it
     // (`crate::statement::role`).
@@ -1034,6 +1052,8 @@ fn statement(
         Role::Required => {
             let why = if statement.names_a_start() {
                 RoleWhy::Start
+            } else if matches!(statement.kind(), crate::statement::ChildKind::No) {
+                RoleWhy::No
             } else if statement.starts() {
                 RoleWhy::Some
             } else {

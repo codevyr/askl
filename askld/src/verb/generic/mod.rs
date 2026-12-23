@@ -2,6 +2,7 @@ use crate::name_pattern::NamePattern;
 use crate::parser::{Identifier, NamedArgument, PositionalArgument, Rule, Value};
 use crate::parser_context::{SYMBOL_TYPE_DIRECTORY, SYMBOL_TYPE_FILE};
 use crate::span::Span;
+use crate::statement::Selects;
 use index::db_diesel::{CompositeFilter, CompoundNameMixin, LeafNameMixin};
 use pest::error::Error;
 use pest::error::ErrorVariant::CustomError;
@@ -30,7 +31,7 @@ pub(crate) use self::ephemeral::{EphemeralOps, LabelResolutions, LiteralFailed};
 pub(super) use self::filters::{PackageFilter, ProjectFilter};
 pub(super) use self::loc::LocSelector;
 pub(super) use self::modifiers::{
-    ForcedWord, LimitsVerb, NestedModifier, QuietWord, RelationshipVerb, SomeWord, SymbolWord,
+    ForcedWord, LimitsVerb, NestedModifier, QuietWord, RelationshipVerb, SelectsWord, SymbolWord,
     UnnestModifier,
 };
 pub(super) use self::search::SearchSelector;
@@ -103,7 +104,8 @@ pub(crate) fn build_generic_verb(
         )),
         Means::All => GenericSelector::all(verb_span, &args),
         Means::Quiet => QuietWord::new(verb_span, &args),
-        Means::Some => SomeWord::new(verb_span, &args),
+        Means::Some => SelectsWord::new(Selects::Some, verb_span, &args),
+        Means::No => SelectsWord::new(Selects::No, verb_span, &args),
         Means::Symbol => SymbolWord::new(verb_span, &args),
         Means::Project => ProjectFilter::new(verb_span, &args),
         Means::Package => PackageFilter::new(verb_span, &args),

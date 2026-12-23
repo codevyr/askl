@@ -2407,3 +2407,37 @@ fn a_limit_or_a_nesting_replaced_is_not_listed() {
     let q = r#""x" { context nested; "y" }"#;
     assert_eq!(context_entries(q, r#""y""#), ["nesting `nested` line=1"]);
 }
+
+/// A `no` child (unit NO1): its record says `no` and why it is required,
+/// its line is an antijoin on its parent, and the engine's refusal (until
+/// NO2) is printed after the IR.
+#[test]
+fn a_no_child_is_explained_as_an_antijoin() {
+    let text = explain(
+        crate::test_util::TEST_INPUT_ADVERSARIAL_CASES,
+        r#""vfs_read" { no "kfree" }"#,
+        None,
+    );
+    let ir = ir_block(&text).unwrap_or_else(|| panic!("the IR is printed:\n{text}"));
+    assert!(
+        ir.lines()
+            .any(|l| l.starts_with("%3 = antijoin %2 in=%1 ")
+                && l.ends_with(" bodies : Set<Instance>")),
+        "{ir}"
+    );
+    assert!(!ir.contains("= condition"), "{ir}");
+    assert!(ir.lines().any(|l| l.trim() == "no"), "{ir}");
+    assert!(
+        text.contains("`no` is not supported yet: the engine cannot run it"),
+        "{text}"
+    );
+    // A `no` statement that names nothing is required by its word: it
+    // starts its own component.
+    let text = explain(
+        crate::test_util::TEST_INPUT_ADVERSARIAL_CASES,
+        r#""vfs_read" { no func }"#,
+        None,
+    );
+    let ir = ir_block(&text).unwrap_or_else(|| panic!("the IR is printed:\n{text}"));
+    assert!(ir.contains("role     required why=no"), "{ir}");
+}

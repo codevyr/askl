@@ -480,7 +480,7 @@ fn a_form_outside_its_scope_is_not_supported() {
         (r#"search("kfree")"#, "a layer"),
         (r#""vfs_read" { search("kfree") }"#, "a layer"),
         (r#"func { data }"#, "refuses"),
-        (r#""vfs_read" { no "kfree" }"#, "parse"),
+        // `no` is answered since unit NO1 (point 9, `no.rs`).
     ] {
         let why = not_supported(q);
         assert!(why.contains(says), "{q}: {why}");

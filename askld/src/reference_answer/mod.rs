@@ -128,6 +128,34 @@
 //!    is asked through its rows like anything else: a place always has a
 //!    body, a sentinel an empty one, a file's own row one when the file was
 //!    read.
+//! 9. **A statement written with `no` keeps its parent's things from which
+//!    no line runs to what it ended with** (`DECISIONS.md` §4j, working
+//!    choices 5 to 7).  The `no` child and its subtree are a tree of their
+//!    own, resolved first and by themselves (points 1 to 8: the `no`
+//!    statement starts it, the required statements inside it are reduced
+//!    as usual); they start nothing for the parent.  Then the antijoin from
+//!    the parent: of the parent's candidates, a row is kept when it is a
+//!    place that STARTS a line selecting its parent (point 8: unmarked, an
+//!    instance with a body; under `symbol`, any instance of a symbol with a
+//!    body) and no place of its thing that starts one reaches, by the `no`
+//!    child's relationship word, a thing or a symbol the child ended with
+//!    (point 3).  A place that does not start a line is not asked, so it is
+//!    not kept: an instance without a body is never kept through `no`, nor,
+//!    under `symbol`, a symbol without one.  The antijoin narrows the
+//!    parent's candidates before its own tree is reduced, so optional
+//!    siblings are listed after it, from the survivors.  What `no` tested is
+//!    not drawn and adds no rows: the statements of a `no` subtree end with
+//!    nothing in the answer.  Sides taken here for the choices whose
+//!    notices are a later unit's (NO3), as those choices state them: a line
+//!    that states no role counts under a `no` child whose word asks roles
+//!    (choice 4: whether it is a call is unknown, so the parent is not
+//!    kept); hidden things are left out of the `no` child's rows by its
+//!    hidden set, as in every statement (decision 19, choice 6); a `no`
+//!    child that names nothing leaves folded symbols out unless it says
+//!    `unnest`, and one that names something is not touched by a mode
+//!    (choice 11), by point 1; a container is asked through its places,
+//!    which always have a body, so one that holds a file nothing read is
+//!    kept when no line runs from it (choice 13).
 //!
 //! A statement written with `forced` is a component of its own, selected by
 //! itself (`statement/drawn.rs`); a `quiet` statement is computed like any
@@ -174,8 +202,10 @@
 //! inside the top-level statement that defines it (the engine refuses it
 //! when it runs; here it would be a cycle), a test leaf it does not know,
 //! and a query the engine refuses when it parses it.  The forms the parser
-//! still refuses (`and` / `not` on relationship words, `no`, set steps)
-//! never reach it; nor does `or` across a type and a relationship word.
+//! still refuses (`and` / `not` on relationship words, set steps) never
+//! reach it; nor does `or` across a type and a relationship word.  `no` is
+//! answered (point 9), although the engine refuses it when it runs until
+//! unit NO2.
 //!
 //! Two statements can share the span the answer names them by (`{ { } }`,
 //! braces that hold only a `context` line); a comparison by span then
@@ -227,6 +257,8 @@ mod label_cores;
 mod layer_cores;
 #[cfg(test)]
 mod layered;
+#[cfg(test)]
+mod no;
 #[cfg(test)]
 mod some_leaf;
 #[cfg(test)]
@@ -550,7 +582,14 @@ struct Evaluation<'a> {
     /// Position of each statement's parent in `statements` (the engine's
     /// parent-child relation: a drawn statement has none).
     parent: Vec<Option<usize>>,
+    /// Each statement's children, its `no` children left out: those are
+    /// components of their own (point 9), in `negated`.
     children: Vec<Vec<usize>>,
+    /// Each statement's `no` children (point 9).
+    negated: Vec<Vec<usize>>,
+    /// Per statement: it is a `no` child or lies in one's subtree, so
+    /// nothing it finds is drawn (point 9).
+    under_no: Vec<bool>,
     shapes: Vec<Shape>,
     /// Per statement: it says `symbol` (`DECISIONS.md` §4h), and stands for
     /// symbols, not instances ([`Evaluation::thing_in`]).
@@ -684,10 +723,21 @@ impl<'a> Evaluation<'a> {
             })
             .collect();
         let mut children = vec![Vec::new(); statements.len()];
+        let mut negated = vec![Vec::new(); statements.len()];
         for (i, p) in parent.iter().enumerate() {
             if let Some(p) = p {
-                children[*p].push(i);
+                if matches!(statements[i].kind(), ChildKind::No) {
+                    negated[*p].push(i);
+                } else {
+                    children[*p].push(i);
+                }
             }
+        }
+        // Statements come in pre-order: a parent before its children.
+        let mut under_no = vec![false; statements.len()];
+        for i in 0..statements.len() {
+            under_no[i] = matches!(statements[i].kind(), ChildKind::No)
+                || parent[i].is_some_and(|p| under_no[p]);
         }
         let shapes = statements
             .iter()
@@ -700,6 +750,8 @@ impl<'a> Evaluation<'a> {
             statements,
             parent,
             children,
+            negated,
+            under_no,
             shapes,
             marked,
             layers,
@@ -724,102 +776,7 @@ impl<'a> Evaluation<'a> {
 
         for root in (0..n).filter(|&i| self.parent[i].is_none()) {
             let tree = self.tree(root);
-            let tree_parts = self.parts(&tree)?;
-            for (&s, &part) in tree.iter().zip(&tree_parts) {
-                parts[s] = part;
-            }
-            let candidates: HashMap<usize, Rows> = tree
-                .iter()
-                .map(|&s| Ok((s, self.candidates(s, parts[s], &labelled)?)))
-                .collect::<Result<_, NotSupported>>()?;
-
-            // The core: the full reduction, by semi-joins until nothing
-            // changes.
-            let core: Vec<usize> = tree
-                .iter()
-                .copied()
-                .filter(|&s| parts[s] == Part::Required)
-                .collect();
-            if core.is_empty() {
-                return Err(NotSupported(format!(
-                    "`{}` starts from nothing",
-                    self.text(root)
-                )));
-            }
-            let mut reduced: HashMap<usize, Rows> =
-                core.iter().map(|&s| (s, candidates[&s].clone())).collect();
-            let core_edges: Vec<(usize, usize)> = core
-                .iter()
-                .filter_map(|&c| self.parent[c].map(|p| (p, c)))
-                .filter(|(p, _)| parts[*p] == Part::Required)
-                .collect();
-            loop {
-                let mut changed = false;
-                for &(p, c) in &core_edges {
-                    let (keep_p, keep_c) =
-                        self.semi_join(&reduced[&p], &reduced[&c], c, false, Way::SelectsParent);
-                    changed |= keep_p.len() != reduced[&p].len();
-                    changed |= keep_c.len() != reduced[&c].len();
-                    reduced.insert(p, keep_p);
-                    reduced.insert(c, keep_c);
-                }
-                if !changed {
-                    break;
-                }
-            }
-            for (s, r) in reduced {
-                rows[s] = Some(r);
-            }
-
-            // The optional statements, from the core outward.  OPEN (A2): an
-            // optional statement below an optional statement lists what the one
-            // above it ended with relates to.
-            let mut derived_from: HashMap<usize, usize> = HashMap::new();
-            let mut frontier: Vec<usize> = core;
-            while let Some(done) = frontier.pop() {
-                let neighbours = self.children[done]
-                    .iter()
-                    .copied()
-                    .chain(self.parent[done])
-                    .filter(|&x| rows[x].is_none())
-                    .collect::<Vec<_>>();
-                for optional in neighbours {
-                    let from = rows[done].as_ref().unwrap();
-                    let nested = self.lists_one_level(optional);
-                    let listed = if self.parent[optional] == Some(done) {
-                        // An optional child: what the parent's rows relate to.
-                        // The parent is there already: the line lists.
-                        self.semi_join(
-                            from,
-                            &candidates[&optional],
-                            optional,
-                            nested,
-                            Way::ListsChild,
-                        )
-                        .1
-                    } else {
-                        // An optional parent: what relates to the child's rows.
-                        // The line selects it.
-                        self.semi_join(
-                            &candidates[&optional],
-                            from,
-                            done,
-                            nested,
-                            Way::SelectsParent,
-                        )
-                        .0
-                    };
-                    rows[optional] = Some(listed);
-                    derived_from.insert(optional, done);
-                    frontier.push(optional);
-                }
-            }
-
-            // What each statement keeps (point 7), from what it matched.
-            let kept = self.project(&tree, &parts, &rows, &derived_from);
-            for (s, k) in kept {
-                rows[s] = Some(k);
-            }
+            self.evaluate_tree(&tree, &mut parts, &mut rows, &labelled)?;
 
             for &s in &tree {
                 for label in &self.shapes[s].labels {
@@ -835,6 +792,11 @@ impl<'a> Evaluation<'a> {
                     }
                 }
             }
+        }
+
+        // What `no` tested is not drawn and adds no rows (point 9).
+        for s in (0..n).filter(|&s| self.under_no[s]) {
+            rows[s] = Some(Rows::new());
         }
 
         Ok(ReferenceAnswer {
@@ -860,13 +822,183 @@ impl<'a> Evaluation<'a> {
                         place: (place.start(), place.end()),
                         text: span.as_str().to_string(),
                         part: parts[s],
-                        drawn: self.statements[s].is_drawn(),
+                        drawn: self.statements[s].is_drawn() && !self.under_no[s],
                         instances,
                         symbols,
                     }
                 })
                 .collect(),
         })
+    }
+
+    /// Points 1 to 7 on one tree (`tree`, root first: a top-level
+    /// statement, or a `no` child, point 9), its `no` children resolved
+    /// first: each statement's kept rows go into `rows`, its part into
+    /// `parts`.
+    fn evaluate_tree(
+        &self,
+        tree: &[usize],
+        parts: &mut [Part],
+        rows: &mut [Option<Rows>],
+        labelled: &HashMap<String, Label>,
+    ) -> Result<(), NotSupported> {
+        let root = tree[0];
+        let tree_parts = self.parts(tree)?;
+        for (&s, &part) in tree.iter().zip(&tree_parts) {
+            parts[s] = part;
+        }
+        // Point 9: every `no` child of the tree is resolved by itself first,
+        // and tests its parent's candidates.
+        for &s in tree {
+            for &no in &self.negated[s] {
+                let subtree = self.tree(no);
+                self.evaluate_tree(&subtree, parts, rows, labelled)?;
+            }
+        }
+        let candidates: HashMap<usize, Rows> = tree
+            .iter()
+            .map(|&s| {
+                let rows: &[Option<Rows>] = rows;
+                let candidates = self.candidates(s, parts[s], labelled)?;
+                Ok((s, self.antijoin(s, candidates, rows)))
+            })
+            .collect::<Result<_, NotSupported>>()?;
+
+        // The core: the full reduction, by semi-joins until nothing
+        // changes.
+        let core: Vec<usize> = tree
+            .iter()
+            .copied()
+            .filter(|&s| parts[s] == Part::Required)
+            .collect();
+        if core.is_empty() {
+            return Err(NotSupported(format!(
+                "`{}` starts from nothing",
+                self.text(root)
+            )));
+        }
+        let mut reduced: HashMap<usize, Rows> =
+            core.iter().map(|&s| (s, candidates[&s].clone())).collect();
+        // The root's line to a parent outside the tree (a `no` child's) is
+        // no edge of its core.
+        let core_edges: Vec<(usize, usize)> = core
+            .iter()
+            .filter(|&&c| c != root)
+            .filter_map(|&c| self.parent[c].map(|p| (p, c)))
+            .filter(|(p, _)| parts[*p] == Part::Required)
+            .collect();
+        loop {
+            let mut changed = false;
+            for &(p, c) in &core_edges {
+                let (keep_p, keep_c) =
+                    self.semi_join(&reduced[&p], &reduced[&c], c, false, Way::SelectsParent);
+                changed |= keep_p.len() != reduced[&p].len();
+                changed |= keep_c.len() != reduced[&c].len();
+                reduced.insert(p, keep_p);
+                reduced.insert(c, keep_c);
+            }
+            if !changed {
+                break;
+            }
+        }
+        for (s, r) in reduced {
+            rows[s] = Some(r);
+        }
+
+        // The optional statements, from the core outward.  OPEN (A2): an
+        // optional statement below an optional statement lists what the one
+        // above it ended with relates to.
+        let in_tree: HashSet<usize> = tree.iter().copied().collect();
+        let mut derived_from: HashMap<usize, usize> = HashMap::new();
+        let mut frontier: Vec<usize> = core;
+        while let Some(done) = frontier.pop() {
+            let neighbours = self.children[done]
+                .iter()
+                .copied()
+                .chain(self.parent[done])
+                .filter(|x| in_tree.contains(x))
+                .filter(|&x| rows[x].is_none())
+                .collect::<Vec<_>>();
+            for optional in neighbours {
+                let from = rows[done].as_ref().unwrap();
+                let nested = self.lists_one_level(optional);
+                let listed = if self.parent[optional] == Some(done) {
+                    // An optional child: what the parent's rows relate to.
+                    // The parent is there already: the line lists.
+                    self.semi_join(
+                        from,
+                        &candidates[&optional],
+                        optional,
+                        nested,
+                        Way::ListsChild,
+                    )
+                    .1
+                } else {
+                    // An optional parent: what relates to the child's rows.
+                    // The line selects it.
+                    self.semi_join(
+                        &candidates[&optional],
+                        from,
+                        done,
+                        nested,
+                        Way::SelectsParent,
+                    )
+                    .0
+                };
+                rows[optional] = Some(listed);
+                derived_from.insert(optional, done);
+                frontier.push(optional);
+            }
+        }
+
+        // What each statement keeps (point 7), from what it matched.
+        let kept = self.project(tree, parts, rows, &derived_from);
+        for (s, k) in kept {
+            rows[s] = Some(k);
+        }
+        Ok(())
+    }
+
+    /// POINT 9, THE ANTIJOIN: of `candidates`, the rows of statement `s`
+    /// that every `no` child of `s` keeps, given what each child ended with
+    /// (in `rows`, resolved first).  A row is kept when it is a place that
+    /// starts a line selecting its parent (point 8) and no place of its thing
+    /// that starts one reaches, by the child's relationship word, a thing or
+    /// a symbol the child ended with.
+    fn antijoin(&self, s: usize, candidates: Rows, rows: &[Option<Rows>]) -> Rows {
+        if self.negated[s].is_empty() {
+            return candidates;
+        }
+        let data = self.data;
+        let tests: Vec<(usize, Edge, Reached)> = self.negated[s]
+            .iter()
+            .map(|&c| {
+                let ended = rows[c].as_ref().expect("a `no` child is resolved first");
+                (
+                    c,
+                    unknown_counts(self.statements[c].edge_expr().row_test()),
+                    Reached {
+                        held: ended
+                            .iter()
+                            .map(|&at| self.thing_in(c, &data.instances[at]))
+                            .collect(),
+                        referred: ended.iter().map(|&at| data.instances[at].symbol).collect(),
+                    },
+                )
+            })
+            .collect();
+        candidates
+            .into_iter()
+            .filter(|&at| {
+                let row = &data.instances[at];
+                Way::SelectsParent.starts_at(self, s, row)
+                    && tests.iter().all(|(c, edge, ended)| {
+                        !self
+                            .reached(s, row, edge, *c, false, Way::SelectsParent)
+                            .meets(ended)
+                    })
+            })
+            .collect()
     }
 
     /// The statement's name in a message ([`crate::command::Command::name`]):
@@ -1157,7 +1289,10 @@ impl<'a> Evaluation<'a> {
                     .collect()
             } else if !self.children[s].is_empty() {
                 matched(s).clone()
-            } else if let Some(nested) = self.parent[s].and_then(|p| narrows_child(p, s)) {
+            } else if let Some(nested) = self.parent[s]
+                .filter(|_| s != tree[0])
+                .and_then(|p| narrows_child(p, s))
+            {
                 // A row kept by the line to the parent: a reference from a
                 // place of a kept parent thing names its symbol, or a place
                 // of a kept parent thing holds it.
@@ -1256,6 +1391,22 @@ impl Way {
             Way::SelectsParent => place.body,
         }
     }
+}
+
+/// The line a `no` child tests (point 9): its word's, where a reference
+/// that states no role counts as well when the word asks roles.  Whether
+/// such a reference is a call is unknown, and a parent that has one is not
+/// kept under `no calls` (`DECISIONS.md` §4j choice 4; its notice is unit
+/// NO3's).
+fn unknown_counts(edge: Edge) -> Edge {
+    let refs = edge.refs().map(|test| {
+        if test.roles() == Roles::NONE {
+            test
+        } else {
+            test.or(RefTest::UNSTATED)
+        }
+    });
+    Edge::of(edge.has(), refs).expect("the line admits what it admitted")
 }
 
 /// What the places of a parent thing reach along one line (point 3): the

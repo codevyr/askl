@@ -1,6 +1,7 @@
 use crate::parser_context::ParserContext;
 use crate::relationship::{DrawnLine, Relationship, Word};
 use crate::span::Span;
+use crate::statement::Selects;
 use crate::verb::Args;
 use anyhow::{bail, Result};
 use index::db_diesel::TraversalMode;
@@ -267,34 +268,39 @@ impl Display for QuietWord {
     }
 }
 
-/// `some`, a word in front of a statement in braces (decision 7,
-/// `DECISIONS.md` §1 "Children"): the statement is required whatever it
-/// names -- the parent is kept only if it relates to some row of
-/// the statement by the line the statement names.  A word of the statement,
-/// like `quiet` and `forced`: no part of its predicate, consumed into the
-/// parser context ([`ParserContext::write_some`]), never carried.
+/// `some` and `no`, the words in front of a statement in braces that say how
+/// it selects its parent ([`Selects`]).  `some` (decision 7, `DECISIONS.md`
+/// §1 "Children"): the statement is required whatever it names -- the parent
+/// is kept only if it relates to some row of the statement by the line the
+/// statement names.  `no` (`DECISIONS.md` §4j): the parent is kept only if it
+/// relates to none.  Words of the statement, like `quiet` and `forced`: no
+/// part of its predicate, consumed into the parser context
+/// ([`ParserContext::write_selects`]), never carried.
 #[derive(Debug)]
-pub(in crate::verb) struct SomeWord {
+pub(in crate::verb) struct SelectsWord {
+    selects: Selects,
     span: Span,
 }
 
-impl SomeWord {
-    pub(in crate::verb) const NAME: &'static str = "some";
+impl SelectsWord {
+    pub(in crate::verb) const NAME_SOME: &'static str = "some";
+    pub(in crate::verb) const NAME_NO: &'static str = "no";
 
-    pub fn new(span: Span, args: &Args) -> Result<Arc<dyn Verb>> {
+    pub fn new(selects: Selects, span: Span, args: &Args) -> Result<Arc<dyn Verb>> {
         if !args.no_positional() || args.accepts(0, &[]).is_err() {
+            let word = selects.word();
             bail!(
-                "`some` takes no arguments: write `some` in front of the statement \
-                 (`\"p\" {{ some func }}`)"
+                "`{word}` takes no arguments: write `{word}` in front of the statement \
+                 (`\"p\" {{ {word} func }}`)"
             );
         }
-        Ok(Arc::new(Self { span }))
+        Ok(Arc::new(Self { selects, span }))
     }
 }
 
-impl Verb for SomeWord {
+impl Verb for SelectsWord {
     fn name(&self) -> &str {
-        SomeWord::NAME
+        self.selects.word()
     }
 
     fn span(&self) -> pest::Span<'_> {
@@ -306,22 +312,22 @@ impl Verb for SomeWord {
     }
 
     fn compound_admission(&self) -> std::result::Result<(), String> {
-        Err(
-            "`some` is a word of its statement and cannot appear in an expression: \
-             write it in front of the statement (`some \"a\" or \"b\"`)"
-                .to_string(),
-        )
+        let word = self.selects.word();
+        Err(format!(
+            "`{word}` is a word of its statement and cannot appear in an expression: \
+             write it in front of the statement (`{word} \"a\" or \"b\"`)"
+        ))
     }
 
     fn update_context(&self, ctx: &ParserContext) -> Result<bool> {
-        ctx.write_some(self.span.clone())?;
+        ctx.write_selects(self.selects, self.span.clone())?;
         Ok(true) // consumed - don't add to command
     }
 }
 
-impl Display for SomeWord {
+impl Display for SelectsWord {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "SomeWord")
+        write!(f, "SelectsWord({})", self.selects.word())
     }
 }
 

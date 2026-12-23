@@ -333,12 +333,29 @@ fn no_under_a_containment_child_is_tested_from_the_file() {
 /// anchor of the core).  The test asks for a refusal that says what to
 /// start from.
 ///
-/// Needs A10 (the refusal of `no` as the only start).
+/// §4j choice 5 (unit NO1): a `no` child names no start, so the refusal is
+/// today's general one, with no rule of `no`'s own; it offers `all where
+/// func { no "kfree" }`.
+///
+/// Landed with NO1.
 #[test]
-#[ignore = "needs A10: `no` as the only start is refused"]
 fn no_alone_is_refused_as_a_start() {
     let said = refusal(r#"func { no "kfree" }"#);
     assert!(said.contains("start from"), "{said}");
+    assert!(
+        said.contains(r#"write `all where func { no "kfree" }`"#),
+        "{said}"
+    );
+}
+
+/// Case 7, its offer: `all where func { no "kfree" }` runs within its
+/// budget and says "at least" (the roadmap's table for case 7).  The engine
+/// runs `no` from NO2.
+#[test]
+#[ignore = "needs NO2: the engine runs `no`"]
+fn no_alone_offered_from_all_runs_and_says_at_least() {
+    let res = run_capped(r#"all where func { no "kfree" }"#);
+    assert!(says_incomplete(&res), "{:?}", messages(&res));
 }
 
 /// Case 8.  `func(g"*_probe") { no "kfree" }`: the probe functions that do
@@ -642,9 +659,8 @@ fn an_optional_statement_beside_no_lists_only_the_survivors() {
 /// data` to make it required".  The test asks for a refusal that offers `some
 /// data`.
 ///
-/// Needs A10 (the refusal of an optional statement inside `no`).
+/// Landed with NO1 (the text is the owner's, `DECISIONS.md` §4j).
 #[test]
-#[ignore = "needs A10: an optional statement inside `no` is refused"]
 fn an_optional_statement_inside_no_is_refused() {
     let said = refusal(r#""vfs_read" { no func { data } }"#);
     assert!(said.contains("some data"), "{said}");

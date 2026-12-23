@@ -162,9 +162,13 @@ fn read_terms<'i>(
                     if is_context_line(&child) {
                         continue;
                     }
+                    // `some ` goes in front of a statement that says
+                    // nothing of how it selects its parent: not one that
+                    // says `some` already, nor one written with `forced`
+                    // or `no`, which select it in ways of their own.
                     match first_word(&child).as_deref() {
                         Some("some") => says_some = true,
-                        Some("forced") => {}
+                        Some("forced") | Some("no") => {}
                         _ => some_at.push(child.as_span().start()),
                     }
                 }
@@ -269,8 +273,8 @@ fn finish_statement(
     // `forced` makes the statement a drawn child: the line from its parent
     // is the query's.  A top-level statement has no parent to draw from.
     let forced = sub_ctx.forced();
-    let some = sub_ctx.some();
-    let kind = match (&forced, &some) {
+    let selects = sub_ctx.selects();
+    let kind = match (&forced, &selects) {
         (Some((_, place)), _) if top_level => {
             return Err(Error::new_from_span(
                 pest::error::ErrorVariant::CustomError {
@@ -282,27 +286,34 @@ fn finish_statement(
                 place.as_pest_span(),
             ));
         }
-        // `some` (decision 7): the statement is required, the word in front
-        // of it.  On a top-level statement it is refused
-        // below, once the statement's words are known.
+        // `some` (decision 7) and `no` (`DECISIONS.md` §4j): the word in
+        // front of the statement says how it selects its parent.  On a
+        // top-level statement it is refused below, once the statement's
+        // words are known.
         //
         // OPEN (L4): `some` beside `forced` is refused (one makes the
         // statement required, the other draws a line that requires nothing);
-        // the decisions are silent.
-        (Some(_), Some(place)) => {
+        // the decisions are silent.  `no` beside `forced` is refused alike
+        // (the owner's text, 2026-12-23).
+        (Some(_), Some((word, place))) => {
             return Err(Error::new_from_span(
                 pest::error::ErrorVariant::CustomError {
-                    message: "`some` makes a statement required, and a line drawn by \
-                              `forced` requires nothing: keep one"
-                        .to_string(),
+                    message: format!(
+                        "`{}` {}, and a line drawn by `forced` requires nothing: keep one",
+                        word.word(),
+                        word.clause()
+                    ),
                 },
                 place.as_pest_span(),
             ));
         }
-        (None, Some(place)) if first_term != Some(place.start()) => {
+        (None, Some((word, place))) if first_term != Some(place.start()) => {
             return Err(Error::new_from_span(
                 pest::error::ErrorVariant::CustomError {
-                    message: "`some` is written in front of its statement: `some …`".to_string(),
+                    message: format!(
+                        "`{0}` is written in front of its statement: `{0} …`",
+                        word.word()
+                    ),
                 },
                 place.as_pest_span(),
             ));
@@ -313,8 +324,9 @@ fn finish_statement(
         // `some` in front of a statement that names a start already says
         // what the statement says, and is accepted (`{ some "a" }` is
         // `{ "a" }`); `some` with nothing else (`"p" { some }`) is accepted:
-        // p is kept only if it relates to anything.
-        (None, Some(_)) if !top_level => ChildKind::Some,
+        // p is kept only if it relates to anything.  `no` with nothing else
+        // (`"p" { no }`) keeps p only if it relates to nothing.
+        (None, Some((word, _))) if !top_level => word.kind(),
         (None, _) => ChildKind::Plain,
     };
 
@@ -367,9 +379,9 @@ fn finish_statement(
             let rest = &source[to..];
             (from, to - from + rest.len() - rest.trim_start().len())
         };
-        let drops: Vec<(usize, usize)> = some
+        let drops: Vec<(usize, usize)> = selects
             .iter()
-            .map(|place| with_gap(place.start(), place.end()))
+            .map(|(_, place)| with_gap(place.start(), place.end()))
             .collect();
         let written = super::anchor::Written {
             span: (statement_span.start(), statement_span.end()),
@@ -384,8 +396,9 @@ fn finish_statement(
         // parent to require it, so `some` written on one is refused,
         // and the `some` the refusal of `anchor` offers stands in front of
         // the statements of the braces of `all where …`.
-        if let Some(place) = &some {
-            return Err(super::anchor::some_with_no_parent(
+        if let Some((word, place)) = &selects {
+            return Err(super::anchor::selects_with_no_parent(
+                *word,
                 statement.names_a_start(),
                 &written,
                 source,
@@ -402,6 +415,11 @@ fn finish_statement(
         && !super::anchor::tree_names_a_start(&statement)
     {
         statement.refuse_when_run(super::anchor::drawn_starts_from_nothing(&statement));
+    }
+    // What stands inside `no` and would do nothing there is refused, at
+    // its words (`DECISIONS.md` §4j choice 6).
+    if matches!(statement.kind(), ChildKind::No) {
+        super::under_no::refuse_what_does_nothing(&statement)?;
     }
 
     Ok(statement)

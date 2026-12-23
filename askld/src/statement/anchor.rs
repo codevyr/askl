@@ -20,16 +20,22 @@
 //! as "harmless degenerate structure").  The design text states the rule
 //! for every top-level statement and makes no exception.
 
-use super::{ChildKind, Statement};
+use super::{ChildKind, Selects, Statement};
 use crate::hierarchy::Hierarchy;
 use crate::parser::Rule;
 use pest::error::{Error, ErrorVariant};
 
 /// Whether `statement` or a statement in its braces names a start.  A drawn
 /// statement in the braces is a tree of its own ([`super::drawn`]) and is
-/// not counted.
+/// not counted; nor is a `no` child, which starts nothing for its parent
+/// (`DECISIONS.md` §4j choice 5): a statement whose only children are `no`
+/// children starts from what its own words give.
 pub(super) fn tree_names_a_start(statement: &Statement) -> bool {
-    statement.names_a_start() || statement.children().any(|c| tree_names_a_start(&c))
+    statement.names_a_start()
+        || statement
+            .children()
+            .filter(|c| !matches!(c.kind(), ChildKind::No))
+            .any(|c| tree_names_a_start(&c))
 }
 
 /// Where the offered forms change what the user wrote, by position in the
@@ -171,30 +177,36 @@ pub(super) fn drawn_starts_from_nothing(statement: &Statement) -> Error<Rule> {
     )
 }
 
-/// The refusal of `some` on a top-level statement: it makes a statement
-/// required, and a top-level statement has no parent to require it.  The offer
-/// is the statement without the word, started from every match when it
-/// names nothing.
-pub(super) fn some_with_no_parent(
+/// The refusal of `some` or `no` on a top-level statement: the word says how
+/// a statement selects its parent, and a top-level statement has none.  For
+/// `some`, the offer is the statement without the word, started from every
+/// match when it names nothing; `no`'s text says where to write it instead.
+pub(super) fn selects_with_no_parent(
+    selects: Selects,
     statement_names_a_start: bool,
     written: &Written,
     source: &str,
     place: pest::Span<'_>,
 ) -> Error<Rule> {
-    let offer = if statement_names_a_start {
-        format!("write `{}`", written.as_written(source))
-    } else {
-        format!(
-            "to start from every match, write `{}`; to test a parent, write the statement in \
-             its braces",
-            written.from_all(source, false)
-        )
+    let tail = match selects {
+        Selects::Some => {
+            let offer = if statement_names_a_start {
+                format!("write `{}`", written.as_written(source))
+            } else {
+                format!(
+                    "to start from every match, write `{}`; to test a parent, write the \
+                     statement in its braces",
+                    written.from_all(source, false)
+                )
+            };
+            format!("a top-level statement has no parent to require it: {offer}")
+        }
+        Selects::No => "a top-level statement has no parent: to test a parent, write the \
+                        statement in its braces"
+            .to_string(),
     };
     refusal(
-        format!(
-            "`some` makes a statement required, and a top-level statement has no parent to \
-             require it: {offer}"
-        ),
+        format!("`{}` {}, and {tail}", selects.word(), selects.clause()),
         place,
     )
 }

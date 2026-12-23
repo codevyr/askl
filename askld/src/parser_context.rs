@@ -4,7 +4,7 @@ use crate::{
     scope::{DefaultScope, Scope},
     span::Span,
     statement::context::{BlockContext, BlockRelationship, Setting},
-    statement::Statement,
+    statement::{Selects, Statement},
     verb::{EphemeralOps, UnitVerb, Verb},
 };
 use anyhow::Result;
@@ -76,8 +76,9 @@ pub struct ParserContext {
     forced: RefCell<Option<(DrawnLine, Span)>>,
     /// `quiet` was written on THIS statement, and where.  Never carried.
     quiet: RefCell<Option<Span>>,
-    /// `some` was written on THIS statement, and where.  Never carried.
-    some: RefCell<Option<Span>>,
+    /// `some` or `no` was written on THIS statement, and where: how it
+    /// selects its parent.  Never carried.
+    selects: RefCell<Option<(Selects, Span)>>,
     /// `symbol` was written on THIS statement, and where: it stands for
     /// symbols, not instances (`DECISIONS.md` §4h).  Never carried.
     symbol: RefCell<Option<Span>>,
@@ -127,7 +128,7 @@ impl ParserContext {
             braces_line_relationship: RefCell::new(None),
             forced: RefCell::new(None),
             quiet: RefCell::new(None),
-            some: RefCell::new(None),
+            selects: RefCell::new(None),
             symbol: RefCell::new(None),
             eph_ops: RefCell::new(None),
             context_line: Cell::new(false),
@@ -171,7 +172,7 @@ impl ParserContext {
             braces_line_relationship: RefCell::new(None),
             forced: RefCell::new(None),
             quiet: RefCell::new(None),
-            some: RefCell::new(None),
+            selects: RefCell::new(None),
             symbol: RefCell::new(None),
             eph_ops: RefCell::new(from.get_eph_ops()),
             context_line: Cell::new(false),
@@ -563,26 +564,38 @@ impl ParserContext {
         self.quiet.borrow().clone()
     }
 
-    /// `some` written on this statement, at `place`.  A statement says it
-    /// once; a `context` line is no statement and has no parent to require
-    /// it.
-    pub fn write_some(&self, place: Span) -> anyhow::Result<()> {
+    /// `some` or `no` written on this statement, at `place`: the word in
+    /// front of a statement in braces that says how it selects its parent.
+    /// A statement says one of them, once; a `context` line is no statement
+    /// and has no parent to select.  Each refusal begins with the word's own
+    /// clause ([`Selects::clause`]).
+    pub fn write_selects(&self, selects: Selects, place: Span) -> anyhow::Result<()> {
+        let word = selects.word();
         if self.redirects_to_block() {
             anyhow::bail!(
-                "`some` makes a statement required, and a `context` line is not a statement"
+                "`{word}` {}, and a `context` line is not a statement",
+                selects.clause()
             );
         }
-        let mut some = self.some.borrow_mut();
-        if some.is_some() {
-            anyhow::bail!("`some` is written twice in one statement: keep one, in front");
+        let mut written = self.selects.borrow_mut();
+        match written.as_ref() {
+            Some((first, _)) if *first == selects => {
+                anyhow::bail!("`{word}` is written twice in one statement: keep one, in front")
+            }
+            // The two words select the parent in opposite ways.
+            Some(_) => anyhow::bail!(
+                "`no` beside `some`: one keeps the parent when the statement finds something, \
+                 the other when it finds nothing: keep one"
+            ),
+            None => {}
         }
-        *some = Some(place);
+        *written = Some((selects, place));
         Ok(())
     }
 
-    /// The `some` this statement wrote, if it did, and where.
-    pub fn some(&self) -> Option<Span> {
-        self.some.borrow().clone()
+    /// The `some` or `no` this statement wrote, if it did, and where.
+    pub fn selects(&self) -> Option<(Selects, Span)> {
+        self.selects.borrow().clone()
     }
 
     /// `symbol` written on this statement, at `place` (`DECISIONS.md` §4h:

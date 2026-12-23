@@ -283,7 +283,10 @@ fn the_kinds_of_the_words() {
     assert_eq!(of(WordKind::Hiding), ["hide", "unhide"]);
     assert_eq!(
         of(WordKind::Statement),
-        ["label", "context", "limits", "nested", "unnest", "forced", "quiet", "some", "symbol"]
+        [
+            "label", "context", "limits", "nested", "unnest", "forced", "quiet", "some", "no",
+            "symbol"
+        ]
     );
     assert_eq!(of(WordKind::Logical), ["or", "and", "not"]);
     assert_eq!(of(WordKind::SetWord), ["union", "where"]);

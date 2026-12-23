@@ -46,9 +46,53 @@ pub enum ChildKind {
     /// Written with `some` (decision 7): required whatever it names; the parent is kept only if it relates to some row of it by
     /// the line the statement names ([`super::role::starts`]).
     Some,
+    /// Written with `no` (`DECISIONS.md` §4j): the parent keeps a row only
+    /// when no line its relationship word admits runs from it to a row of
+    /// this statement.  The statement and its subtree start nothing for the
+    /// parent: they are resolved by themselves, as a component of their own
+    /// ([`super::role::starts`]), and nothing in them is drawn.
+    No,
     /// Written with `forced`: the line from the parent is drawn, and states
     /// this.
     Drawn(DrawnLine),
+}
+
+/// THE WORD IN FRONT OF A STATEMENT IN BRACES THAT SAYS HOW THE STATEMENT
+/// SELECTS ITS PARENT: `some` (the parent is kept when the statement finds
+/// something) or `no` (when it finds nothing).  One record of the parser
+/// (`ParserContext::write_selects`), and one set of refusals, each begun by
+/// the word's own clause ([`Selects::clause`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Selects {
+    Some,
+    No,
+}
+
+impl Selects {
+    /// The word as written.
+    pub fn word(self) -> &'static str {
+        match self {
+            Selects::Some => "some",
+            Selects::No => "no",
+        }
+    }
+
+    /// What the word does to its statement, as every refusal of it says it:
+    /// "`some` makes a statement required, and …".
+    pub fn clause(self) -> &'static str {
+        match self {
+            Selects::Some => "makes a statement required",
+            Selects::No => "keeps a parent only when it has no such child",
+        }
+    }
+
+    /// The kind of child the word makes.
+    pub fn kind(self) -> ChildKind {
+        match self {
+            Selects::Some => ChildKind::Some,
+            Selects::No => ChildKind::No,
+        }
+    }
 }
 
 /// The lines every drawn statement of `statements` draws.

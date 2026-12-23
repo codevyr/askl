@@ -26,7 +26,7 @@ use super::context::ContextVerb;
 use super::generic::{
     EphemeralInstanceVerb, EphemeralRefVerb, EphemeralSymbolVerb, GenericSelector, LayerVerb,
     LimitsVerb, LocSelector, NestedModifier, PackageFilter, ProjectFilter, QuietWord,
-    SearchSelector, SomeWord, SymbolWord, TypeSelector, UnnestModifier,
+    SearchSelector, SelectsWord, SymbolWord, TypeSelector, UnnestModifier,
 };
 use super::labels::{LabelVerb, UserVerb};
 use super::Kind;
@@ -95,6 +95,7 @@ pub(crate) enum Means {
     Forced,
     Quiet,
     Some,
+    No,
     Symbol,
     Or,
     And,
@@ -124,6 +125,7 @@ impl Means {
             | Means::Forced
             | Means::Quiet
             | Means::Some
+            | Means::No
             | Means::Symbol => WordKind::Statement,
             Means::Or | Means::And | Means::Not => WordKind::Logical,
             Means::Union | Means::Where => WordKind::SetWord,
@@ -221,7 +223,8 @@ static WORDS: LazyLock<Vec<LanguageWord>> = LazyLock::new(|| {
         word(UnnestModifier::NAME, Means::Unnest),
         word("forced", Means::Forced),
         word(QuietWord::NAME, Means::Quiet),
-        word(SomeWord::NAME, Means::Some),
+        word(SelectsWord::NAME_SOME, Means::Some),
+        word(SelectsWord::NAME_NO, Means::No),
         word(SymbolWord::NAME, Means::Symbol),
         word("or", Means::Or),
         word("and", Means::And),
