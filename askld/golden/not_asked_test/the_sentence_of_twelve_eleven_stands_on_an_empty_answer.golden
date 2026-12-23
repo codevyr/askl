@@ -1,0 +1,42 @@
+# golden answers of not_asked_test::the_sentence_of_twelve_eleven_stands_on_an_empty_answer; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact not_asked_test::the_sentence_of_twelve_eleven_stands_on_an_empty_answer ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    file("/body/inc/bd.h") { has func { "bd_type" } }
+answer:
+warnings:
+    Note at 36..45 "\"bd_type\"": "`\"bd_type\"` matched symbols, but none of them relate to `has func`. Another instance of the same symbol does: write `has func symbol`." token=None suggestions=[] name_exists=false
+layers:
+probes:
+    resolved=Some(1) "file(\"/body/inc/bd.h\") { has func { \"bd_type\" } }"
+    resolved=Some(1) "\"bd_type\""
+sql:
+    1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
+        binds: int8[] ARRAY[]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[]; int8 1001
+    1x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
+        binds: int8[] ARRAY[]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[]; int8 1001
+    2x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[]; int8 1001; int8[] ARRAY[]; int8[] ARRAY[1000001,1000002]; int8 1001
+    2x cached/Persistent #7094a47168d73c64 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[]; int8 1001
+    1x cached/Persistent #ec6c7243fd91ff48 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[]; int8 1
+    2x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[]; int8 1
+    1x cached/Plain #229e6c2cee5a5603 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'bd_type'; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'bd_type'
+    1x cached/Plain #416c8824e75e6730 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
+        binds: int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10081]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 2; text '/body/inc/bd.h'; int4 5; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int4 5; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'bd_type'; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'bd_type'; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'bd_type'; int4 5; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[40020]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'bd_type'; int4 5; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+    1x cached/Plain #5d8bca298ed4524d "WITH count_seed AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[40020]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+    1x cached/Plain #67441becfeb15015 "WITH count_seed AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10081]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+    1x cached/Plain #89ec9ac7d94fb777 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 2; text '/body/inc/bd.h'; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 2; text '/body/inc/bd.h'
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+    2x cached/Plain #cb4ed148fb470185 "SELECT \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_"
+        binds: 
+    1x cached/Plain #e77ae3735ba78022 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
+        binds: int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10081]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 2; text '/body/inc/bd.h'; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'bd_type'; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'bd_type'; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'bd_type'; int4 5; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[40020]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'bd_type'; int4 5; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]

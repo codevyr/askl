@@ -139,6 +139,18 @@ pub struct ExecutionContext {
     /// among the shown symbols only.  0 = every symbol, the default; the
     /// server sets it per request (`?limit=`, else `--max-result-symbols`).
     pub symbol_cap: usize,
+    /// How many instances of one symbol the notices of what a line did not
+    /// ask read for a body elsewhere (unit BN,
+    /// [`crate::statement::notices::LOOKED_FOR_A_BODY`]): past it, whether
+    /// the symbol has one is not known, and nothing is said that needs it.
+    pub looked_for_a_body: u64,
+    /// How many reads the notices of what a line did not ask may still
+    /// issue in this request (unit BN, one budget for every statement:
+    /// [`crate::statement::notices::NOT_ASKED_READS`]).
+    pub not_asked_reads: std::cell::Cell<usize>,
+    /// How many references one such read looks at
+    /// ([`crate::statement::notices::NOT_ASKED_REFERENCES`]).
+    pub not_asked_references: u64,
 }
 
 /// Statement identity by `Rc` pointer: the key of [`ProbeFacts`], of the
@@ -163,6 +175,9 @@ impl ExecutionContext {
             compiled: Default::default(),
             ir: None,
             symbol_cap: 0,
+            looked_for_a_body: crate::statement::notices::LOOKED_FOR_A_BODY,
+            not_asked_reads: std::cell::Cell::new(crate::statement::notices::NOT_ASKED_READS),
+            not_asked_references: crate::statement::notices::NOT_ASKED_REFERENCES,
         }
     }
 

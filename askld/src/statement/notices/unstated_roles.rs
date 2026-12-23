@@ -25,7 +25,7 @@ use crate::statement::{Role, Statement};
 /// known of it not read through the edge to the statement asked about
 /// (`rows_not_read_through`), or what it ended as when that is all of what
 /// it means.
-fn settled_rows(
+pub(super) fn settled_rows(
     statement: &Rc<Statement>,
     asked_statement: &Rc<Statement>,
     ctx: &ExecutionContext,

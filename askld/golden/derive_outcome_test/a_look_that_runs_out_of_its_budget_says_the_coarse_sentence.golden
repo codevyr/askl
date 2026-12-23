@@ -139,6 +139,10 @@ sql:
         binds: int8[] ARRAY[8001,8002,8003,8004,8005,8006,8007,8008,8009,8010,8011,8100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'bulk_target'; int8[] ARRAY[8100]; int8 2
+    1x cached/Persistent #412557e003ded81e "WITH child_symbols AS MATERIALIZED (SELECT DISTINCT x.symbol"
+        binds: int8[] ARRAY[8100]; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[8100]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; int8 641; int8 641; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; int8 1; int8 1
+    1x cached/Persistent #6014d17f03820340 "WITH unasked_refs AS MATERIALIZED (SELECT r.id AS id FROM in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[8100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[8100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; int8 641; int8[] ARRAY[1000001]; int8[] ARRAY[8100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7
     1x cached/Persistent #7094a47168d73c64 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[8001,8002,8003,8004,8005,8006,8007,8008,8009,8010,8011]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[8100]; int8 2
     1x cached/Persistent #885ad479a18c81d8 "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
@@ -159,3 +163,5 @@ sql:
         binds: int8[] ARRAY[81]; int8[] ARRAY[1000001]; int8[] ARRAY[8100]; int4 1
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
+    1x cached/Plain #cb4ed148fb470185 "SELECT \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_"
+        binds: 

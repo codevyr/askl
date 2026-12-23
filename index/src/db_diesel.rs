@@ -20,6 +20,7 @@ pub mod sql_trace;
 pub mod stats;
 mod traversal;
 
+pub use fragments::Bodies;
 pub use id_set::{canonical_ids, is_canonical, Cut, Mode, Operand, Set, Whole};
 pub use mixins::{
     CompositeFilter, CompoundNameMixin, CurrentQuery, DefaultSymbolTypeMixin, ExactNameMixin,
@@ -36,14 +37,14 @@ pub use read::{
     eph_pool_manager_config, layer_shard_hash, purge_eph_cache, selection_shard_hash,
     setup_pool_session, AskSide, BoundedCount, BySymbol, ChildKeeps, Comments, ContainmentEdge,
     CoreFact, CoreFacts, CoreKept, CoreLine, CoreNode, CoreRead, CoreRows, CoreWalked, CountedWalk,
-    Derived, Drive, Drivers, EphInstanceRow, EphLayerKind, EphLayerMeta, EphRefRow, EphScopedFut,
-    EphSymbolRow, EphTransaction, FamilyDemand, FamilyDemands, ImplicitEdge, Index, KeptSymbols,
-    LayerBatch, LayerOutcome, LeafTest, MatchedInstance, MaterialisedLayer, NameSuggestionRow,
-    Order, ProbeOutcome, ProjectStates, Related, ResolvedSourceFile, RootShardRef, ScopeContext,
-    SearchMatchRow, ShardRole, SideCount, WalkBudgets, WalkedArm, Way, ASK_REFERENCES_PER_CAP,
-    DEFAULT_READ_CAP, DEFAULT_SQL_CACHE_BYTES, DFS_STRIDE, EPH_POOL_IDLE_IN_TXN_TIMEOUT,
-    EPH_POOL_RECYCLING_QUERY, KEPT_ROWS_PER_CAP, POOL_JIT, POOL_PLAN_CACHE_MODE,
-    PROBE_ROLE_ROWS_PER_CAP,
+    Derived, Drive, Drivers, Elsewhere, EphInstanceRow, EphLayerKind, EphLayerMeta, EphRefRow,
+    EphScopedFut, EphSymbolRow, EphTransaction, FamilyDemand, FamilyDemands, ImplicitEdge, Index,
+    InstanceBody, KeptSymbols, LayerBatch, LayerOutcome, LeafTest, MatchedInstance,
+    MaterialisedLayer, NameSuggestionRow, Order, ProbeOutcome, ProjectStates, Related,
+    ResolvedSourceFile, RootShardRef, ScopeContext, SearchMatchRow, ShardRole, SideCount,
+    WalkBudgets, WalkedArm, Way, ASK_REFERENCES_PER_CAP, DEFAULT_READ_CAP, DEFAULT_SQL_CACHE_BYTES,
+    DFS_STRIDE, EPH_POOL_IDLE_IN_TXN_TIMEOUT, EPH_POOL_RECYCLING_QUERY, KEPT_ROWS_PER_CAP,
+    POOL_JIT, POOL_PLAN_CACHE_MODE, PROBE_ROLE_ROWS_PER_CAP,
 };
 pub use read_limit::{CapOutcome, OwnRows, ReadBound, ReadLimit, SymbolCap};
 pub use references::{

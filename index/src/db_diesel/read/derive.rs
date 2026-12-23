@@ -932,7 +932,9 @@ pub(crate) fn refs_children_derive(
 /// before.  A row found holds one in its own interval, so it witnesses the
 /// line: of a container, the places that hold one, never every place.  The
 /// line selects the parent (unit BE): a row found has a body
-/// ([`fragments::has_body`]), so a declaration holds nothing here.
+/// ([`fragments::has_body`]), so a declaration holds nothing here; read for
+/// what the line did not ask (`bodies` [`Bodies::Without`], unit BN), a row
+/// found has none.
 ///
 /// Partitioned: the given row and the instance read through its symbol are
 /// the members (a chain row of a persistent symbol is the arm it drives).
@@ -945,6 +947,7 @@ pub(crate) fn has_parents_derive(
     listing: &Traversal,
     filter: &NodePredicate,
     within: Option<&InstanceSet>,
+    bodies: Bodies,
     cap: SymbolCap,
     vis: &EphVisibility,
 ) -> With<KeptOut> {
@@ -1010,28 +1013,27 @@ pub(crate) fn has_parents_derive(
             .sql(")")
     };
     let instances = read_to(Relation::new("child_instances", body), cap.rows());
-    let containers = |columns, limit| {
-        // The line selects its parent (unit BE): a container is found only
-        // through a place of it that has a body.
-        let mut q =
-            containers_of_rows(instances.name(), columns, limit, vis).filter(diesel::dsl::sql::<
-                diesel::sql_types::Bool,
-            >(
-                &fragments::has_body("container_instances"),
-            ));
-        if let Some(expr) = listing.compose_has_parents(vis) {
-            q = q.filter(expr);
-        }
-        // M4: restrict the derived containers to the receiver's own
-        // predicate (`container_symbols` alias).
-        if let Some(expr) = filter.compose_derive_has_parents(vis) {
-            q = q.filter(expr);
-        }
-        if let Some(within) = within {
-            q = q.filter(within.holds("container_instances.id"));
-        }
-        q
-    };
+    let containers =
+        |columns, limit| {
+            // The line selects its parent (unit BE): a container is found only
+            // through a place of it that has a body (or, `Bodies::Without`, only
+            // through one that has none).
+            let mut q = containers_of_rows(instances.name(), columns, limit, vis).filter(
+                diesel::dsl::sql::<diesel::sql_types::Bool>(&bodies.of("container_instances")),
+            );
+            if let Some(expr) = listing.compose_has_parents(vis) {
+                q = q.filter(expr);
+            }
+            // M4: restrict the derived containers to the receiver's own
+            // predicate (`container_symbols` alias).
+            if let Some(expr) = filter.compose_derive_has_parents(vis) {
+                q = q.filter(expr);
+            }
+            if let Some(within) = within {
+                q = q.filter(within.holds("container_instances.id"));
+            }
+            q
+        };
     let q = containers(
         derived_columns(
             "container_symbols.id",
@@ -1285,6 +1287,74 @@ impl Index {
         within: Option<&Set<SymbolInstanceId, Whole>>,
         eph: &EphContext,
     ) -> Result<Derived> {
+        self.parent_instance_ids(
+            children,
+            by_symbol,
+            edge,
+            traversal,
+            filter,
+            within,
+            Bodies::With,
+            None,
+            eph,
+        )
+        .await
+    }
+
+    /// WHAT A LINE THAT SELECTS ITS PARENT DID NOT ASK (unit BN;
+    /// `DECISIONS.md` §4j): [`Self::find_parent_instance_ids`] with the
+    /// body test turned round, the parent rows that relate to the children
+    /// and have NO body ([`Bodies::Without`]).  The same read, bounded the
+    /// same way (the read cap in symbols, the kept-rows budget): what the
+    /// notices of what was not asked count.
+    ///
+    /// BOUNDED BY ROWS READ, not by what it finds: at most `references`
+    /// references to the children's symbols are looked at (`unasked_refs`,
+    /// read before the declarations around them), and the rows found are
+    /// kept to `eph`'s read cap.  Past either, the derive is cut: what it
+    /// found is true, and there may be more.  A target with hundreds of
+    /// thousands of references (`u32`) has its declarations without a body
+    /// spread thin among them, and reading until enough were found read
+    /// them all (155,604 references, 0.8 s on the kernel).
+    pub async fn find_unasked_parent_instance_ids(
+        &self,
+        children: &Operand<SymbolInstanceId>,
+        by_symbol: bool,
+        edge: Edge,
+        traversal: &Traversal,
+        filter: &NodePredicate,
+        references: u64,
+        eph: &EphContext,
+    ) -> Result<Derived> {
+        self.parent_instance_ids(
+            children,
+            by_symbol,
+            edge,
+            traversal,
+            filter,
+            None,
+            Bodies::Without,
+            Some(references as i64),
+            eph,
+        )
+        .await
+    }
+
+    /// [`Self::find_parent_instance_ids`], taking the parent rows `bodies`
+    /// says.
+    #[allow(clippy::too_many_arguments)]
+    async fn parent_instance_ids(
+        &self,
+        children: &Operand<SymbolInstanceId>,
+        by_symbol: bool,
+        edge: Edge,
+        traversal: &Traversal,
+        filter: &NodePredicate,
+        within: Option<&Set<SymbolInstanceId, Whole>>,
+        bodies: Bodies,
+        references: Option<i64>,
+        eph: &EphContext,
+    ) -> Result<Derived> {
         // See `find_child_instance_ids`: what a probe found for the statement
         // being derived, when one did.
         let within: Option<InstanceSet> = within.map(canonical_instance_set);
@@ -1322,11 +1392,10 @@ impl Index {
                     // here (`references_to.rs`, `build_parents_query`).
                     let parents = || {
                         // The line selects its parent (unit BE): only a
-                        // declaration that has a body is found.
+                        // declaration that has a body is found (or,
+                        // `Bodies::Without`, only one that has none).
                         let mut q = build_parents_query((&sources).into(), test, vis).filter(
-                            diesel::dsl::sql::<diesel::sql_types::Bool>(&fragments::has_body(
-                                "parent_decls",
-                            )),
+                            diesel::dsl::sql::<diesel::sql_types::Bool>(&bodies.of("parent_decls")),
                         );
                         if let Some(expr) = traversal.compose_parents(vis) {
                             q = q.filter(expr);
@@ -1339,8 +1408,33 @@ impl Index {
                         if let Some(within) = &within {
                             q = q.filter(within.holds("parent_decls.id"));
                         }
+                        // Only the references a bounded read looked at.
+                        if references.is_some() {
+                            q = q.filter(diesel::dsl::sql::<diesel::sql_types::Bool>(
+                                "symbol_refs.id IN (SELECT id FROM unasked_refs)",
+                            ));
+                        }
                         q
                     };
+                    // The references looked at, to the budget.
+                    let looked: Vec<Relation> = references
+                        .map(|budget| {
+                            let refs = EphSqlFragment::<diesel::sql_types::BigInt>::builder()
+                                .sql("SELECT r.id AS id FROM index.symbol_refs r WHERE ")
+                                .targets_symbols_of(
+                                    "r",
+                                    "ut",
+                                    (&sources).into(),
+                                    vis,
+                                    fragments::Hint::Index,
+                                )
+                                .sql(" AND ")
+                                .eph_visibility("r.layer", vis)
+                                .build();
+                            Relation::new("unasked_refs", refs).bounded(budget)
+                        })
+                        .into_iter()
+                        .collect();
                     // The declarations around the references to the
                     // children's symbols again, for one of a symbol not
                     // kept: every reference to them, which nothing else
@@ -1360,7 +1454,7 @@ impl Index {
                             ],
                         ))
                         .limit(cap.rows().get());
-                    kept_to_cap(Vec::new(), q, Other::Rows(other), cap)
+                    kept_to_cap(looked, q, Other::Rows(other), cap)
                 })
                 .await
                 .map_err(|e| anyhow::anyhow!("Failed to find ref-parent instance IDs: {}", e))?;
@@ -1394,6 +1488,7 @@ impl Index {
                         traversal,
                         filter,
                         within.as_ref(),
+                        bodies,
                         cap,
                         vis,
                     )

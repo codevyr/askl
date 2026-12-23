@@ -865,9 +865,16 @@ async fn the_halves_of_a_derive_are_its_combined_read() -> anyhow::Result<()> {
                                 cap,
                                 vis,
                             ),
-                            Read::Parents => {
-                                has_parents_derive(&ids, by_symbol, traversal, &any, None, cap, vis)
-                            }
+                            Read::Parents => has_parents_derive(
+                                &ids,
+                                by_symbol,
+                                traversal,
+                                &any,
+                                None,
+                                crate::db_diesel::Bodies::With,
+                                cap,
+                                vis,
+                            ),
                         };
                         let (combined, combined_mark) =
                             keys(f.rows(build(&EphVisibility::combined(eph))).await);
@@ -998,6 +1005,7 @@ async fn the_halves_of_a_derive_are_its_combined_read() -> anyhow::Result<()> {
                             &Traversal::default(),
                             any,
                             None,
+                            crate::db_diesel::Bodies::With,
                             cap,
                             vis,
                         ),

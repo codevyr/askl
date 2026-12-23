@@ -65,6 +65,28 @@ pub(crate) fn has_body(instance: &str) -> String {
     format!("{instance}.content_range IS NOT NULL")
 }
 
+/// WHICH INSTANCES AT THE PARENT END OF A LINE A READ TAKES (unit BN): those
+/// the line asks ([`has_body`]), as every statement's own read does, or
+/// those it does not ask, as the notices of what was not asked read them
+/// (`DECISIONS.md` §4j, "A partly asked answer says so").
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Bodies {
+    /// The instances that have a body: the line asks them.
+    With,
+    /// The instances that have none: the line does not ask them.
+    Without,
+}
+
+impl Bodies {
+    /// SQL: the instance `instance` is one of these.
+    pub(crate) fn of(self, instance: &str) -> String {
+        match self {
+            Bodies::With => has_body(instance),
+            Bodies::Without => format!("NOT ({})", has_body(instance)),
+        }
+    }
+}
+
 /// The column of a compiled step's row that says [`has_body`] of its
 /// instance: written `{has_body} AS body` where the row is fetched, read as
 /// `{row}.body` by a test of the row.

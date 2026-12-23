@@ -86,6 +86,12 @@ value %1 symbols=0 : Set<Instance, whole> 0
 value %2 symbols=0 : Set<Instance, whole> 0
 value %3 symbols=0 : Set<Instance, whole> 0
 
+after the statements:
+%29 = read %1 step=notices cached_read plain #cb4ed148fb470185 nolimit
+%30 = read %2 step=notices cached_read plain #6b24aec12a229b4b nolimit
+%31 = read %2 step=notices cached_read plain #cb4ed148fb470185 nolimit
+%32 = read %2 step=notices cached_read plain #cb4ed148fb470185 nolimit
+
 answer:
      totals instances=0 symbols=0 shown=0 references=0 edges=0 containment=0
 warnings:

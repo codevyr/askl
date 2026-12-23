@@ -322,10 +322,20 @@ fn issued_in(
         .count()
 }
 
-/// The statements the notices issued, by the SQL trace.
+/// The statements the notices of the answer as a whole issued, by the SQL
+/// trace.  Not those issued for one statement (`Issuer::statement`): the
+/// notices of what its lines did not ask (unit BN), which read what they
+/// read whatever these notices do.
 fn notice_reads(trace: &index::db_diesel::sql_trace::SqlTrace) -> usize {
     use index::db_diesel::sql_trace::Step;
-    issued_in(trace, |s| s == Step::Notices)
+    trace
+        .records()
+        .iter()
+        .filter(|r| {
+            r.issuer
+                .is_some_and(|i| i.step == Step::Notices && i.statement.is_none())
+        })
+        .count()
 }
 
 /// One query at one test and one level a read (every core of two or more
@@ -638,7 +648,10 @@ fn around_the_sample(trace: &index::db_diesel::sql_trace::SqlTrace) -> (Vec<Stri
     let notices: Vec<String> = trace
         .records()
         .iter()
-        .filter(|r| r.issuer.is_some_and(|i| i.step == Step::Notices))
+        .filter(|r| {
+            r.issuer
+                .is_some_and(|i| i.step == Step::Notices && i.statement.is_none())
+        })
         .map(|r| r.sql.clone())
         .collect();
     let at = notices

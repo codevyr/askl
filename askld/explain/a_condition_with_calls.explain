@@ -61,10 +61,13 @@ value %1 symbols=0 : Set<Instance, whole> 0
 value %2 symbols=0 : Set<Instance, whole> 0
 
 after the statements:
-%17 = read step=notices cached_read persistent #587e96564848be1f nolimit
-%18 = read step=notices cached_read persistent #f943556e336374ce limit=1001 rows=1 : whole
-%19 = read step=notices cached_read plain #a7b45afa1696bbdf nolimit
-%20 = read step=notices cached_read plain #cb4ed148fb470185 nolimit
+%17 = read %1 step=notices cached_read plain #6b24aec12a229b4b nolimit
+%18 = read %1 step=notices cached_read plain #cb4ed148fb470185 nolimit
+%19 = read %1 step=notices cached_read plain #cb4ed148fb470185 nolimit
+%20 = read step=notices cached_read persistent #587e96564848be1f nolimit
+%21 = read step=notices cached_read persistent #f943556e336374ce limit=1001 rows=1 : whole
+%22 = read step=notices cached_read plain #a7b45afa1696bbdf nolimit
+%23 = read step=notices cached_read plain #cb4ed148fb470185 nolimit
 
 answer:
      totals instances=0 symbols=0 shown=0 references=0 edges=0 containment=0

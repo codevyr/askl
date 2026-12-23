@@ -199,6 +199,22 @@ statements; a `{` must be on the same line as its words to attach.
   and names the statement to mark: "`"__weak"` matched symbols, but none of
   them relate to `func("hyperv_cleanup")`. Another instance of the same
   symbol does: write `func("hyperv_cleanup") symbol`."
+- **What was not asked is said** (in `warnings`, at the statement's words):
+  - "1,515 symbols in `has func` are only declared here, so `{ "x" }` was
+    not asked of them: write `has func symbol` to ask their definitions."
+    → the answer is not empty, and the statement met prototypes of
+    functions defined elsewhere that its braces did not ask; run the form
+    it names to ask those definitions too. Said only where a definition
+    exists elsewhere; a count that a read's limit stopped says "at least".
+  - "`func("printf")` is only declared in this index: it has no body to
+    ask about `{ "size_t" }`." → the empty answer is about the index: no
+    instance of that statement has a body to ask. Nothing in the braces
+    can change it; list what its declaration names with `{ }` instead.
+  - "the `linux` index states no bodies, so `type("file")` could not be
+    asked about `{ has field("f_op") }`: index the project again with a
+    current indexer." → the index is older than the rule: its instances
+    without a body may be definitions. The answer stands as far as it
+    goes; a current index answers it whole.
 - **Caution: a name the index merges is one symbol with thousands of
   instances** (the kernel's `init_module`, `cleanup_module`: one per
   driver). `symbol` on it asks for all of them, and the answer may be cut:

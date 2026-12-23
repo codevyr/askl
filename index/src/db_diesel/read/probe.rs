@@ -188,6 +188,43 @@ impl Index {
         way: Way,
         eph: &EphContext,
     ) -> Result<Related> {
+        self.relate(parents, children, want, by_symbol, edge, way, false, eph)
+            .await
+    }
+
+    /// [`Self::which_relate`], the references read from the PARENTS' side
+    /// only (unit BN): where the parents are a few rows a notice holds and
+    /// the children a target with hundreds of thousands of references
+    /// (`u32`), the references inside the parents are what is cheap to read.
+    /// Past the budget it is not whole, as `which_relate` is when both sides
+    /// ran out.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn which_relate_inside_parents(
+        &self,
+        parents: &Operand<SymbolInstanceId>,
+        children: &Operand<SymbolInstanceId>,
+        want: AskSide,
+        by_symbol: BySymbol,
+        edge: Edge,
+        way: Way,
+        eph: &EphContext,
+    ) -> Result<Related> {
+        self.relate(parents, children, want, by_symbol, edge, way, true, eph)
+            .await
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    async fn relate(
+        &self,
+        parents: &Operand<SymbolInstanceId>,
+        children: &Operand<SymbolInstanceId>,
+        want: AskSide,
+        by_symbol: BySymbol,
+        edge: Edge,
+        way: Way,
+        inside_parents_only: bool,
+        eph: &EphContext,
+    ) -> Result<Related> {
         use super::relation::PROBE_OVERFLOW;
 
         let canonical = |ids: &Operand<SymbolInstanceId>| {
@@ -249,14 +286,16 @@ impl Index {
             // Fewer rows first: one file against the thousand things it
             // names is read from the file, a module against one hot type
             // from the type.
-            let order = if children.len() <= parents.len() {
-                [AskStep::ReferencesToChildren, AskStep::ReferencesInParents]
+            let order: &[AskStep] = if inside_parents_only {
+                &[AskStep::ReferencesInParents]
+            } else if children.len() <= parents.len() {
+                &[AskStep::ReferencesToChildren, AskStep::ReferencesInParents]
             } else {
-                [AskStep::ReferencesInParents, AskStep::ReferencesToChildren]
+                &[AskStep::ReferencesInParents, AskStep::ReferencesToChildren]
             };
             let had = whole;
             whole = false;
-            for step in order {
+            for &step in order {
                 let rows: std::sync::Arc<Vec<i64>> = self
                     .cached_load(ask_statement(
                         &parents, &children, want, by_symbol, way, step, test, budget, &vis,

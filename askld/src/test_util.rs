@@ -267,6 +267,15 @@ struct Knobs {
     /// in stages on a tiny fixture.  A run with them is not checked against
     /// its golden answer.
     tests_and_depth: Option<(usize, usize)>,
+    /// How many instances of a symbol the notices of what a line did not ask
+    /// read for a body elsewhere (`ExecutionContext::looked_for_a_body`), in
+    /// place of the default.  A run with it is not checked against its golden
+    /// answer.
+    looked_for_a_body: Option<u64>,
+    /// How many references a read of what a line did not ask looks at
+    /// (`ExecutionContext::not_asked_references`), in place of the default.
+    /// A run with it is not checked against its golden answer.
+    not_asked_references: Option<u64>,
 }
 
 impl Knobs {
@@ -291,6 +300,12 @@ impl Knobs {
         if let Some((tests, depth)) = self.tests_and_depth {
             ctx.budgets.tests = tests;
             ctx.budgets.depth = depth;
+        }
+        if let Some(looked) = self.looked_for_a_body {
+            ctx.looked_for_a_body = looked;
+        }
+        if let Some(references) = self.not_asked_references {
+            ctx.not_asked_references = references;
         }
     }
 
@@ -583,6 +598,45 @@ pub fn run_query_with_tests_and_depth_traced(
         let trace = index::db_diesel::sql_trace::SqlTrace::new();
         let (res, ctx) = execute_in_funnel(index, None, askl_query, knobs, trace.clone()).await;
         (res.unwrap(), ctx.unwrap(), trace)
+    })
+}
+
+/// [`run_query`] with the notices of what a line did not ask reading
+/// `looked` instances of a symbol for a body elsewhere (unit BN), in place
+/// of the default; not checked against a golden answer.
+pub fn run_query_looking_for_bodies(
+    askl_input: &str,
+    askl_query: &str,
+    looked: u64,
+) -> ExecutionResult {
+    let knobs = Knobs {
+        looked_for_a_body: Some(looked),
+        unrecorded: true,
+        ..Knobs::default()
+    };
+    run_on_fixture(askl_input, askl_query, knobs).0
+}
+
+/// [`run_query_with_records`] with the reads of what a line did not ask
+/// looking at `references` references (unit BN), in place of the default;
+/// not checked against a golden answer.
+pub fn run_query_looking_at_references(
+    askl_input: &str,
+    askl_query: &str,
+    references: u64,
+) -> (ExecutionResult, Vec<index::db_diesel::sql_trace::SqlRecord>) {
+    let knobs = Knobs {
+        not_asked_references: Some(references),
+        unrecorded: true,
+        ..Knobs::default()
+    };
+    let rt = Runtime::new().unwrap();
+    let local = task::LocalSet::new();
+    local.block_on(&rt, async {
+        let index = get_shared_index(askl_input).await;
+        let trace = index::db_diesel::sql_trace::SqlTrace::new();
+        let (res, _ctx) = execute_in_funnel(index, None, askl_query, knobs, trace.clone()).await;
+        (res.unwrap(), trace.records())
     })
 }
 

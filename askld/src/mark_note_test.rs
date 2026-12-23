@@ -25,8 +25,19 @@ fn notes(res: &ExecutionResult) -> Vec<String> {
         .collect()
 }
 
+/// The query's answer and the statements it issued, less those the notices
+/// of what a statement's lines did not ask issued for it (unit BN, issued
+/// for one statement in `Step::Notices`): what these tests count is the
+/// mark's cost.
 fn run(query: &str) -> (ExecutionResult, Vec<SqlRecord>) {
     let (res, _ctx, records) = run_query_with_records(FIXTURE, query);
+    let records = records
+        .into_iter()
+        .filter(|r| {
+            !r.issuer
+                .is_some_and(|i| i.step == Step::Notices && i.statement.is_some())
+        })
+        .collect();
     (res, records)
 }
 

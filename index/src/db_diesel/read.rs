@@ -58,6 +58,7 @@ use super::relation::{InstanceSet, Relation, RelationName, SymbolsOf, UnionAll, 
 use super::sql_trace::{CacheBranch, SqlPath};
 use crate::edge::{Edge, RefTest};
 
+use super::fragments::Bodies;
 use super::{fragments, mixins, relation, selection, sql_cache, sql_trace, MIGRATIONS};
 
 mod assembly;
@@ -75,6 +76,7 @@ mod populate;
 mod probe;
 mod search;
 mod statement;
+mod unasked;
 
 pub use assembly::*;
 pub use compiled::*;
@@ -90,6 +92,7 @@ pub use populate::*;
 pub use probe::*;
 pub use search::*;
 pub use statement::*;
+pub use unasked::*;
 
 /// Build a base CurrentQuery (symbols ⋈ instances ⋈ projects ⋈ objects).
 /// Applies ephemeral visibility filter: only rows in the visible layer set

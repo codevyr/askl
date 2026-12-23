@@ -38,7 +38,7 @@ mod core;
 mod drawn;
 pub(crate) mod given;
 pub(crate) mod hidden;
-mod notices;
+pub(crate) mod notices;
 pub(crate) mod optional;
 mod parse;
 pub(crate) mod predicate;

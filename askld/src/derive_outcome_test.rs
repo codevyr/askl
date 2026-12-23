@@ -215,7 +215,19 @@ fn a_whole_derive_issues_no_extra_statement() {
         r#""helper" { }"#,
     ]
     .into_iter()
-    .map(|q| crate::test_util::run_query_with_records(FIXTURE, q).2.len())
+    .map(|q| {
+        // Less the statements the notices of what a statement's lines did
+        // not ask issue for it (unit BN): what this counts is the derive's.
+        crate::test_util::run_query_with_records(FIXTURE, q)
+            .2
+            .iter()
+            .filter(|r| {
+                !r.issuer.is_some_and(|i| {
+                    i.step == index::db_diesel::sql_trace::Step::Notices && i.statement.is_some()
+                })
+            })
+            .count()
+    })
     .collect();
     // Each answer is not empty: one statement more since unit BC, the read
     // of its symbols' comments.

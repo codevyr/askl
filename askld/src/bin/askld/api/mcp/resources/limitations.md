@@ -48,6 +48,10 @@
   has a body (a definition, a file that was read): a prototype, an `extern`
   or a comment is never kept through it, even where its signature names the
   child; write `symbol` on the parent to ask its definition elsewhere.
+  The answer says so where it matters: "N symbols in `…` are only
+  declared here" where a definition exists elsewhere, "`…` is only declared
+  in this index" where none does, and "the `…` index states no bodies"
+  where the index was made before indexers recorded them (index it again).
 - **`search()` is literal.** No regex — the query matches an exact byte sequence.
 - **A `search()` match has one place.** Text inside a macro invocation that
   generated several declarations is reported under one of them. Scope by the

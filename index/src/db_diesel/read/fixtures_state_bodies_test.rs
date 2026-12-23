@@ -27,6 +27,17 @@ use diesel::{Connection, QueryableByName, RunQueryDsl};
 /// the bodies all the same.
 const STATES_NOTHING: &[(&str, &str)] = &[(Index::TEST_INPUT_ROLE_WORDS, "silent")];
 
+/// (fixture, instance id): a row of a project that states nothing, as an
+/// indexer before the body rule wrote it: no content range where the table
+/// would give one.
+/// - `silent`'s `old_type` (1060), a struct's definition, and its field
+///   `old_type.old_f` (1070): the case of an index that never said what has
+///   a body (unit BN, `not_asked_test.rs`).
+const OLD_INDEX_ROWS: &[(&str, i64)] = &[
+    (Index::TEST_INPUT_ROLE_WORDS, 1060),
+    (Index::TEST_INPUT_ROLE_WORDS, 1070),
+];
+
 /// (fixture, instance id): a file's own row that stands for a file git
 /// lists and nothing read, so it has no content range.
 /// - `/body/unbuilt.c`: the body rule's case of a file that selects no
@@ -130,6 +141,7 @@ async fn every_fixture_states_its_bodies() -> anyhow::Result<()> {
     let mut broken = Vec::new();
     let mut empty = 0;
     let mut unread_seen = Vec::new();
+    let mut old_seen = Vec::new();
     // One database per fixture: a fixture's rows block reverting the
     // migrations, which is how a load starts.
     let server = url.rsplit_once('/').expect("a database url").0.to_string();
@@ -145,6 +157,10 @@ async fn every_fixture_states_its_bodies() -> anyhow::Result<()> {
                 && InstanceType::Source as i32 == w.instance_type;
             if unread_file {
                 unread_seen.push((*fixture, w.id));
+                continue;
+            }
+            if w.content == "none" && OLD_INDEX_ROWS.contains(&(*fixture, w.id)) {
+                old_seen.push((*fixture, w.id));
                 continue;
             }
             broken.push(format!(
@@ -173,6 +189,10 @@ async fn every_fixture_states_its_bodies() -> anyhow::Result<()> {
     assert_eq!(
         unread_seen, UNREAD_FILES,
         "every file named as not read is a file's own row without a content range"
+    );
+    assert_eq!(
+        old_seen, OLD_INDEX_ROWS,
+        "every row named as an old index's is one without a content range"
     );
     assert!(
         empty > 0,

@@ -126,6 +126,7 @@ mod held_by_a_slot;
 mod hiding;
 mod no_such_rows;
 mod not_a_source;
+pub(crate) mod not_asked;
 mod passed_over_relations;
 mod slots_passed_over;
 mod unstated_roles;
@@ -136,6 +137,8 @@ use self::not_a_source::not_a_source;
 use self::passed_over_relations::passed_over_relations;
 use self::slots_passed_over::slots_passed_over;
 use self::unstated_roles::unstated_roles;
+
+pub use self::not_asked::{LOOKED_FOR_A_BODY, NOT_ASKED_READS, NOT_ASKED_REFERENCES};
 
 /// The word, the mark and the verb form of a relation.
 fn words(relation: Relation) -> (&'static str, &'static str, &'static str, &'static str) {
@@ -348,6 +351,47 @@ pub(super) async fn notices(
                     edges.insert(statement_key(child));
                     tracing::debug!("what a relationship word passed over: {}", e)
                 }
+            }
+        }
+    }
+    // WHAT A STATEMENT'S LINES DID NOT ASK OF IT (unit BN, [`not_asked`]),
+    // at its words: the lines it was said of are said of.
+    for parent in statements {
+        // Issued for the statement they are about, as the compiled core
+        // issues its own check of it (`not_asked::only_declared`).
+        let issuer = index::db_diesel::sql_trace::Issuer {
+            statement: Some(statement_key(parent)),
+            step: index::db_diesel::sql_trace::Step::Notices,
+        };
+        let said_of =
+            index::db_diesel::sql_trace::issued_for(issuer, not_asked::said(parent, ctx, cfg));
+        match said_of.await {
+            Ok(sentences) => {
+                if !sentences.is_empty() {
+                    edges.extend(
+                        parent
+                            .children()
+                            .filter(|child| way_to(child) == Way::SelectsParent)
+                            .map(|child| statement_key(&child)),
+                    );
+                }
+                for message in sentences {
+                    if messages.insert(message.clone()) {
+                        said.push(Diagnostic::passed_over(
+                            parent.command().place().clone(),
+                            message,
+                        ));
+                    }
+                }
+            }
+            Err(e) => {
+                edges.extend(
+                    parent
+                        .children()
+                        .filter(|child| way_to(child) == Way::SelectsParent)
+                        .map(|child| statement_key(&child)),
+                );
+                tracing::debug!("what a line did not ask: {}", e)
             }
         }
     }

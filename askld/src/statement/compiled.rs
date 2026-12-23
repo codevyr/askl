@@ -1565,6 +1565,52 @@ async fn compile_core(
             }
             note => note,
         };
+        // A STATEMENT ONLY DECLARED EVERYWHERE (unit BN; `DECISIONS.md` §4j):
+        // where the form with `symbol` found nothing, the note gives way, on
+        // the statement at the parent end of the line that emptied the core,
+        // when every symbol that statement's words matched has no body
+        // anywhere it can be asked ([`super::notices::not_asked::only_declared`]).
+        // The note said of it read as if the declaration did not name what
+        // the braces asked for.
+        let mut said_at = note.as_ref().map(|(emptied, _)| emptied.receiver);
+        let note = match note {
+            Some((emptied, notes)) if !marks.iter().any(|(_, found)| *found) => {
+                let parent = lines
+                    .iter()
+                    .find(|(c, _)| *c == emptied.along)
+                    .map(|(_, line)| line.parent);
+                let declared = match parent {
+                    Some(p) if own_words(ctx, &statements[p - 1]) == OwnWords::Matched => {
+                        let statement = &statements[p - 1];
+                        let issuer = Issuer {
+                            statement: Some(statement_key(statement)),
+                            step: Step::Notices,
+                        };
+                        match issued_for(
+                            issuer,
+                            super::notices::not_asked::only_declared(statement, ctx, cfg),
+                        )
+                        .await
+                        {
+                            Ok(said) => said.map(|said| (p, said)),
+                            Err(e) => {
+                                tracing::debug!("whether a statement is only declared: {}", e);
+                                None
+                            }
+                        }
+                    }
+                    _ => None,
+                };
+                match declared {
+                    Some((p, said)) => {
+                        said_at = Some(p);
+                        Some((emptied, vec![said]))
+                    }
+                    None => Some((emptied, notes)),
+                }
+            }
+            note => note,
+        };
 
         // Each statement's rows, read back by id with their families, are
         // its selection.  The scopes bind each compiled neighbour by what the
@@ -1660,11 +1706,8 @@ async fn compile_core(
             ctx.compiled.finals.insert(statement_key(&statement));
         }
         let emptied = note.as_ref().map(|(emptied, _)| *emptied);
-        if let Some((emptied, notes)) = note {
-            statements[emptied.receiver - 1]
-                .get_state_mut()
-                .warnings
-                .extend(notes);
+        if let (Some((_, notes)), Some(at)) = (note, said_at) {
+            statements[at - 1].get_state_mut().warnings.extend(notes);
         }
         ctx.compiled.cores.push(CompiledCore {
             tree,

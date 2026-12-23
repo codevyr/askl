@@ -69,12 +69,17 @@ value %1 symbols=1 : Set<Instance, whole> 1
 value %2 symbols=1 : Set<Instance, whole> 1
 
 after the statements:
-%23 = read step=answer cached_read ephemeral #6381cf4eccc019cf nolimit
-%24 = read step=answer cached_read ephemeral #98d0e249b10a0a19 limit=1001 rows=0 : whole
-%25 = read step=answer cached_read ephemeral #cdef8bbec4aa1a24 nolimit
-%26 = read step=answer cached_read persistent #3ff7ece912e8cf58 nolimit
-%27 = read step=answer cached_read persistent #961c63c6663bde08 limit=1001 rows=0 : whole
-%28 = read step=answer cached_read persistent #99059e42762a30eb nolimit
+%23 = read %1 step=notices cached_read ephemeral #03b16c8b037d83a4 nolimit
+%24 = read %1 step=notices cached_read ephemeral #c72417fdd0d96fa9 nolimit
+%25 = read %1 step=notices cached_read persistent #0c85eeaccd016b70 nolimit
+%26 = read %1 step=notices cached_read persistent #8e624d72bb0e0239 nolimit
+%27 = read %1 step=notices cached_read plain #cb4ed148fb470185 nolimit
+%28 = read step=answer cached_read ephemeral #6381cf4eccc019cf nolimit
+%29 = read step=answer cached_read ephemeral #98d0e249b10a0a19 limit=1001 rows=0 : whole
+%30 = read step=answer cached_read ephemeral #cdef8bbec4aa1a24 nolimit
+%31 = read step=answer cached_read persistent #3ff7ece912e8cf58 nolimit
+%32 = read step=answer cached_read persistent #961c63c6663bde08 limit=1001 rows=0 : whole
+%33 = read step=answer cached_read persistent #99059e42762a30eb nolimit
 
 answer:
      totals instances=2 symbols=2 shown=2 references=0 edges=0 containment=1

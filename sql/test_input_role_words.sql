@@ -51,6 +51,13 @@
 --
 --     old_caller (func)  names its own `shared` and `old_target`.
 --     shared, old_target (func); OLD_DEFINE (macro); old_lock (data)
+--
+--   and three rows as an indexer before the body rule wrote them (unit BN:
+--   an index that never said what has a body), WITHOUT a content range:
+--
+--     old_type (type)    a struct's definition, holding its field
+--     old_type.old_f (field)
+--     old_proto (func)   only a declaration, naming `old_type`
 
 SET search_path TO index, public;
 
@@ -275,9 +282,21 @@ VALUES (1010, 101, 2, int4range(100, 300), int4range(100, 300), 1),   -- old_cal
        (1040, 104, 2, int4range(800, 850), int4range(800, 850), 1),   -- OLD_DEFINE
        (1050, 105, 2, int4range(900, 910), int4range(900, 910), 1);   -- old_lock
 
+-- As an old indexer wrote them: no content range on a type's definition, on
+-- a field, or on a declaration.
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+VALUES (106, 'old_type',       2, 5, 1),
+       (107, 'old_type.old_f', 2, 8, 1),
+       (108, 'old_proto',      2, 1, 1);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+VALUES (1060, 106, 2, int4range(1000, 1100), NULL, 1),   -- old_type
+       (1070, 107, 2, int4range(1010, 1020), NULL, 1),   -- old_type.old_f
+       (1080, 108, 2, int4range(1200, 1230), NULL, 2);   -- old_proto, declared
+
 INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range)
 VALUES (102, 2, int4range(110, 116)),     -- shared(x): a call nobody recorded
-       (103, 2, int4range(120, 130));     -- old_target
+       (103, 2, int4range(120, 130)),     -- old_target
+       (106, 2, int4range(1210, 1218));   -- old_proto -> old_type
 -- ... and `old_target` eleven times more: more references than the one-row
 -- look at a silent index has a budget for.
 INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range)
