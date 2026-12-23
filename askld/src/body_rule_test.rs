@@ -1,7 +1,8 @@
 //! A STATEMENT IS ASKED ONLY OF ITS INSTANCES THAT HAVE A BODY (unit BE;
-//! `DECISIONS.md` §4j): a line selects its parent only when the instance
-//! at its parent end has a body (`content_range IS NOT NULL`; an empty
-//! range is a body).
+//! `DECISIONS.md` §4j): a line selects its parent only when what the
+//! parent stands for has a body (`content_range IS NOT NULL`; an empty
+//! range is a body): unmarked, the instance at its parent end; under
+//! `symbol`, the symbol (unit BS), and then every instance of it.
 //!
 //! The seven cases of the reference evaluator's statement of the rule
 //! (`reference_answer/body_rule.rs`), through the engine, on the same
@@ -105,9 +106,11 @@ fn a_header_of_prototypes_lists_them_and_answers_only_through_bodies() {
         r#"file("/body/inc/bd.h") { has func symbol { "bd_callee" } }"#,
         &[&[10081], &[40010, 40050], &[40030]],
     );
+    // Under `symbol` the symbol is asked as a whole (unit BS): bd_fn has a
+    // body, so its prototype's line to bd_type counts too.
     expect(
         r#"file("/body/inc/bd.h") { has func symbol { "bd_type" } }"#,
-        &[&[10081], &[40010], &[40020]],
+        &[&[10081], &[40010, 40011], &[40020]],
     );
 }
 
@@ -168,5 +171,41 @@ fn the_decided_queries_of_law_m_keep_their_answers() {
     expect(
         r#"func("hyperv_cleanup") symbol { "hv_set_msr" ; "__weak" }"#,
         &[&[200, 201], &[210], &[220]],
+    );
+}
+
+// UNDER `symbol` THE SYMBOL IS ASKED AS A WHOLE (unit BS): the oracle's
+// cases of `reference_answer/body_rule.rs` on /body/inc/bs.h and /body/bs.c,
+// through the engine, with the same expected instances.
+
+/// The `cgroup_mutex` shape: kept under `symbol` through the `extern`.
+#[test]
+fn under_symbol_a_declaration_counts_when_the_symbol_has_a_body() {
+    expect(r#"data("bs_lock") { "bs_mutex" }"#, &[&[], &[]]);
+    expect(
+        r#"data("bs_lock") symbol { "bs_mutex" }"#,
+        &[&[40131], &[40110]],
+    );
+    expect(
+        r#"data symbol { "bs_mutex" }"#,
+        &[&[40131, 40160], &[40110]],
+    );
+    expect(r#"data { "bs_mutex" }"#, &[&[40160], &[40110]]);
+}
+
+/// A symbol only declared everywhere is not asked under `symbol` either.
+#[test]
+fn under_symbol_a_symbol_only_declared_is_not_asked() {
+    expect(r#"func("bd_ext") symbol { "bd_type" }"#, &[&[], &[]]);
+}
+
+/// A prototype's line counts under `symbol` when the definition has a
+/// body and does not name the child.
+#[test]
+fn under_symbol_a_prototype_line_counts() {
+    expect(r#"func("bs_proto") { "bs_ptype" }"#, &[&[], &[]]);
+    expect(
+        r#"func("bs_proto") symbol { "bs_ptype" }"#,
+        &[&[40151], &[40140]],
     );
 }

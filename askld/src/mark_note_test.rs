@@ -295,3 +295,28 @@ fn the_rewrite_the_mark_sentence_quotes_parses_and_finds_the_match() {
         assert!(!marked.nodes.0.is_empty(), "`{rewritten}` finds nothing");
     }
 }
+
+/// THE OFFER OF A STATEMENT THAT WROTE NO WORDS IS QUERY TEXT THAT RUNS
+/// (unit BS): `symbol` before its braces, as the partly-asked sentence
+/// writes it, not after them (`{ "x" } symbol`, which the parser refuses).
+/// bs.h holds the prototype of bs_proto (40151), which names bs_ptype; the
+/// definition of bs_proto has a body, so the middle statement with `symbol`
+/// finds it.
+#[test]
+fn the_offer_of_a_statement_without_words_writes_symbol_before_its_braces() {
+    let query = r#"file("/body/inc/bs.h") { { "bs_ptype" } }"#;
+    let (res, _) = run(query);
+    assert!(res.nodes.0.is_empty());
+    let notes = notes(&res);
+    assert_eq!(notes.len(), 1, "{notes:?}");
+    assert!(
+        notes[0].ends_with(
+            r#". Another instance of the same symbol does: write `symbol { "bs_ptype" }`."#
+        ),
+        "{notes:?}"
+    );
+    let offered = r#"file("/body/inc/bs.h") { symbol { "bs_ptype" } }"#;
+    crate::parser::parse(offered).expect("the offer parses");
+    let (res, _) = run(offered);
+    assert!(!res.nodes.0.is_empty(), "{:?}", res.warnings);
+}

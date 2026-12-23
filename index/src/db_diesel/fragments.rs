@@ -12,6 +12,8 @@
 //! - [`contains`]: one instance is inside another, by the numbering;
 //! - [`has_body`]: an instance has a body, where a line selects its parent
 //!   (carried by a compiled step's rows as [`BODY`], [`has_body_column`]);
+//!   under `symbol`, [`EphSqlBuilder::symbol_has_body`]: its symbol has one
+//!   ([`EphSqlBuilder::starts_line`] says which);
 //! - [`enclosing_join`] and [`sits_in`]: the declaration a reference sits in,
 //!   read from the reference or from the declaration;
 //! - [`EphSqlBuilder::targets_symbols_of`]: a reference names one of the
@@ -49,14 +51,16 @@ pub(crate) fn contains(outer: &str, inner: &str) -> String {
 /// range is a body; a prototype, an `extern`, a forward declaration, a
 /// comment and a file nothing read have none.
 ///
-/// A LINE SELECTS ITS PARENT ONLY WHEN THE INSTANCE AT ITS PARENT END HAS A
-/// BODY: every read where a line is the reason a parent statement's row is
-/// kept (the line of a required child, and the line through which an
-/// optional statement is found from its child) tests this of the instance
-/// the line starts at, the place of the parent thing that holds the child
-/// or that the reference sits in.  A line that LISTS its child from a
-/// parent that is there already asks nothing of it, and nor does the far
-/// end of any line.
+/// A LINE SELECTS ITS PARENT ONLY WHEN WHAT THE PARENT STANDS FOR HAS A
+/// BODY: unmarked, the instance at the line's parent end; under `symbol`,
+/// the symbol ([`EphSqlBuilder::symbol_has_body`], unit BS), and then every
+/// instance of it starts the line.  Every read where a line is the reason a
+/// parent statement's row is kept (the line of a required child, and the
+/// line through which an optional statement is found from its child) tests
+/// this of the instance the line starts at, the place of the parent thing
+/// that holds the child or that the reference sits in.  A line that LISTS
+/// its child from a parent that is there already asks nothing of it, and
+/// nor does the far end of any line.
 ///
 /// A compiled core's steps carry it as a column, [`BODY`], read where the
 /// row was fetched, so a test of a step's row reads the column, not the
@@ -64,6 +68,13 @@ pub(crate) fn contains(outer: &str, inner: &str) -> String {
 pub(crate) fn has_body(instance: &str) -> String {
     format!("{instance}.content_range IS NOT NULL")
 }
+
+/// How many of a symbol's visible instances [`EphSqlBuilder::symbol_has_body`]
+/// reads for a body, at most (unit BS).  The same bound as the notices'
+/// look (`Index::bodies_of`, `LOOKED_FOR_A_BODY`): `init_module`, 9,714
+/// declarations and no body, is decided "not known" after 64 rows (0.9 ms on
+/// dev, warm), and a symbol that has a definition is decided at its first.
+pub(crate) const SYMBOL_BODY_LOOKED: u64 = 64;
 
 /// WHICH INSTANCES AT THE PARENT END OF A LINE A READ TAKES (unit BN): those
 /// the line asks ([`has_body`]), as every statement's own read does, or
@@ -78,12 +89,25 @@ pub enum Bodies {
 }
 
 impl Bodies {
-    /// SQL: the instance `instance` is one of these.
-    pub(crate) fn of(self, instance: &str) -> String {
+    /// SQL: the instance `instance`, at the parent end of a line whose parent
+    /// statement says `symbol` when `by_symbol`, is one of these: it starts
+    /// the line ([`EphSqlBuilder::starts_line`]: unmarked, it has a body),
+    /// or it does not.
+    pub(crate) fn of(
+        self,
+        instance: &str,
+        by_symbol: bool,
+        vis: &EphVisibility,
+    ) -> super::mixins::EphSqlFragment<Bool> {
+        let b = super::mixins::EphSqlFragment::<Bool>::builder();
         match self {
-            Bodies::With => has_body(instance),
-            Bodies::Without => format!("NOT ({})", has_body(instance)),
+            Bodies::With => b.starts_line(instance, by_symbol, vis),
+            Bodies::Without => b
+                .sql("NOT (")
+                .starts_line(instance, by_symbol, vis)
+                .sql(")"),
         }
+        .build()
     }
 }
 
@@ -183,6 +207,47 @@ pub(crate) enum Hint {
 }
 
 impl<ST> EphSqlBuilder<ST> {
+    /// SQL: THE SYMBOL `symbol` (a column or a value) HAS A BODY: one of its
+    /// instances in the layers the read sees has one ([`has_body`];
+    /// `DECISIONS.md` §4j, "Under `symbol` the symbol is asked as a whole",
+    /// unit BS).  Under `symbol` a statement stands for its symbol, and a
+    /// line selects its parent when the symbol has a body: then every
+    /// instance of it starts the line ([`Self::starts_line`]).
+    ///
+    /// Bounded: the first [`SYMBOL_BODY_LOOKED`] visible instances, in the
+    /// order of `symbol_instances (symbol, instance_type, layer)`, so that a
+    /// definition (type 1, the instance that has a body where any has) is
+    /// read first and the probe stops at it (an order, not a test: the test
+    /// is the content range).  A symbol none of whose first instances has a
+    /// body is taken to have none, though a later one might: the line is
+    /// then not asked, the direction that keeps every answer true (what is
+    /// not asked is not kept; nothing is kept that should not be).
+    pub(crate) fn symbol_has_body(self, symbol: &str, vis: &EphVisibility) -> Self {
+        self.sql(format!(
+            "EXISTS (SELECT 1 FROM (SELECT sb.content_range FROM index.symbol_instances sb \
+             WHERE sb.symbol = {symbol} AND "
+        ))
+        .eph_visibility("sb.layer", vis)
+        .sql(format!(
+            " ORDER BY sb.instance_type LIMIT {SYMBOL_BODY_LOOKED}) sb WHERE {})",
+            has_body("sb")
+        ))
+    }
+
+    /// SQL: THE INSTANCE `instance` STARTS A LINE THAT SELECTS ITS PARENT
+    /// (`DECISIONS.md` §4j): it has a body ([`has_body`]), or, when its
+    /// statement says `symbol` (`by_symbol`), its symbol has one
+    /// ([`Self::symbol_has_body`], asked only of an instance without one).
+    pub(crate) fn starts_line(self, instance: &str, by_symbol: bool, vis: &EphVisibility) -> Self {
+        if by_symbol {
+            self.sql(format!("({} OR ", has_body(instance)))
+                .symbol_has_body(&format!("{instance}.symbol"), vis)
+                .sql(")")
+        } else {
+            self.sql(has_body(instance))
+        }
+    }
+
     /// SQL: the reference `reference` names one of the symbols of `targets`,
     /// read as `instance` under `vis` where they are instances.
     ///
@@ -322,6 +387,37 @@ mod tests {
             format!(
                 "sr.from_object = from_inst.object_id AND {}",
                 belongs_to("sr", "from_inst")
+            )
+        );
+    }
+
+    /// UNDER `symbol` A LINE STARTS WHERE THE SYMBOL HAS A BODY (unit BS):
+    /// unmarked, the instance's own content range; marked, that or a probe
+    /// of the symbol's first visible instances in the order of the index
+    /// on `(symbol, instance_type, layer)`, bounded, with its layers.
+    #[test]
+    fn a_marked_line_starts_where_the_symbol_has_a_body() {
+        let eph = EphContext::rooted(vec![RootLayer {
+            project_id: 1,
+            id: 7,
+            name: "p".to_string(),
+            hash: vec![0; 32],
+        }]);
+        let vis = EphVisibility::combined(&eph);
+        let render = |by_symbol: bool| {
+            let fragment = EphSqlFragment::<diesel::sql_types::Bool>::builder()
+                .starts_line("pd", by_symbol, &vis)
+                .build();
+            diesel::debug_query::<diesel::pg::Pg, _>(&fragment).to_string()
+        };
+        assert_eq!(render(false), "pd.content_range IS NOT NULL -- binds: []");
+        assert_eq!(
+            render(true),
+            format!(
+                "(pd.content_range IS NOT NULL OR EXISTS (SELECT 1 FROM (SELECT sb.content_range \
+                 FROM index.symbol_instances sb WHERE sb.symbol = pd.symbol AND \
+                 sb.layer = ANY($1) ORDER BY sb.instance_type LIMIT {SYMBOL_BODY_LOOKED}) sb \
+                 WHERE sb.content_range IS NOT NULL)) -- binds: [[7]]"
             )
         );
     }

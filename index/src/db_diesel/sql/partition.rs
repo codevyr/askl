@@ -868,6 +868,7 @@ async fn the_halves_of_a_derive_are_its_combined_read() -> anyhow::Result<()> {
                             Read::Parents => has_parents_derive(
                                 &ids,
                                 by_symbol,
+                                false,
                                 traversal,
                                 &any,
                                 None,
@@ -1002,6 +1003,7 @@ async fn the_halves_of_a_derive_are_its_combined_read() -> anyhow::Result<()> {
                         Read::Parents => has_parents_derive(
                             ids,
                             by_symbol,
+                            false,
                             &Traversal::default(),
                             any,
                             None,

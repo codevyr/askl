@@ -173,7 +173,7 @@ legend:
      key   why=start            it names where to start: a name, a glob, or a source that is not all
      key   work=                on a placed read, what the estimator said it reads before it ran: per arm of a walk (one for an own read), in order; on an alternative, per read its way would make (its own rows first when it reads them, then each arm of each walk from rows in hand, outward), in order; the rows over the budget they are a share of, rows/budget; the rows n measured, l..h or ..h a bound, l.. at least l, ~g a guess, ? unknown
      word  bare                 no relationship word was written: the edge read is the bare one
-     word  bodies               the line selects its parent: it starts only at an instance of the parent that has a body (a definition, a file that was read, a place of a container), never at a declaration or a comment
+     word  bodies               the line selects its parent: it starts only where what the parent stands for has a body: at an instance that has one (a definition, a file that was read, a place of a container), never at a declaration or a comment; under `symbol`, at any instance of a symbol one of whose instances has one
      word  cached_read          a read through the result cache
      word  declares             the relationship word declares: asks for what the invocations of a macro declared
      word  fenced               read apart, as a materialised part of the SQL statement: on an arm, read no further than its budget

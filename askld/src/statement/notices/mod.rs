@@ -537,6 +537,7 @@ async fn related(
                 .find_parent_instance_ids(
                     from,
                     drivers.by_symbol(),
+                    asked_statement.stands_for_symbols(),
                     edge,
                     &traversal,
                     &filter,

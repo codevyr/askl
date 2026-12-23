@@ -360,6 +360,7 @@ mod steps {
                         .find_parent_instance_ids(
                             &from,
                             by_symbol,
+                            false,
                             Edge::HAS,
                             &Traversal::default(),
                             &filter,

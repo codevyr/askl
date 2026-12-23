@@ -29,6 +29,8 @@
 //! [`ADVERSARIAL`] is the thirty adversarial cases (`adversarial_test.rs`),
 //! each at the read cap of its tests (8) and uncapped, whether its unit has
 //! landed or not: the ones the parser still refuses are not supported.
+//! Added by hand at its end: the queries of the oracle's body rule
+//! (`body_rule.rs`, units BO and BS), uncapped.
 
 use crate::test_util;
 
@@ -1556,6 +1558,31 @@ pub(crate) const LAW: &[Case] = &[
     Case { test: "law M, unit M3 (a label use stands for instances; `symbol` widens it)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"layer { ephemeral_instance(symbol_id=3002, object_id=62, start=900, end=950, instance_type=2) } ; @f file("/law/core/lw_read.c") { has func("lw_two") } ; #f symbol { has func("lw_check") }"#, read_cap: None, probe_cap: None },
     Case { test: "law M, unit M3 (a label use stands for instances; `symbol` widens it)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"@l layer { ephemeral_instance(symbol_id=3002, object_id=62, start=900, end=950, instance_type=2) } ; @r func("lw_read") { "lw_check" } ; #r union #l { }"#, read_cap: None, probe_cap: None },
     Case { test: "law M, unit M3 (a label use stands for instances; `symbol` widens it)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"@l layer { ephemeral_instance(symbol_id=3002, object_id=62, start=900, end=950, instance_type=2) } ; @r func("lw_read") { "lw_check" } ; #r union #l symbol { }"#, read_cap: None, probe_cap: None },
+    Case { test: "the body rule (units BO, BS: body_rule.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#""BD_EMPTY" { "bd_type" }"#, read_cap: None, probe_cap: None },
+    Case { test: "the body rule (units BO, BS: body_rule.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#""bd_ext" { }"#, read_cap: None, probe_cap: None },
+    Case { test: "the body rule (units BO, BS: body_rule.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#""bd_ext" { "bd_type" }"#, read_cap: None, probe_cap: None },
+    Case { test: "the body rule (units BO, BS: body_rule.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#""bd_ext" symbol { "bd_type" }"#, read_cap: None, probe_cap: None },
+    Case { test: "the body rule (units BO, BS: body_rule.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"{ { "bd_type" } }"#, read_cap: None, probe_cap: None },
+    Case { test: "the body rule (units BO, BS: body_rule.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"data("bs_lock") { }"#, read_cap: None, probe_cap: None },
+    Case { test: "the body rule (units BO, BS: body_rule.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"data("bs_lock") { "bs_mutex" }"#, read_cap: None, probe_cap: None },
+    Case { test: "the body rule (units BO, BS: body_rule.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"data("bs_lock") symbol { "bs_mutex" }"#, read_cap: None, probe_cap: None },
+    Case { test: "the body rule (units BO, BS: body_rule.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"data { "bs_mutex" }"#, read_cap: None, probe_cap: None },
+    Case { test: "the body rule (units BO, BS: body_rule.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"data symbol { "bs_mutex" }"#, read_cap: None, probe_cap: None },
+    Case { test: "the body rule (units BO, BS: body_rule.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/body") { has file("/body/unbuilt.c") }"#, read_cap: None, probe_cap: None },
+    Case { test: "the body rule (units BO, BS: body_rule.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file { "bd_type" }"#, read_cap: None, probe_cap: None },
+    Case { test: "the body rule (units BO, BS: body_rule.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/body/inc/bd.h") { has func }"#, read_cap: None, probe_cap: None },
+    Case { test: "the body rule (units BO, BS: body_rule.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/body/inc/bd.h") { has func { "bd_callee" } }"#, read_cap: None, probe_cap: None },
+    Case { test: "the body rule (units BO, BS: body_rule.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/body/inc/bd.h") { has func { "bd_type" } }"#, read_cap: None, probe_cap: None },
+    Case { test: "the body rule (units BO, BS: body_rule.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/body/inc/bd.h") { has func symbol { "bd_callee" } }"#, read_cap: None, probe_cap: None },
+    Case { test: "the body rule (units BO, BS: body_rule.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/body/inc/bd.h") { has func symbol { "bd_type" } }"#, read_cap: None, probe_cap: None },
+    Case { test: "the body rule (units BO, BS: body_rule.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/body/unbuilt.c") { "bd_type" }"#, read_cap: None, probe_cap: None },
+    Case { test: "the body rule (units BO, BS: body_rule.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"func("bd_ext") { "bd_type" }"#, read_cap: None, probe_cap: None },
+    Case { test: "the body rule (units BO, BS: body_rule.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"func("bd_ext") symbol { "bd_type" }"#, read_cap: None, probe_cap: None },
+    Case { test: "the body rule (units BO, BS: body_rule.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"func("bd_fn") { "bd_callee" }"#, read_cap: None, probe_cap: None },
+    Case { test: "the body rule (units BO, BS: body_rule.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"func("bd_fn") { "bd_type" }"#, read_cap: None, probe_cap: None },
+    Case { test: "the body rule (units BO, BS: body_rule.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"func("bs_proto") { "bs_ptype" }"#, read_cap: None, probe_cap: None },
+    Case { test: "the body rule (units BO, BS: body_rule.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"func("bs_proto") symbol { "bs_lock" }"#, read_cap: None, probe_cap: None },
+    Case { test: "the body rule (units BO, BS: body_rule.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"func("bs_proto") symbol { "bs_ptype" }"#, read_cap: None, probe_cap: None },
 ];
 
 /// The corpus must not hold the query of a test that has to be the first to

@@ -546,8 +546,9 @@ pub const PROBE_ROLE_ROWS_PER_CAP: usize = 10;
 
 /// WHICH WAY A LINE IS FOLLOWED (`DECISIONS.md` §4j, unit BE): it selects
 /// its parent, or it lists its child from a parent that is there already.
-/// A line selects its parent only from an instance at its parent end that
-/// has a body ([`fragments::has_body`]); a line that lists asks nothing of
+/// A line selects its parent only when what the parent stands for has a
+/// body: unmarked, the instance at its parent end ([`fragments::has_body`]);
+/// under `symbol`, the symbol (unit BS); a line that lists asks nothing of
 /// it.  The reference evaluator states the same (`Way` there).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Way {
@@ -558,6 +559,14 @@ pub enum Way {
     /// The parent is there; the line finds an optional child listed from
     /// it (`"a" { }`, `"a" { func }`).
     ListsChild,
+    /// The line starts at each instance of the parent that has a body
+    /// itself, whatever the parent stands for: what an UNMARKED statement
+    /// asks, read over every place of a symbol (`BySymbol::parents`).  The
+    /// question of the notices of what was not asked (unit BN): whether
+    /// an unmarked statement asked a symbol through another of its
+    /// instances.  Under `symbol` a line selects its parent by the symbol's
+    /// body ([`Way::SelectsParent`], unit BS), which is not that question.
+    AtOwnBodies,
 }
 
 /// Whose rows [`Index::which_relate`] names.
@@ -651,7 +660,9 @@ fn ask_statement(
     // Whether a place of a parent's thing may start the line (unit BE): one
     // with a body where the line selects its parent, any where it lists.
     let body = |x: &str| match way {
-        Way::SelectsParent => format!(", {} AS {}", fragments::has_body(x), fragments::BODY),
+        Way::SelectsParent | Way::AtOwnBodies => {
+            format!(", {} AS {}", fragments::has_body(x), fragments::BODY)
+        }
         Way::ListsChild => format!(", true AS {}", fragments::BODY),
     };
     // The parents asked about, and the places of their things (unit W2,
@@ -672,24 +683,48 @@ fn ask_statement(
             .in_set("x.id", &parent_set)
             .build(),
     );
-    let places = columns("x", by_symbol.parents)
-        .sql(body("x"))
-        .sql(" FROM index.symbol_instances x WHERE ")
-        .eph_visibility("x.layer", vis)
-        .sql(" AND ")
-        .in_set("x.id", &parent_set)
-        .sql(format!(
-            " UNION SELECT p.* FROM (SELECT DISTINCT symbol FROM {} WHERE thing = 0) g \
-             CROSS JOIN LATERAL (",
-            given.name()
-        ))
-        .sql(format!(
-            "SELECT p.id AS id, p.symbol AS symbol, p.object_id AS object_id, \
-             p.dfs_enter AS dfs_enter, p.dfs_exit AS dfs_exit, \
-             p.nesting_level AS nesting_level, 0::bigint AS thing{} \
-             FROM index.symbol_instances p WHERE p.symbol = g.symbol AND ",
-            body("p")
-        ));
+    // UNDER `symbol` THE SYMBOL IS ASKED AS A WHOLE (unit BS): where the
+    // line selects a marked parent, a place starts it when the SYMBOL has a
+    // body, decided once per symbol (`g.symbol`, a value in the `LATERAL`,
+    // so the probe is computed once per symbol: `init_module` has 9,714
+    // places).  Every given row of a marked statement is a place of its
+    // symbol, read again by the `LATERAL`: the given rows are not read as
+    // their own arm.
+    let places = if by_symbol.parents && way == Way::SelectsParent {
+        EphSqlFragment::<diesel::sql_types::BigInt>::builder()
+            .sql(format!(
+                "SELECT p.* FROM (SELECT DISTINCT symbol FROM {} WHERE thing = 0) g \
+                 CROSS JOIN LATERAL (SELECT p.id AS id, p.symbol AS symbol, \
+                 p.object_id AS object_id, p.dfs_enter AS dfs_enter, p.dfs_exit AS dfs_exit, \
+                 p.nesting_level AS nesting_level, 0::bigint AS thing, ({} OR ",
+                given.name(),
+                fragments::has_body("p")
+            ))
+            .symbol_has_body("g.symbol", vis)
+            .sql(format!(
+                ") AS {} FROM index.symbol_instances p WHERE p.symbol = g.symbol AND ",
+                fragments::BODY
+            ))
+    } else {
+        columns("x", by_symbol.parents)
+            .sql(body("x"))
+            .sql(" FROM index.symbol_instances x WHERE ")
+            .eph_visibility("x.layer", vis)
+            .sql(" AND ")
+            .in_set("x.id", &parent_set)
+            .sql(format!(
+                " UNION SELECT p.* FROM (SELECT DISTINCT symbol FROM {} WHERE thing = 0) g \
+                 CROSS JOIN LATERAL (",
+                given.name()
+            ))
+            .sql(format!(
+                "SELECT p.id AS id, p.symbol AS symbol, p.object_id AS object_id, \
+                 p.dfs_enter AS dfs_enter, p.dfs_exit AS dfs_exit, \
+                 p.nesting_level AS nesting_level, 0::bigint AS thing{} \
+                 FROM index.symbol_instances p WHERE p.symbol = g.symbol AND ",
+                body("p")
+            ))
+    };
     let places = if by_symbol.parents {
         places
     } else {

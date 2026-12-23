@@ -104,18 +104,26 @@
 //!
 //!    Lines are still followed from things (points 3 and 6): a place of a
 //!    thing that is not kept still relates its thing.
-//! 8. **A line selects its parent only when the instance at its parent end
-//!    has a body** (`DECISIONS.md` §4j; [`Way::starts_at`]): the index
-//!    records a content range for it, and an empty range is a body.  A line
+//! 8. **A line selects its parent only when what the parent stands for has
+//!    a body: unmarked, the instance at the line's parent end; under
+//!    `symbol`, the symbol, and a symbol has a body when one of its
+//!    instances in the layers the request sees has one.  Then, under
+//!    `symbol`, the lines of all its instances count** (`DECISIONS.md` §4j,
+//!    "Under `symbol` the symbol is asked as a whole"; [`Way::starts_at`]).
+//!    An instance has a body when the index records a content range for it,
+//!    and an empty range is a body.  A line
 //!    SELECTS its parent when it is the reason the parent statement's row is
 //!    kept: the line of a required child (both ends in the core, points 4
 //!    and 5), and the line through which an optional statement is derived
 //!    from its child (point 6: both statements above the name in `{ {
 //!    "kfree" } }`).  So a place without a body (a declaration, a comment, a
-//!    file nothing read, an ephemeral row) starts no such line: it neither
-//!    relates its thing (point 3) nor witnesses the line (point 7).  Under
-//!    `symbol` this holds per line, of the place the line starts at, not of
-//!    the statement's rows.  Untouched: a child LISTED from its parent (an
+//!    file nothing read, an ephemeral row) of an unmarked statement starts
+//!    no such line: it neither relates its thing (point 3) nor witnesses
+//!    the line (point 7).  Under `symbol` every place of a symbol with a
+//!    body starts it, a declaration included (a comment owns no line, so it
+//!    adds none), and no place of a symbol without one: a symbol only
+//!    declared everywhere is not asked, marked or not.  Untouched: a child
+//!    LISTED from its parent (an
 //!    optional child, point 6), and the far end of every line.  A container
 //!    is asked through its rows like anything else: a place always has a
 //!    body, a sentinel an empty one, a file's own row one when the file was
@@ -1032,7 +1040,7 @@ impl<'a> Evaluation<'a> {
         let mut out = Reached::default();
         for place in self
             .places(parent, self.thing_in(parent, p))
-            .filter(|place| way.starts_at(place))
+            .filter(|place| way.starts_at(self, parent, place))
         {
             out.extend(self.place_reaches(place, edge, child, nested));
         }
@@ -1141,7 +1149,7 @@ impl<'a> Evaluation<'a> {
                             .copied()
                             .filter(|&at| {
                                 let row = &data.instances[at];
-                                Way::SelectsParent.starts_at(row)
+                                Way::SelectsParent.starts_at(self, s, row)
                                     && self.place_reaches(row, &edge, c, nested).meets(&ended)
                             })
                             .collect::<Vec<_>>()
@@ -1170,7 +1178,7 @@ impl<'a> Evaluation<'a> {
                 let places: Vec<&Inst> = things
                     .iter()
                     .flat_map(|&t| self.places(p, t))
-                    .filter(|place| way.starts_at(place))
+                    .filter(|place| way.starts_at(self, p, place))
                     .collect();
                 let referred: HashSet<i64> = match edge.refs() {
                     Some(test) => places
@@ -1228,14 +1236,25 @@ enum Way {
 }
 
 impl Way {
-    /// A LINE SELECTS ITS PARENT ONLY WHEN THE INSTANCE AT ITS PARENT END
-    /// HAS A BODY (`content_range IS NOT NULL`; an empty range is a body;
-    /// `DECISIONS.md` §4j).  Whether a line followed this way may start at
-    /// `place`, a place of the parent thing: the instance whose extent
-    /// encloses the reference row, or the holder of the held instance.  A
-    /// line that lists asks nothing of it.
-    fn starts_at(self, place: &Inst) -> bool {
-        self == Way::ListsChild || place.body
+    /// A LINE SELECTS ITS PARENT ONLY WHEN WHAT THE PARENT STANDS FOR HAS A
+    /// BODY (`content_range IS NOT NULL`; an empty range is a body;
+    /// `DECISIONS.md` §4j): unmarked, the instance at the line's parent end;
+    /// under `symbol`, the symbol, which has a body when one of its
+    /// instances statement `parent` sees has one.  Whether a line followed
+    /// this way may start at `place`, a place of the parent thing in
+    /// statement `parent`: the instance whose extent encloses the reference
+    /// row, or the holder of the held instance.  A line that lists asks
+    /// nothing of it.
+    fn starts_at(self, e: &Evaluation<'_>, parent: usize, place: &Inst) -> bool {
+        match self {
+            Way::ListsChild => true,
+            Way::SelectsParent if e.marked[parent] => e
+                .data
+                .instances
+                .iter()
+                .any(|x| x.symbol == place.symbol && x.body && e.sees(parent, x.layer)),
+            Way::SelectsParent => place.body,
+        }
     }
 }
 

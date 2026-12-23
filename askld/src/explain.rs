@@ -240,8 +240,11 @@
 //!   reference or the role words `calls`, `writes`, `takes`, then
 //!   `declares`, `holds`; a bare `{ }` admits all four), `visits=` the row
 //!   types that read visits, and `bodies`: both ends are required, so the
-//!   line selects its parent, and starts only at an instance of the parent
-//!   that has a body (`DECISIONS.md` §4j, unit BE).  An optional statement
+//!   line selects its parent, and starts only where what the parent stands
+//!   for has a body: an instance that has one, or, when the parent says
+//!   `symbol`, any instance of a symbol that has one (`DECISIONS.md` §4j,
+//!   units BE and BS; one word for both: the statement's own line shows
+//!   its mark).  An optional statement
 //!   found from its child says `bodies` after its `driver=kept from=`, for
 //!   the same reason; one listed from its parent does not.
 //! - **An operand** (`%n = operand %s source=… text=`…` [from=%d] :

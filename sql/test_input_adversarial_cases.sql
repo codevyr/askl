@@ -667,6 +667,56 @@ VALUES (4002, 81, int4range(310, 317)),   -- the prototype of bd_fn -> bd_type
        (4001, 82, int4range(710, 715)),   -- bd_main -> bd_fn
        (4002, 83, int4range(10, 17));     -- in unbuilt.c -> bd_type
 
+-- Under `symbol` the symbol is asked as a whole (`DECISIONS.md` §4j, unit
+-- BS): a marked statement is asked when one instance of its symbol has a
+-- body, and then the lines of all its instances count.  Two files under
+-- /body, no directory place over them; every name is new.
+--
+-- /body/inc/bs.h (84)   bs_mutex 4011 (40110), a struct, defined
+--                       BS_DEFINE_MUTEX 4012 (40120), a macro, defined; its
+--                         text names bs_mutex
+--                       bs_lock 4013, `extern struct bs_mutex bs_lock;`
+--                         (40131), a declaration -> bs_mutex
+--                       bs_ptype 4014 (40140), a struct, defined
+--                       bs_proto 4015, its prototype (40151) -> bs_ptype
+-- /body/bs.c (85)       bs_lock (40130), `BS_DEFINE_MUTEX(bs_lock)`: its
+--                         definition owns a line to the macro only, not
+--                         to bs_mutex (the `cgroup_mutex` shape)
+--                       bs_proto (40150) -> bs_lock, not bs_ptype
+--                       bs_plain 4016 (40160), `struct bs_mutex bs_plain;`,
+--                         a variable defined with no macro -> bs_mutex
+INSERT INTO objects (id, project_id, module_path, filesystem_path, filetype, content_hash)
+VALUES (84, 1, 'inc/bs.h', '/body/inc/bs.h', 'cc', 'b84'),
+       (85, 1, 'bs.c',     '/body/bs.c',     'cc', 'b85');
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+SELECT 10000 + id, filesystem_path, 1, 2, NULL FROM objects WHERE id BETWEEN 84 AND 85;
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+VALUES (10084, 10084, 84, int4range(0, 100000), int4range(0, 100000), 6),
+       (10085, 10085, 85, int4range(0, 100000), int4range(0, 100000), 6);
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+VALUES (4011, 'bs_mutex',        1, 5, 1),
+       (4012, 'BS_DEFINE_MUTEX', 1, 7, 1),
+       (4013, 'bs_lock',         1, 6, 1),
+       (4014, 'bs_ptype',        1, 5, 1),
+       (4015, 'bs_proto',        1, 1, 1),
+       (4016, 'bs_plain',        1, 6, 1);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+VALUES (40110, 4011, 84, int4range(100, 200), int4range(100, 200), 1),   -- bs_mutex
+       (40120, 4012, 84, int4range(300, 400), int4range(300, 400), 1),   -- BS_DEFINE_MUTEX
+       (40131, 4013, 84, int4range(500, 540), NULL, 2),                  -- bs_lock, extern
+       (40140, 4014, 84, int4range(600, 700), int4range(600, 700), 1),   -- bs_ptype
+       (40151, 4015, 84, int4range(800, 840), NULL, 2),                  -- bs_proto, declared
+       (40130, 4013, 85, int4range(100, 140), int4range(100, 140), 1),   -- bs_lock
+       (40150, 4015, 85, int4range(300, 400), int4range(300, 400), 1),   -- bs_proto
+       (40160, 4016, 85, int4range(500, 540), int4range(500, 540), 1);   -- bs_plain
+INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range)
+VALUES (4011, 84, int4range(310, 318)),   -- BS_DEFINE_MUTEX's text -> bs_mutex
+       (4011, 84, int4range(510, 518)),   -- the extern of bs_lock -> bs_mutex
+       (4014, 84, int4range(810, 818)),   -- the prototype of bs_proto -> bs_ptype
+       (4012, 85, int4range(100, 115)),   -- bs_lock's definition -> BS_DEFINE_MUTEX
+       (4013, 85, int4range(310, 317)),   -- bs_proto -> bs_lock
+       (4011, 85, int4range(510, 518));   -- bs_plain -> bs_mutex
+
 ALTER TABLE symbols          ALTER COLUMN layer DROP DEFAULT;
 ALTER TABLE symbol_instances ALTER COLUMN layer DROP DEFAULT;
 ALTER TABLE symbol_refs      ALTER COLUMN layer DROP DEFAULT;

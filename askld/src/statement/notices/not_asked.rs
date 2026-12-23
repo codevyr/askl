@@ -1,10 +1,11 @@
 //! WHAT WAS NOT ASKED IS SAID (unit BN; `DECISIONS.md` §4j, "A partly asked
 //! answer says so" and "The texts of the notices of §4j").
 //!
-//! A line selects its parent only when the instance at its parent end has a
-//! body (unit BE).  So a statement's braces are not asked of a prototype, an
-//! `extern` or a forward declaration, and an answer can be partly asked
-//! without a word of it.  ONE MECHANISM says where that matters: the
+//! A line selects its parent only when what the parent stands for has a
+//! body (units BE, BS): unmarked, the instance at its parent end.  So an
+//! unmarked statement's braces are not asked of a prototype, an `extern` or
+//! a forward declaration, and an answer can be partly asked without a word
+//! of it.  ONE MECHANISM says where that matters: the
 //! symbols a statement's lines MET at their parent end ([`not_asked`]):
 //! the parent's rows that relate along the line, the body test aside, as
 //! the statement's place in the query narrows them.  A symbol none of
@@ -33,7 +34,10 @@
 //!   is made (`statement::compiled`), only when the statement's words
 //!   matched, every symbol they matched is of a project that states its
 //!   bodies and has no body anywhere visible, and the 12-11 sentence did not
-//!   find the form with `symbol` (then that sentence stands).
+//!   find the form with `symbol` (then that sentence stands).  Said of a
+//!   statement that says `symbol` too (unit BS: a symbol with no body is
+//!   not asked under the mark either), named by its words, the mark among
+//!   them: "`func("printf") symbol` is only declared in this index: …".
 //!
 //! WHAT A LINE MET, by where the statement's rows come from:
 //!
@@ -45,7 +49,8 @@
 //!   ([`index::db_diesel::Index::find_unasked_parent_instance_ids`]); whether
 //!   one of their symbols was asked is whether a place of it WITH a body
 //!   relates to the child's rows (`which_relate` with the parent standing
-//!   for its symbol, the line selecting it).
+//!   for its symbol, each place asked by its own body: [`Way::AtOwnBodies`],
+//!   what the unmarked statement asks, not the marked one).
 //! - A statement under a parent: its rows under that parent are read from
 //!   the parent's rows (as [`super::unstated_roles`] reads a statement by
 //!   itself), and of those, the rows that relate to the child's rows,
@@ -60,17 +65,19 @@
 //! never a wrong sentence.  A read whose cut only leaves symbols out makes
 //! the count "at least".
 //!
-//! NOT SAID (no fourth sentence): of a statement that says `symbol` (it is
-//! asked per line, of every instance); of a container (a file nothing read
-//! is not "declared"); on lines that list their child.  The other siblings
-//! of the line do not narrow what it met.
+//! NOT SAID (no fourth sentence): A or B of a statement that says `symbol`
+//! (its symbol is asked as a whole, through every instance, when it has a
+//! body anywhere: nothing of it is "only declared here"); of a container (a
+//! file nothing read is not "declared"); on lines that list their child.
+//! The other siblings of the line do not narrow what it met.
 //!
 //! THE READS ARE BOUNDED BY ROWS READ, and all of a request's share one
 //! budget ([`NOT_ASKED_REFERENCES`] and the numbers beside it): past a
 //! bound, what was found is "at least", or nothing is said.  NO READ IS
 //! MADE for a statement:
 //!
-//! - that says `symbol`, or that no line selects;
+//! - that says `symbol` (but for the one check of C), or that no line
+//!   selects;
 //! - when every visible project states its bodies, whose answer is empty
 //!   (only C could be said, and the compiled core says it) or whose words
 //!   are of containers only (a file nothing read is not "declared");
@@ -293,7 +300,7 @@ pub(crate) async fn not_asked(
                             children: child.stands_for_symbols(),
                         },
                         child.edge_expr().row_test(),
-                        Way::SelectsParent,
+                        Way::AtOwnBodies,
                         &eph,
                     )
                     .await?;
@@ -537,14 +544,14 @@ fn sentences(
 /// statement `parent` at that line's parent end.  `None` unless every
 /// symbol its words matched (its probe's rows, whole) is of a project that
 /// states its bodies, is no container, and has no body anywhere visible.
+/// The same of a statement that says `symbol` (unit BS): under the mark a
+/// symbol with no body is not asked either, and the sentence names the
+/// statement by its words, the mark among them.
 pub(crate) async fn only_declared(
     parent: &Rc<Statement>,
     ctx: &ExecutionContext,
     cfg: &ControlFlowGraph,
 ) -> anyhow::Result<Option<Diagnostic>> {
-    if parent.stands_for_symbols() {
-        return Ok(None);
-    }
     let Some(rows) = ctx
         .probes
         .resolved(statement_key(parent))
@@ -586,17 +593,6 @@ fn braces(statement: &Statement) -> String {
     Diagnostic::quote(&text)
 }
 
-/// The statement written with `symbol`: query text that runs where it
-/// stands, its words and `symbol` after them (`has func symbol`), or, for
-/// a statement that wrote none, `symbol` before its braces.
-fn with_symbol(statement: &Statement) -> String {
-    let command = statement.command();
-    match command.words() {
-        Some(words) => format!("{} symbol", words.as_str().trim()),
-        None => format!("symbol {}", command.span().as_str().trim()),
-    }
-}
-
 /// A: "N symbols in `has func` are only declared here, so `{ "x" }` was not
 /// asked of them: write `has func symbol` to ask their definitions."
 fn partly_asked(statement: &Statement, count: usize, at_least: bool) -> String {
@@ -612,7 +608,7 @@ fn partly_asked(statement: &Statement, count: usize, at_least: bool) -> String {
         counted(count, at_least, "symbol", "symbols"),
         statement.command().name(),
         braces(statement),
-        with_symbol(statement),
+        statement.command().with_symbol(),
     )
 }
 

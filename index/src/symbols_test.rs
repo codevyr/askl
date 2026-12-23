@@ -1125,6 +1125,7 @@ async fn a_family_read_is_bounded_by_the_safety_cap() -> anyhow::Result<()> {
         .find_parent_instance_ids(
             &op(&[3000]),
             false,
+            false,
             Edge::EVERY_REFERENCE,
             &Traversal::default(),
             &identity,
@@ -1147,6 +1148,7 @@ async fn a_family_read_is_bounded_by_the_safety_cap() -> anyhow::Result<()> {
     let (capped, capped_flag) = index
         .find_parent_instance_ids(
             &op(&[3000]),
+            false,
             false,
             Edge::EVERY_REFERENCE,
             &Traversal::default(),
@@ -1194,6 +1196,7 @@ async fn a_derive_within_what_the_probe_found_reads_only_that() -> anyhow::Resul
     let (found, cut) = index
         .find_parent_instance_ids(
             &op(&[3000]),
+            false,
             false,
             Edge::EVERY_REFERENCE,
             &Traversal::default(),
@@ -1244,6 +1247,7 @@ async fn a_derive_within_what_the_probe_found_reads_only_that() -> anyhow::Resul
     let (found, _) = index
         .find_parent_instance_ids(
             &op(&[3000]),
+            false,
             false,
             Edge::EVERY_REFERENCE,
             &Traversal::default(),
@@ -1921,6 +1925,7 @@ async fn a_relation_row_is_attributed_to_the_declaration_it_sits_in() -> anyhow:
     let (parents, _) = index
         .find_parent_instance_ids(
             &op(&[30]),
+            false,
             false,
             Edge::EVERY_REFERENCE,
             &Traversal::default(),
@@ -2655,6 +2660,7 @@ async fn a_read_under_a_test_reads_the_references_it_admits() -> anyhow::Result<
         let (found, cut) = index
             .find_parent_instance_ids(
                 &op(&[to]),
+                false,
                 false,
                 edge,
                 &Traversal::default(),

@@ -331,6 +331,19 @@ impl Command {
         self.words.as_ref().unwrap_or_else(|| self.span())
     }
 
+    /// THE STATEMENT WRITTEN WITH `symbol` (`DECISIONS.md` §4h), as an offer
+    /// writes it: query text that runs where the statement stands.  Its
+    /// words and `symbol` after them (`has func symbol`); a statement that
+    /// wrote none, `symbol` before its whole text (`symbol { "x" }`: after
+    /// its braces the parser refuses it, "`symbol` starts from nothing
+    /// definite").  Every message that offers the mark calls this.
+    pub fn with_symbol(&self) -> String {
+        match self.words() {
+            Some(words) => format!("{} symbol", words.as_str().trim()),
+            None => format!("symbol {}", self.span().as_str().trim()),
+        }
+    }
+
     /// THE ERROR OF THE STATEMENT'S OWN WORK (unit N10): its read, its
     /// materialisation, its probe failed with `message`.  It stands where
     /// every message about the statement stands ([`Self::place`]), not at

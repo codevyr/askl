@@ -932,7 +932,9 @@ pub(crate) fn refs_children_derive(
 /// before.  A row found holds one in its own interval, so it witnesses the
 /// line: of a container, the places that hold one, never every place.  The
 /// line selects the parent (unit BE): a row found has a body
-/// ([`fragments::has_body`]), so a declaration holds nothing here; read for
+/// ([`fragments::has_body`]), so a declaration holds nothing here (unless
+/// the parent says `symbol`, `parents_by_symbol`, and the row's symbol has
+/// a body: unit BS, `EphSqlBuilder::starts_line`); read for
 /// what the line did not ask (`bodies` [`Bodies::Without`], unit BN), a row
 /// found has none.
 ///
@@ -941,9 +943,11 @@ pub(crate) fn refs_children_derive(
 /// A child row read as itself is its own instance, so it carries both
 /// members' conditions: the persistent half and the given row's arm read
 /// it, the instance's arm does not read it again.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn has_parents_derive(
     children: &[SymbolInstanceId],
     by_symbol: bool,
+    parents_by_symbol: bool,
     listing: &Traversal,
     filter: &NodePredicate,
     within: Option<&InstanceSet>,
@@ -1017,10 +1021,10 @@ pub(crate) fn has_parents_derive(
         |columns, limit| {
             // The line selects its parent (unit BE): a container is found only
             // through a place of it that has a body (or, `Bodies::Without`, only
-            // through one that has none).
-            let mut q = containers_of_rows(instances.name(), columns, limit, vis).filter(
-                diesel::dsl::sql::<diesel::sql_types::Bool>(&bodies.of("container_instances")),
-            );
+            // through one that has none); a parent that says `symbol`, through
+            // a row whose symbol has one (unit BS).
+            let mut q = containers_of_rows(instances.name(), columns, limit, vis)
+                .filter(bodies.of("container_instances", parents_by_symbol, vis));
             if let Some(expr) = listing.compose_has_parents(vis) {
                 q = q.filter(expr);
             }
@@ -1276,11 +1280,14 @@ impl Index {
     /// around it are kept).  The line SELECTS the parent (`DECISIONS.md`
     /// §4j, unit BE): a parent row is found only where it has a body
     /// ([`fragments::has_body`]): a prototype, an `extern`, a comment and a
-    /// file nothing read are never the parent found.
+    /// file nothing read are never the parent found, unless the parents'
+    /// statement says `symbol` (`parents_by_symbol`) and the row's symbol
+    /// has a body (unit BS: the symbol is asked as a whole).
     pub async fn find_parent_instance_ids(
         &self,
         children: &Operand<SymbolInstanceId>,
         by_symbol: bool,
+        parents_by_symbol: bool,
         edge: Edge,
         traversal: &Traversal,
         filter: &NodePredicate,
@@ -1290,6 +1297,7 @@ impl Index {
         self.parent_instance_ids(
             children,
             by_symbol,
+            parents_by_symbol,
             edge,
             traversal,
             filter,
@@ -1329,6 +1337,7 @@ impl Index {
         self.parent_instance_ids(
             children,
             by_symbol,
+            false,
             edge,
             traversal,
             filter,
@@ -1347,6 +1356,7 @@ impl Index {
         &self,
         children: &Operand<SymbolInstanceId>,
         by_symbol: bool,
+        parents_by_symbol: bool,
         edge: Edge,
         traversal: &Traversal,
         filter: &NodePredicate,
@@ -1393,10 +1403,11 @@ impl Index {
                     let parents = || {
                         // The line selects its parent (unit BE): only a
                         // declaration that has a body is found (or,
-                        // `Bodies::Without`, only one that has none).
-                        let mut q = build_parents_query((&sources).into(), test, vis).filter(
-                            diesel::dsl::sql::<diesel::sql_types::Bool>(&bodies.of("parent_decls")),
-                        );
+                        // `Bodies::Without`, only one that has none); of a
+                        // parent that says `symbol`, one whose symbol has one
+                        // (unit BS).
+                        let mut q = build_parents_query((&sources).into(), test, vis)
+                            .filter(bodies.of("parent_decls", parents_by_symbol, vis));
                         if let Some(expr) = traversal.compose_parents(vis) {
                             q = q.filter(expr);
                         }
@@ -1485,6 +1496,7 @@ impl Index {
                     has_parents_derive(
                         &source_ids,
                         by_symbol,
+                        parents_by_symbol,
                         traversal,
                         filter,
                         within.as_ref(),

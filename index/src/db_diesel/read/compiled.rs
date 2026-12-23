@@ -1182,15 +1182,24 @@ fn relates(
     let mut relations = Vec::new();
     let mut tests: Vec<String> = Vec::new();
     let mut rows: Vec<RelationName> = Vec::new();
+    // Where the seed is a parent that says `symbol`, its rows say of their
+    // symbol whether they start the line ([`Steps::asked_as_symbols`]).
+    let body = if seed_by_symbol && parent_side {
+        relation::hashed_in(
+            "x.id",
+            &format!("SELECT id FROM {seed} WHERE {}", fragments::BODY),
+        )
+    } else {
+        fragments::has_body("x")
+    };
     let extents = Relation::new(
         format!("{prefix}_extents"),
         EphSqlFragment::<diesel::sql_types::BigInt>::builder()
             .sql(format!(
                 "SELECT x.symbol AS symbol, x.object_id AS object_id, \
                         x.dfs_enter AS dfs_enter, x.dfs_exit AS dfs_exit, \
-                        x.nesting_level AS nesting_level, {} AS {} \
+                        x.nesting_level AS nesting_level, {body} AS {} \
                  FROM index.symbol_instances x WHERE ",
-                fragments::has_body("x"),
                 fragments::BODY
             ))
             .eph_visibility("x.layer", vis)
@@ -1344,6 +1353,47 @@ impl Steps<'_> {
         let out = relation.name().clone();
         self.relations.push(relation);
         out
+    }
+
+    /// UNDER `symbol` THE SYMBOL IS ASKED AS A WHOLE (`DECISIONS.md` §4j,
+    /// unit BS): the candidates `rows` of `node` with their column `body`
+    /// said of their SYMBOL when the statement says `symbol` (as they are
+    /// otherwise: `rows`).  A row of a marked statement starts a line that
+    /// selects it when its symbol has a body
+    /// ([`EphSqlBuilder::symbol_has_body`]), whatever its own instance has,
+    /// so every test of the column ([`fragments::has_body_column`]) asks
+    /// the symbol.  Decided once per symbol, not per row (`init_module`:
+    /// 9,714 rows of one symbol): a symbol of which some row read here has
+    /// a body has one; the others are probed, each once.
+    ///
+    /// [`EphSqlBuilder::symbol_has_body`]: crate::db_diesel::mixins::EphSqlBuilder::symbol_has_body
+    fn asked_as_symbols(&mut self, node: &CoreNode, rows: RelationName) -> RelationName {
+        if !node.by_symbol {
+            return rows;
+        }
+        let name = self.name("bodied");
+        let bodied = self.push(Relation::new(
+            name,
+            EphSqlFragment::<diesel::sql_types::BigInt>::builder()
+                .sql(format!(
+                    "SELECT d.symbol AS symbol FROM (SELECT c.symbol AS symbol, \
+                     bool_or(c.{body}) AS {body} FROM {rows} c GROUP BY c.symbol) d \
+                     WHERE d.{body} OR ",
+                    body = fragments::BODY
+                ))
+                .symbol_has_body("d.symbol", self.vis)
+                .build(),
+        ));
+        self.raw(
+            "marked",
+            format!(
+                "SELECT c.symbol AS symbol, c.id AS id, c.object_id AS object_id, \
+                 c.dfs_enter AS dfs_enter, c.dfs_exit AS dfs_exit, \
+                 c.nesting_level AS nesting_level, {} AS {}, c.thing AS thing FROM {rows} c",
+                bodied.hashed("c.symbol", "symbol"),
+                fragments::BODY
+            ),
+        )
     }
 
     /// A raw step over the read's own relations.
@@ -2038,6 +2088,7 @@ impl Steps<'_> {
         candidates: RelationName,
         given: Option<RelationName>,
     ) -> Inward {
+        let candidates = self.asked_as_symbols(node, candidates);
         let mut tests: Vec<String> = Vec::new();
         let mut lines = Vec::new();
         for line in &node.beyond {

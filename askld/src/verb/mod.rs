@@ -802,13 +802,14 @@ pub(crate) fn none_of_them_relate(
 /// (unit M4; `DECISIONS.md` §4h, the owner's text of 2026-12-11): "`own`
 /// matched symbols, but none of them relate to `neighbour`. Another
 /// instance of the same symbol does: write `<marked> symbol`.", the
-/// statement's words with `symbol` after them: an offer, query text that
-/// runs, so the words as written and not the statement's name in a message.
+/// statement written with `symbol` ([`Command::with_symbol`]): an offer,
+/// query text that runs, so the words as written and not the statement's
+/// name in a message; `symbol { "x" }` for a statement that wrote none.
 /// Said only after the engine has read that match (`statement::compiled`).
 pub(crate) fn another_instance_does(note: &mut Diagnostic, marked: &Command) {
     note.message.push_str(&format!(
-        ". Another instance of the same symbol does: write `{} symbol`.",
-        marked.place().as_str().trim()
+        ". Another instance of the same symbol does: write `{}`.",
+        marked.with_symbol()
     ));
 }
 

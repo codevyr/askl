@@ -1,6 +1,7 @@
 //! THE BODY RULE in the reference evaluator (unit BO; `DECISIONS.md` §4j;
-//! the module doc's point 8): a line selects its parent only when the
-//! instance at its parent end has a body.  The cases of the rule, each
+//! the module doc's point 8): a line selects its parent only when what the
+//! parent stands for has a body: unmarked, the instance at the line's parent
+//! end; under `symbol`, the symbol (unit BS).  The cases of the rule, each
 //! answer computed by hand from `sql/test_input_adversarial_cases.sql` (its
 //! /body section, and the rows its header names for §4h's decided queries).
 //!
@@ -81,11 +82,13 @@ fn a_header_of_prototypes_lists_them_and_answers_only_through_bodies() {
         r#"file("/body/inc/bd.h") { has func symbol { "bd_callee" } }"#,
         &[&[10081], &[40010, 40050], &[40030]],
     );
-    // `symbol` per line: bd_fn's line to bd_type counts from 40010, not
-    // from its prototype; bd_ext has no instance with a body anywhere.
+    // `symbol` asks the symbol as a whole (unit BS): bd_fn has a body
+    // (40010), so the lines of both its instances count, and its prototype
+    // 40011 witnesses the line to bd_type as its definition does; bd_ext
+    // has no instance with a body anywhere and is not asked.
     expect(
         r#"file("/body/inc/bd.h") { has func symbol { "bd_type" } }"#,
-        &[&[10081], &[40010], &[40020]],
+        &[&[10081], &[40010, 40011], &[40020]],
     );
 }
 
@@ -166,5 +169,68 @@ fn the_decided_queries_of_law_m_keep_their_answers() {
     expect(
         r#"func("hyperv_cleanup") symbol { "hv_set_msr" ; "__weak" }"#,
         &[&[200, 201], &[210], &[220]],
+    );
+}
+
+// UNDER `symbol` THE SYMBOL IS ASKED AS A WHOLE (unit BS; `DECISIONS.md`
+// §4j, 2026-12-23).  /body/inc/bs.h (84) holds bs_mutex 40110,
+// BS_DEFINE_MUTEX 40120 (its text names bs_mutex), the `extern` of bs_lock
+// 40131 (names bs_mutex), bs_ptype 40140 and the prototype of bs_proto 40151
+// (names bs_ptype); /body/bs.c (85) holds bs_lock's definition 40130, made
+// by `BS_DEFINE_MUTEX(bs_lock)` (names the macro only), and bs_proto's
+// definition 40150 (names bs_lock, not bs_ptype), and bs_plain 40160, a
+// variable defined with no macro (names bs_mutex).
+
+/// The `cgroup_mutex` shape: the definition of a variable made through a
+/// macro owns no line to its type; its `extern` names it.  Unmarked, the
+/// `extern` is a declaration and is not asked: empty.  Marked, the symbol
+/// has a body (40130), so the lines of all its instances count: kept,
+/// through the `extern`'s line, which witnesses it (a statement keeps the
+/// rows that witness its lines, as a marked statement kept through a
+/// definition's line does: `hyperv_cleanup` keeps 200 and 201, not 202).
+#[test]
+fn under_symbol_a_declaration_counts_when_the_symbol_has_a_body() {
+    expect(r#"data("bs_lock") { "bs_mutex" }"#, &[&[], &[]]);
+    expect(
+        r#"data("bs_lock") symbol { "bs_mutex" }"#,
+        &[&[40131], &[40110]],
+    );
+    // Listed from: both instances list what they name.
+    expect(
+        r#"data("bs_lock") { }"#,
+        &[&[40130, 40131], &[40110, 40120]],
+    );
+    // A statement that names no data, marked: bs_lock through its `extern`,
+    // bs_plain through its definition.
+    expect(
+        r#"data symbol { "bs_mutex" }"#,
+        &[&[40131, 40160], &[40110]],
+    );
+    // Unmarked, the `extern` is not asked: bs_plain alone.
+    expect(r#"data { "bs_mutex" }"#, &[&[40160], &[40110]]);
+}
+
+/// A symbol only declared everywhere has no body, so under `symbol` it is
+/// not asked either: bd_ext's prototype 40041 names bd_type, empty.
+#[test]
+fn under_symbol_a_symbol_only_declared_is_not_asked() {
+    expect(r#"func("bd_ext") symbol { "bd_type" }"#, &[&[], &[]]);
+    expect(r#""bd_ext" symbol { "bd_type" }"#, &[&[], &[]]);
+}
+
+/// The positive dual of a marked `no`: a function whose prototype names a
+/// type its definition does not is kept by `symbol { "that type" }`, from
+/// the prototype's line; unmarked, the prototype is not asked.
+#[test]
+fn under_symbol_a_prototype_line_counts() {
+    expect(r#"func("bs_proto") { "bs_ptype" }"#, &[&[], &[]]);
+    expect(
+        r#"func("bs_proto") symbol { "bs_ptype" }"#,
+        &[&[40151], &[40140]],
+    );
+    // The definition's own line still counts.
+    expect(
+        r#"func("bs_proto") symbol { "bs_lock" }"#,
+        &[&[40150], &[40130, 40131]],
     );
 }

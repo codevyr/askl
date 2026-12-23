@@ -28,8 +28,8 @@ use diesel::pg::Pg;
 use diesel::prelude::*;
 
 use super::fragments::{
-    enclosing_join, has_body, has_body_column, parent_decls_hold_the_reference, parent_decls_on,
-    sits_in, Hint, RefRow,
+    enclosing_join, has_body_column, parent_decls_hold_the_reference, parent_decls_on, sits_in,
+    Hint, RefRow,
 };
 use super::mixins::{
     EphSqlFragment, EphVisibility, ParentsQuery, PARENT_DECLS_ALIAS, PARENT_SYMBOLS_ALIAS,
@@ -175,7 +175,8 @@ pub(crate) fn walk_points_paired(
 /// reference names stays with the declaration it sits in, so the core keeps
 /// the seed's rows from the pairs that survive instead of testing them back.
 /// The declaration is the line's parent end and is read only with a body
-/// ([`has_body`], unit BE).
+/// ([`has_body`](super::fragments::has_body), unit BE), or, where its statement says `symbol`, only when
+/// it or its symbol has one (`EphSqlBuilder::starts_line`, unit BS).
 pub(crate) fn walk_referring_paired(
     points: &Relation,
     far_by_symbol: bool,
@@ -185,11 +186,12 @@ pub(crate) fn walk_referring_paired(
         .sql("SELECT pt.near_symbol AS near_symbol, pd.symbol AS symbol, pd.id AS id, ")
         .thing_in("pd", far_by_symbol)
         .sql(format!(
-            " AS thing FROM {points} pt {around} WHERE {body} AND ",
+            " AS thing FROM {points} pt {around} WHERE ",
             points = points.name(),
             around = enclosing_join(RefRow::projected("pt"), "index.symbol_instances", "pd"),
-            body = has_body("pd")
         ))
+        .starts_line("pd", far_by_symbol, vis)
+        .sql(" AND ")
         .eph_visibility("pd.layer", vis)
         .build()
 }

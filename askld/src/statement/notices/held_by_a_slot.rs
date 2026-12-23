@@ -48,6 +48,7 @@ pub(super) async fn held_by_a_slot(
         .find_parent_instance_ids(
             &targets,
             child.stands_for_symbols(),
+            parent.stands_for_symbols(),
             Edge::references(RefTest::relation(Relation::Holds)),
             &Traversal::default(),
             &NodePredicate::and(vec![]),

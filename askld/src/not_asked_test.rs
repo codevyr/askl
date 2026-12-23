@@ -254,3 +254,82 @@ fn a_read_past_its_row_bound_says_at_least_and_reads_no_more() {
         notices.len()
     );
 }
+
+// UNDER `symbol` THE SYMBOL IS ASKED AS A WHOLE (unit BS; `DECISIONS.md`
+// §4j, 2026-12-23), on the fixture's /body/inc/bs.h and /body/bs.c rows
+// (`reference_answer/body_rule.rs` names them): bs_lock is defined by
+// `BS_DEFINE_MUTEX(bs_lock)` (40130, no line to bs_mutex) and declared
+// `extern struct bs_mutex bs_lock;` (40131); bs_plain (40160) is defined
+// naming bs_mutex (40110).
+
+/// A, and the query it offers: `data { "bs_mutex" }` asks bs_plain and
+/// meets bs_lock only through its `extern`, which is not asked; bs_lock has
+/// a body elsewhere, so the sentence counts it and offers `data symbol`.
+/// That query, run, finds the symbol counted: under `symbol` the `extern`'s
+/// line counts, since the symbol has a body.
+#[test]
+fn the_query_a_partly_asked_answer_offers_finds_what_it_counted() {
+    let res = run_query(TEST_INPUT_ADVERSARIAL_CASES, r#"data { "bs_mutex" }"#);
+    assert_eq!(instances(&res), vec![40110, 40160], "{:?}", messages(&res));
+    assert_eq!(
+        only_declared(&res),
+        vec![
+            r#"1 symbol in `data` is only declared here, so `{ "bs_mutex" }` was not asked of it: write `data symbol` to ask its definition."#
+        ]
+    );
+    let res = run_query(
+        TEST_INPUT_ADVERSARIAL_CASES,
+        r#"data symbol { "bs_mutex" }"#,
+    );
+    assert_eq!(
+        instances(&res),
+        vec![40110, 40131, 40160],
+        "{:?}",
+        messages(&res)
+    );
+    assert_eq!(only_declared(&res), Vec::<String>::new());
+}
+
+/// C OF A MARKED STATEMENT: bd_ext is only declared everywhere, so under
+/// `symbol` too its braces have nothing to ask, and the sentence names the
+/// statement with its mark, as every message names a statement: by its
+/// words.
+#[test]
+fn a_marked_statement_only_declared_everywhere_says_so() {
+    let res = run_query(
+        TEST_INPUT_ADVERSARIAL_CASES,
+        r#"func("bd_ext") symbol { "bd_type" }"#,
+    );
+    assert_eq!(instances(&res), Vec::<i64>::new());
+    assert_eq!(
+        messages(&res),
+        vec![
+            r#"`func("bd_ext") symbol` is only declared in this index: it has no body to ask about `{ "bd_type" }`."#
+        ]
+    );
+    assert_eq!(res.warnings[0].span.as_str(), r#"func("bd_ext") symbol"#);
+}
+
+/// THE 12-11 SENTENCE ON THE `cgroup_mutex` SHAPE: unmarked, bs_lock's
+/// braces are asked of its definition only, which names the macro, not
+/// bs_mutex: empty.  The marked query finds the `extern`'s line, so the
+/// note offers it; run, it keeps bs_lock through that line.
+#[test]
+fn a_variable_made_by_a_macro_is_offered_the_mark() {
+    let res = run_query(
+        TEST_INPUT_ADVERSARIAL_CASES,
+        r#"data("bs_lock") { "bs_mutex" }"#,
+    );
+    assert_eq!(instances(&res), Vec::<i64>::new());
+    assert_eq!(
+        messages(&res),
+        vec![
+            r#"`data("bs_lock")` matched symbols, but none of them also relate to `"bs_mutex"`. Another instance of the same symbol does: write `data("bs_lock") symbol`."#
+        ]
+    );
+    let res = run_query(
+        TEST_INPUT_ADVERSARIAL_CASES,
+        r#"data("bs_lock") symbol { "bs_mutex" }"#,
+    );
+    assert_eq!(instances(&res), vec![40110, 40131], "{:?}", messages(&res));
+}

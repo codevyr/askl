@@ -47,7 +47,9 @@
   declaration is not a caller. A required child asks only an instance that
   has a body (a definition, a file that was read): a prototype, an `extern`
   or a comment is never kept through it, even where its signature names the
-  child; write `symbol` on the parent to ask its definition elsewhere.
+  child; write `symbol` on the parent to ask the symbol as a whole: when
+  it has a body anywhere, the lines of all its instances count, a
+  declaration's too.
   The answer says so where it matters: "N symbols in `…` are only
   declared here" where a definition exists elsewhere, "`…` is only declared
   in this index" where none does, and "the `…` index states no bodies"

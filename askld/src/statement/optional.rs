@@ -259,6 +259,7 @@ pub(crate) async fn read(
                 .find_parent_instance_ids(
                     &from.rows,
                     from.by_symbol,
+                    statement.stands_for_symbols(),
                     from.edge,
                     &traversal,
                     test,
@@ -350,6 +351,7 @@ pub(crate) async fn read(
                     .find_parent_instance_ids(
                         &from.rows,
                         from.by_symbol,
+                        statement.stands_for_symbols(),
                         from.edge,
                         &folded,
                         test,

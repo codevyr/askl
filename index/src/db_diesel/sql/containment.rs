@@ -54,7 +54,7 @@ use diesel::pg::Pg;
 use diesel::prelude::*;
 use diesel::query_builder::QueryFragment;
 
-use super::fragments::{contains, has_body, has_body_column};
+use super::fragments::{contains, has_body_column};
 use super::mixins::{
     EphSqlFragment, EphVisibility, HasChildrenQuery, HasParentsRowSqlType,
     CONTAINED_INSTANCE_ALIAS, CONTAINED_SYMBOL_ALIAS, CONTAINED_TYPE_ALIAS,
@@ -664,9 +664,10 @@ pub(crate) fn has_role_cte_body(
 /// theirs here.
 ///
 /// THE HOLDER STARTS THE LINE ONLY WITH A BODY (unit BE,
-/// [`has_body`]): every walk here is a line of a core, which selects its
+/// [`has_body`](super::fragments::has_body)): every walk here is a line of a core, which selects its
 /// parent; the holder is the step's row (`rows_container`, by its column
-/// [`has_body_column`]) or the instance read here.
+/// [`has_body_column`]) or the instance read here (under `symbol`, when it
+/// or its symbol has one: `EphSqlBuilder::starts_line`, unit BS).
 ///
 /// [`EphSqlBuilder::thing_in`]: super::mixins::EphSqlBuilder::thing_in
 pub(crate) fn has_pairs_from_rows(
@@ -676,13 +677,14 @@ pub(crate) fn has_pairs_from_rows(
     vis: &EphVisibility,
 ) -> EphSqlFragment<diesel::sql_types::BigInt> {
     // The holder is the line's parent end, and starts it only with a body
-    // (unit BE): the step's row, by its column, or the instance read here.
-    let (held, holder_has_body) = if rows_container {
-        (contains("c", "o"), has_body_column("c"))
+    // (unit BE): the step's row, by its column, or the instance read here,
+    // which under `symbol` starts it when its symbol has one (unit BS).
+    let held = if rows_container {
+        contains("c", "o")
     } else {
-        (contains("o", "c"), has_body("o"))
+        contains("o", "c")
     };
-    EphSqlFragment::<diesel::sql_types::BigInt>::builder()
+    let head = EphSqlFragment::<diesel::sql_types::BigInt>::builder()
         .sql(
             "SELECT c.id AS near, c.symbol AS near_symbol, c.thing AS near_thing, \
              o.symbol AS symbol, o.id AS id, ",
@@ -691,8 +693,14 @@ pub(crate) fn has_pairs_from_rows(
         .sql(format!(
             " AS thing FROM {rows} c \
              JOIN index.symbol_instances o ON o.object_id = c.object_id AND {held} \
-             JOIN index.symbols os ON os.id = o.symbol WHERE {holder_has_body} AND "
-        ))
+             JOIN index.symbols os ON os.id = o.symbol WHERE "
+        ));
+    let head = if rows_container {
+        head.sql(has_body_column("c"))
+    } else {
+        head.starts_line("o", far_by_symbol, vis)
+    };
+    head.sql(" AND ")
         .eph_visibility("o.layer", vis)
         .sql(" AND ")
         .eph_visibility("os.layer", vis)

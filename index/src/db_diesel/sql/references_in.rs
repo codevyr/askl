@@ -42,7 +42,7 @@ use super::mixins::{
     ChildrenQuery, EphSqlFragment, EphVisibility, PARENT_DECLS_ALIAS, PARENT_SYMBOLS_ALIAS,
 };
 use super::reference_test::{and_passes, under_test};
-use super::relation::{InstanceSet, Relation, RelationName, Spliced};
+use super::relation::{hashed_in, InstanceSet, Relation, RelationName, Spliced};
 use super::AskSide;
 use crate::edge::RefTest;
 use crate::models_diesel::{Object, Symbol, SymbolRef};
@@ -576,7 +576,9 @@ pub(crate) fn role_body(
 /// seed's statement says `symbol`, `near_by_symbol`), and the symbol the
 /// reference names.  One row per reference, as the role, so the walk's
 /// budget counts what it counted.  The seed instance is the line's parent
-/// end and starts it only with a body ([`has_body`], unit BE).
+/// end and starts it only with a body ([`has_body`], unit BE); where the
+/// seed says `symbol`, only when its symbol has one (unit BS): the seed's
+/// rows, a step of the read, say so in their column [`has_body_column`].
 pub(crate) fn walk_referred_pairs(
     seed: &InstanceSet,
     test: RefTest,
@@ -584,6 +586,13 @@ pub(crate) fn walk_referred_pairs(
     vis: &EphVisibility,
 ) -> Box<dyn diesel::query_builder::QueryFragment<Pg> + Send> {
     let builder = EphSqlFragment::<diesel::sql_types::BigInt>::builder();
+    let starts = match seed {
+        InstanceSet::Of(rows) if near_by_symbol => hashed_in(
+            "pd.id",
+            &format!("SELECT r.id FROM {rows} r WHERE {}", has_body_column("r")),
+        ),
+        _ => has_body("pd"),
+    };
     Box::new(
         builder
             .sql("SELECT pd.id AS near, pd.symbol AS near_symbol, ")
@@ -591,7 +600,7 @@ pub(crate) fn walk_referred_pairs(
             .sql(format!(
                 " AS near_thing, sr.to_symbol AS symbol FROM index.symbol_refs sr {} WHERE {} AND ",
                 enclosing_join(RefRow::stored("sr"), "index.symbol_instances", "pd"),
-                has_body("pd")
+                starts
             ))
             .eph_visibility("sr.layer", vis)
             .sql(" AND ")

@@ -190,8 +190,14 @@ statements; a `{` must be on the same line as its words to attach.
   through a required child. The same holds for
   the statements found through a named child (`{ { "kfree" } }`). A child
   listed from its parent asks nothing: `"vfs_read" { }` lists what a
-  prototype names too. `symbol` asks the definition elsewhere:
-  `… { has func symbol { "kfree" } }`.
+  prototype names too.
+- **Under `symbol` the symbol is asked as a whole**: when one of its
+  instances has a body anywhere, the lines of ALL its instances count, the
+  declarations' too: `… { has func symbol { "kfree" } }` asks the
+  definition elsewhere, and `data("cgroup_mutex") symbol { "mutex" }` is
+  kept through `extern struct mutex cgroup_mutex;`, though the definition
+  `DEFINE_MUTEX(cgroup_mutex)` names only the macro. A symbol only declared
+  everywhere has no body and is not asked, with the word or without.
 - A module, a directory, a Go package is one thing, with or without the
   word, however many files it spans. A label use `#a` stands for the
   instances its label found; `#a symbol` for their symbols.
@@ -208,8 +214,9 @@ statements; a `{` must be on the same line as its words to attach.
     exists elsewhere; a count that a read's limit stopped says "at least".
   - "`func("printf")` is only declared in this index: it has no body to
     ask about `{ "size_t" }`." → the empty answer is about the index: no
-    instance of that statement has a body to ask. Nothing in the braces
-    can change it; list what its declaration names with `{ }` instead.
+    instance of that statement has a body to ask (said of
+    `func("printf") symbol` too). Nothing in the braces can change it;
+    list what its declaration names with `{ }` instead.
   - "the `linux` index states no bodies, so `type("file")` could not be
     asked about `{ has field("f_op") }`: index the project again with a
     current indexer." → the index is older than the rule: its instances
