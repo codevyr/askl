@@ -1,0 +1,56 @@
+# golden answers of adversarial_test::calls_or_not_calls_is_not_true_of_an_unknown_pair; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact adversarial_test::calls_or_not_calls_is_not_true_of_an_unknown_pair ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    "x" { refs and (calls or not calls) }
+answer:
+    edge 2001/20010 -> 2011/20110 at file 51 110..112
+    edge 2001/20010 -> 2013/20130 at file 51 130..132
+    edge 2001/20010 -> 2014/20140 at file 51 140..142
+    edge 2001/20010 -> 2014/20140 at file 51 150..152
+    node 20010 of 2001 "x" path=x type=7 scope=Some(1) leaf="x" folded=false layer=1000002 | itype=1 obj=51 "/ucx/r.c" range=[100,300) nest=1 dfs=2048..3072 name=- sig=- content=[100,300) | project=2 "ucx" root=1000002 | [0..3 "\"x\"" sym_lim=None list_lim=None]
+    node 20110 of 2011 "t1" path=t1 type=6 scope=Some(1) leaf="t1" folded=false layer=1000002 | itype=1 obj=51 "/ucx/r.c" range=[1100,1110) nest=1 dfs=3072..4096 name=- sig=- content=[1100,1110) | project=2 "ucx" root=1000002 | [6..35 "refs and (calls or not calls)" sym_lim=None list_lim=None]
+    node 20130 of 2013 "t3" path=t3 type=6 scope=Some(1) leaf="t3" folded=false layer=1000002 | itype=1 obj=51 "/ucx/r.c" range=[1300,1310) nest=1 dfs=5120..6144 name=- sig=- content=[1300,1310) | project=2 "ucx" root=1000002 | [6..35 "refs and (calls or not calls)" sym_lim=None list_lim=None]
+    node 20140 of 2014 "t4" path=t4 type=6 scope=Some(1) leaf="t4" folded=false layer=1000002 | itype=1 obj=51 "/ucx/r.c" range=[1400,1410) nest=1 dfs=6144..7168 name=- sig=- content=[1400,1410) | project=2 "ucx" root=1000002 | [6..35 "refs and (calls or not calls)" sym_lim=None list_lim=None]
+    stated 2001 -> 2011: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
+    stated 2001 -> 2013: Stated { roles: Roles(2), plain: true, declares: false, holds: false }
+    stated 2001 -> 2014: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
+warnings:
+    PassedOver at 0..3 "\"x\"": "`refs and (calls or not calls)` passed over 1 symbol that `\"x\"` names without stating a role: `t2`. Whether it is what `refs and (calls or not calls)` asks for is not known; `refs` in its place lists it" token=None suggestions=[] name_exists=false
+layers:
+probes:
+    resolved=Some(1) "\"x\" { refs and (calls or not calls) }"
+sql:
+    1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[20010,20110,20130,20140]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+    1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'x'; int8[] ARRAY[20010]; int8 2
+    1x cached/Persistent #961c63c6663bde08 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[2001,2011,2013,2014]; int4 10; int8 1001
+    1x cached/Persistent #97b9dd77f5ef23c8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 1
+    1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[20010,20110,20130,20140]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+    1x cached/Persistent #e8c3445b8e058b45 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
+        binds: int8[] ARRAY[2011,2013,2014]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20010]; int8 1001
+    1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20010]; int8 1001
+    1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20110,20130,20140]; int8 1001
+    1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20110,20130,20140]; int8 4
+    1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20120]; int8 1001
+    2x cached/Plain #18b89c619126e59f "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
+        binds: int8[] ARRAY[20010]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20010]; int4 5; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20010]; int8[] ARRAY[1000001,1000002]; int4 5; int4 4; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 10001; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 1; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 1
+    1x cached/Plain #229e6c2cee5a5603 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'x'; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'x'
+    1x cached/Plain #51f9f98967ab85ab "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
+        binds: int8[] ARRAY[20010]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20010]; int4 5; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20010]; int8[] ARRAY[1000001,1000002]; int4 5; int4 4; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 10001; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 1; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 1
+    1x cached/Plain #5cf35e17594e2793 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
+        binds: int8[] ARRAY[20010]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20010]; int4 5; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20010]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20010]; int8[] ARRAY[1000001,1000002]; int4 5; int4 4; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 10001; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 1; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 1
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+    1x cached/Plain #cb4ed148fb470185 "SELECT \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_"
+        binds: 

@@ -22,7 +22,7 @@
 //! tests that hold the engine to the oracle pass a listed query through
 //! [`unless_known`].
 
-use super::corpus::{Case, ADVERSARIAL, CORPUS, LAW, NO, SET};
+use super::corpus::{Case, ADVERSARIAL, CORPUS, LAW, NO, PAIR, SET};
 use super::{made_layers, reference_answer, reference_answer_layered, MadeLayers, ReferenceAnswer};
 use crate::cfg::ControlFlowGraph;
 use crate::diagnostic::{Cut, DiagnosticKind};
@@ -48,15 +48,16 @@ pub(super) struct Known {
 /// BO pinned here agree.
 pub(super) const KNOWN: &[Known] = &[];
 
-/// NOT COMPARED UNTIL UNITS PA2 AND TT1: the engine refuses a query whose
-/// relationship expression is decided on the pair when it runs ("`calls and
-/// writes` is not supported yet: the engine cannot run it"), while the
-/// oracle answers it (point 3).  One condition, for every such query
-/// ([`crate::statement::not_run_yet`]); it goes with the refusal.
-const NOT_RUN_UNTIL_PA2: &str = "the engine reads a pair expression from units PA2 and TT1";
+/// NOT COMPARED UNTIL UNIT TT1: the engine refuses a query whose
+/// relationship expression is decided on the pair over two tables when it
+/// runs ("`has and not refs` is not supported yet: the engine cannot run
+/// it"), while the oracle answers it (point 3).  One condition, for every
+/// such query ([`crate::statement::not_run_yet`]); it goes with the refusal.
+/// A group expression runs from unit PA2 and is compared.
+const NOT_RUN_UNTIL_TT1: &str = "the engine reads a two-table pair expression from unit TT1";
 
-/// Whether the engine refuses `query` when it runs, until units PA2 and TT1.
-fn not_run_until_pa2(query: &str) -> bool {
+/// Whether the engine refuses `query` when it runs, until unit TT1.
+fn not_run_until_tt1(query: &str) -> bool {
     let Ok(ast) = crate::parser::parse(query) else {
         return false;
     };
@@ -93,7 +94,7 @@ enum Outcome {
     NotSupported(String),
     /// The oracle answers and the engine refuses.
     EngineRefuses(String),
-    /// Not compared, for the one stated reason ([`NOT_RUN_UNTIL_PA2`]).
+    /// Not compared, for the one stated reason ([`NOT_RUN_UNTIL_TT1`]).
     NotCompared(&'static str),
     /// Anything else: the details.
     Differs(String),
@@ -254,6 +255,7 @@ fn the_oracle_agrees_with_the_engine_wherever_the_engine_is_whole() {
         .chain(LAW.iter())
         .chain(NO.iter())
         .chain(SET.iter())
+        .chain(PAIR.iter())
         .collect();
     // A known disagreement found by another test is run here too.
     let extra: Vec<Case> = KNOWN
@@ -276,8 +278,8 @@ fn the_oracle_agrees_with_the_engine_wherever_the_engine_is_whole() {
         let mut indexes: HashMap<&str, index::db_diesel::Index> = HashMap::new();
         let mut out = Vec::new();
         for case in &cases {
-            if not_run_until_pa2(case.query) {
-                out.push((*case, Outcome::NotCompared(NOT_RUN_UNTIL_PA2)));
+            if not_run_until_tt1(case.query) {
+                out.push((*case, Outcome::NotCompared(NOT_RUN_UNTIL_TT1)));
                 continue;
             }
             // A query the plain oracle does not answer is run when it makes

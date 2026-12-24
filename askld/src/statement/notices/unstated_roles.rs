@@ -335,8 +335,16 @@ async fn undecided_from(
             candidates.iter().map(|row| row.instance_id()).collect(),
             instances.is_cut(),
         );
-        let Some(kept) =
-            kept_by_other_edges(asked_statement, child, asked, candidate_rows, ctx, cfg).await?
+        let Some(kept) = kept_by_other_edges(
+            asked_statement,
+            child,
+            asked,
+            OPTIONAL_NARROWS,
+            candidate_rows,
+            ctx,
+            cfg,
+        )
+        .await?
         else {
             continue;
         };
@@ -362,6 +370,10 @@ async fn undecided_from(
     Ok(said)
 }
 
+/// Notice 3 tests a candidate against every statement below the asked one,
+/// an optional one too (as it always did).
+const OPTIONAL_NARROWS: bool = true;
+
 /// Which of `candidates` -- rows the asked statement would gain with `refs`
 /// on the edge to `child` -- its OTHER edges would keep.  `None` when a
 /// neighbour has no settled rows to test against, or the test could not be
@@ -370,6 +382,7 @@ async fn kept_by_other_edges(
     asked_statement: &Rc<Statement>,
     child: &Rc<Statement>,
     asked: Asked,
+    optional_narrow: bool,
     mut candidates: Operand<SymbolInstanceId>,
     ctx: &ExecutionContext,
     cfg: &ControlFlowGraph,
@@ -388,6 +401,11 @@ async fn kept_by_other_edges(
     for below in asked_statement.children() {
         if asked == Asked::Parent && statement_key(&below) == statement_key(child) {
             continue; // the edge being asked about
+        }
+        // An optional statement below lists from the rows and keeps every
+        // one of them (unit PA2 reads it so; notice 3 as it always did).
+        if !optional_narrow && below.get_state().role == Role::Optional {
+            continue;
         }
         let edge = below.edge_expr().row_test();
         others.push((below, edge, AskSide::Parents));
@@ -546,5 +564,467 @@ fn undecided(
                 },
             )
         }
+    }
+}
+
+/// WHAT A LINE DECIDED ON THE PAIR LEFT UNDECIDED (unit PA2; `DECISIONS.md`
+/// "The pair test", the undecided sentence): the pairs a reference that
+/// states no role leaves unknown, which the answer neither keeps nor shows
+/// (a pair is kept only on what is known).  Read as notice 3 reads what a
+/// role word passed over ([`unstated_roles`]), from the end that does not
+/// depend on the line, and with the line itself: the asked end's rows whose
+/// pair is UNKNOWN (`PairKeep::Unknown`, the grouped read of the derive),
+/// less the symbols a pair known true reaches, less what the statement's
+/// other lines would not keep.  Every kind of target is counted (the
+/// owner's choice of 12-24: "counting every target kind").  Both reads take
+/// the rows as things (`Drivers::Things`): a pair is judged over every
+/// place of its parent thing, never over some of them.
+///
+/// Per project, as notice 3: an index that states no roles makes a positive
+/// expression unknown on every pair, and says so once with decision 9's
+/// sentence, the expression in place of the word; an expression with `not`
+/// is not folded there (the chair's reading, point 4) and gets the
+/// undecided sentence.
+pub(super) async fn pair_undecided(
+    child: &Rc<Statement>,
+    parent: &Rc<Statement>,
+    asked_for: &Relationship,
+    nf: &index::edge::EdgeNf,
+    ctx: &ExecutionContext,
+    cfg: &ControlFlowGraph,
+) -> anyhow::Result<Vec<String>> {
+    let targets = (parent, child, Asked::Child);
+    let sources = (child, parent, Asked::Parent);
+    let directions = if parent.command().own_words().is_none() {
+        [sources, targets]
+    } else {
+        [targets, sources]
+    };
+    for (end, across, asked) in directions {
+        let Some(from) = rows_to_read_from(end, across, ctx, cfg).await? else {
+            continue;
+        };
+        let said = pair_undecided_from(child, parent, asked_for, nf, from, asked, ctx, cfg).await?;
+        if !said.is_empty() {
+            return Ok(said);
+        }
+    }
+    Ok(vec![])
+}
+
+/// [`pair_undecided`] read from one end: `from` are that end's rows, `asked`
+/// the other end.
+#[allow(clippy::too_many_arguments)]
+async fn pair_undecided_from(
+    child: &Rc<Statement>,
+    parent: &Rc<Statement>,
+    asked_for: &Relationship,
+    nf: &index::edge::EdgeNf,
+    from: Operand<SymbolInstanceId>,
+    asked: Asked,
+    ctx: &ExecutionContext,
+    cfg: &ControlFlowGraph,
+) -> anyhow::Result<Vec<String>> {
+    use index::db_diesel::pair_verdict::{PairKeep, PairTest};
+    use index::db_diesel::DeriveLine;
+    let asked_statement = match asked {
+        Asked::Child => child,
+        Asked::Parent => parent,
+    };
+    let from_by_symbol = match asked {
+        Asked::Child => parent,
+        Asked::Parent => child,
+    }
+    .stands_for_symbols();
+    let Some(own) = predicate(asked_statement) else {
+        return Ok(vec![]);
+    };
+    if !cfg.index.has_symbol_matching(&own, &ctx.eph).await? {
+        return Ok(vec![]);
+    }
+    let line = |keep: PairKeep| DeriveLine {
+        edge: child.edge_expr().row_test(),
+        pair: Some(PairTest::new(nf.clone(), keep)),
+    };
+    let expression = asked_for.written().unwrap_or_default();
+    let folded = nf.negates_nothing() && nf.needs_a_stated_role();
+
+    let states = cfg.index.what_projects_state().await?;
+    let mut by_project: BTreeMap<String, (ProjectStates, Vec<SymbolInstanceId>)> = BTreeMap::new();
+    for row in cfg
+        .index
+        .instances_matching(&NodePredicate::new(ids_leaf(bound(&from))), &ctx.eph)
+        .await?
+    {
+        let Some(state) = states.iter().find(|s| s.project == row.project) else {
+            continue;
+        };
+        by_project
+            .entry(state.name.clone())
+            .or_insert_with(|| (state.clone(), Vec::new()))
+            .1
+            .push(row.instance_id());
+    }
+    let from_cut = from.is_cut();
+    let drivers = Drivers::Things {
+        by_symbol: from_by_symbol,
+    };
+    let mut said = Vec::new();
+    for (project, (state, rows)) in by_project {
+        let from = Operand::as_given(rows, from_cut);
+        if !state.states_roles && folded {
+            // Decision 9: nothing in this index states a role, so the
+            // expression cannot be true there.  Said when it ran into a
+            // reference there (one row is enough to know).
+            let mut one = ctx.eph.clone();
+            one.set_read_cap(1);
+            let met = related(
+                asked,
+                asked_statement,
+                &from,
+                line(PairKeep::Unknown),
+                vec![own.filter().clone()],
+                drivers,
+                &one,
+                cfg,
+            )
+            .await?;
+            if !met.is_empty() || met.is_cut() {
+                said.push(format!(
+                    "the `{project}` index states no roles; `{expression}` cannot match there. \
+                     `refs` in place of `{expression}` lists its references",
+                ));
+            }
+            continue;
+        }
+        let instances = related(
+            asked,
+            asked_statement,
+            &from,
+            line(PairKeep::Unknown),
+            vec![own.filter().clone()],
+            drivers,
+            &ctx.eph,
+            cfg,
+        )
+        .await?;
+        let cut = instances.is_cut() || from_cut;
+        if instances.is_empty() {
+            if cut {
+                said.push(pair_uncounted(&expression, asked, parent, child));
+            }
+            continue;
+        }
+        // Less the symbols a pair known true reaches from the same end:
+        // shown, not passed over.
+        let found = related(
+            asked,
+            asked_statement,
+            &from,
+            line(PairKeep::Sure),
+            vec![own.filter().clone()],
+            drivers,
+            &ctx.eph,
+            cfg,
+        )
+        .await?;
+        if found.is_cut() {
+            continue;
+        }
+        let found: HashSet<i64> = cfg
+            .index
+            .instances_matching(&NodePredicate::new(ids_leaf(bound(&found))), &ctx.eph)
+            .await?
+            .into_iter()
+            .map(|row| row.symbol)
+            .collect();
+        let matching = NodePredicate::and(vec![own.filter().clone(), ids_leaf(bound(&instances))]);
+        let candidates: Vec<_> = cfg
+            .index
+            .instances_matching(&matching, &ctx.eph)
+            .await?
+            .into_iter()
+            .filter(|row| !found.contains(&row.symbol))
+            .collect();
+        if candidates.is_empty() {
+            continue;
+        }
+        let candidate_rows = Operand::as_given(
+            candidates.iter().map(|row| row.instance_id()).collect(),
+            instances.is_cut(),
+        );
+        let Some(kept) = kept_by_other_edges(
+            asked_statement,
+            child,
+            asked,
+            false,
+            candidate_rows,
+            ctx,
+            cfg,
+        )
+        .await?
+        else {
+            continue;
+        };
+        let kept: HashSet<SymbolInstanceId> = kept.iter().collect();
+        let mut names: BTreeMap<String, i32> = BTreeMap::new();
+        for row in candidates
+            .into_iter()
+            .filter(|row| kept.contains(&row.instance_id()))
+        {
+            names.entry(row.name).or_insert(row.symbol_type);
+        }
+        if names.is_empty() {
+            continue;
+        }
+        said.push(match asked {
+            Asked::Child => pair_passed_over(&expression, &names, cut, parent, child),
+            Asked::Parent => pair_left_out(&expression, names.len(), cut, parent, child),
+        });
+    }
+    Ok(said)
+}
+
+/// The undecided sentence of a listing (the owner's text of 12-24): today's
+/// sentence with the expression in place of the word, "`refs and not calls`
+/// passed over 15 symbols that `"vfs_read"` names without stating a role:
+/// `size_t`, `EBADF`, `loff_t` and 12 more. Whether they are what `refs and
+/// not calls` asks for is not known; `refs` in its place lists them, and a
+/// type word (`refs and not calls func`) asks only what states a role."
+///
+/// THE WAY OUT, WHEN A TYPE WORD WOULD HELP: only when the statement wrote
+/// nothing beside its relationship words (it names no type), and some
+/// symbol passed over is of a kind whose references state no role on any
+/// index (a type, a macro: not a function, a field or data,
+/// [`CAN_STATE_A_ROLE`]), so that a type word leaves fewer undecided.  Known
+/// from the rows read, with no read of its own.  The word offered is the
+/// kind of most of those passed over that can state a role (`func` when
+/// none can).
+fn pair_passed_over(
+    expression: &str,
+    names: &BTreeMap<String, i32>,
+    at_least: bool,
+    parent: &Rc<Statement>,
+    child: &Rc<Statement>,
+) -> String {
+    const SHOWN: usize = 3;
+    let count = names.len();
+    let one = count == 1 && !at_least;
+    let mut listed = names
+        .keys()
+        .take(SHOWN)
+        .map(|name| format!("`{name}`"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    if count > SHOWN {
+        if at_least {
+            listed.push_str(" and more");
+        } else {
+            listed.push_str(&format!(" and {} more", count - SHOWN));
+        }
+    }
+    let how_many = counted(count, at_least, "symbol", "symbols");
+    let quoted = |text: &str| format!("`{}`", Diagnostic::quote(text));
+    let source = parent
+        .command()
+        .own_words()
+        .as_deref()
+        .map(quoted)
+        .unwrap_or_else(|| "it".to_string());
+    let matching = child
+        .command()
+        .own_words()
+        .as_deref()
+        .map(|text| format!(" matching {}", quoted(text)))
+        .unwrap_or_default();
+    let offer = match super::respelled(Some("refs"), &super::beside_the_word(child)) {
+        Some(text) => format!("`{text}` in its place"),
+        None => format!("`refs` in place of `{expression}`"),
+    };
+    let (what, lists) = if one {
+        ("it is", "lists it")
+    } else {
+        ("they are", "lists them")
+    };
+    let mut sentence = format!(
+        "`{expression}` passed over {how_many}{matching} that {source} names without stating \
+         a role: {listed}. Whether {what} what `{expression}` asks for is not known; {offer} \
+         {lists}"
+    );
+    let bare = matches!(super::beside_the_word(child), Some(None));
+    let narrows = names.values().any(|kind| !CAN_STATE_A_ROLE.contains(kind));
+    if bare && narrows {
+        let mut kinds: BTreeMap<i32, usize> = BTreeMap::new();
+        for kind in names.values().filter(|k| CAN_STATE_A_ROLE.contains(k)) {
+            *kinds.entry(*kind).or_default() += 1;
+        }
+        // The most of them; a function on a tie.
+        let most = kinds.values().copied().max().unwrap_or(0);
+        let word = if kinds.get(&SYMBOL_TYPE_FUNCTION).copied().unwrap_or(0) == most {
+            "func"
+        } else if kinds.get(&SYMBOL_TYPE_FIELD).copied().unwrap_or(0) == most {
+            "field"
+        } else {
+            "data"
+        };
+        sentence.push_str(&format!(
+            ", and a type word (`{expression} {word}`) asks only what states a role"
+        ));
+    }
+    sentence
+}
+
+/// The undecided sentence of a required line (parents left out): unit
+/// NO3's form for an unstated role, the expression in place of `no calls`:
+/// "2 symbols in `func` are left out: each refers to `"kfree"` without
+/// stating a role, so `refs and not calls` could not be decided for it.
+/// `refs "kfree"` in its place lists them."
+fn pair_left_out(
+    expression: &str,
+    count: usize,
+    at_least: bool,
+    parent: &Rc<Statement>,
+    child: &Rc<Statement>,
+) -> String {
+    let one = count == 1 && !at_least;
+    let how_many = counted(count, at_least, "symbol", "symbols");
+    let quoted = |text: &str| format!("`{}`", Diagnostic::quote(text));
+    let target = child
+        .command()
+        .own_words()
+        .as_deref()
+        .map(quoted)
+        .unwrap_or_else(|| "what it relates to".to_string());
+    let mut sentence = format!(
+        "{how_many} in `{}` {} left out: {} refers to {target} without stating a role, so \
+         `{expression}` could not be decided for it.",
+        Diagnostic::quote(&parent.command().name()),
+        if one { "is" } else { "are" },
+        if one { "it" } else { "each" },
+    );
+    if let Some(text) = super::respelled(Some("refs"), &super::beside_the_word(child)) {
+        sentence.push_str(&format!(
+            " `{text}` in its place lists {}.",
+            if one { "it" } else { "them" }
+        ));
+    }
+    sentence
+}
+
+/// The undecided sentence when the references were too many to read.
+fn pair_uncounted(
+    expression: &str,
+    asked: Asked,
+    parent: &Rc<Statement>,
+    child: &Rc<Statement>,
+) -> String {
+    let quoted = |text: &str| format!("`{}`", Diagnostic::quote(text));
+    let whose = match asked {
+        Asked::Child => format!(
+            "which {} makes",
+            parent
+                .command()
+                .own_words()
+                .as_deref()
+                .map(quoted)
+                .unwrap_or_else(|| "it".to_string())
+        ),
+        Asked::Parent => format!(
+            "made to {}",
+            child
+                .command()
+                .own_words()
+                .as_deref()
+                .map(quoted)
+                .unwrap_or_else(|| "it".to_string())
+        ),
+    };
+    format!(
+        "`{expression}` passed over more references than could be read here, {whose} without \
+         stating a role. Whether they are what `{expression}` asks for is not known"
+    )
+}
+
+/// AN EMPTY `and` (unit PA2; `DECISIONS.md` "The pair test", the owner's
+/// text of 12-24): "nothing `"vfs_read"` relates to is both `calls` and
+/// `has`, so `calls and has` keeps none: `calls or has` lists either".  Said
+/// only of a line whose expression is positive words joined by `and`, only
+/// on an empty answer, and only when the `or` of the same words was checked
+/// to find a row: one read from the parent's rows, bounded at one row.
+pub(super) async fn empty_and(
+    child: &Rc<Statement>,
+    parent: &Rc<Statement>,
+    asked_for: &Relationship,
+    ctx: &ExecutionContext,
+    cfg: &ControlFlowGraph,
+) -> anyhow::Result<Option<String>> {
+    let Some(pair) = child.edge_expr().pair() else {
+        return Ok(None);
+    };
+    let Some(atoms) = words_joined_by_and(pair.ast()) else {
+        return Ok(None);
+    };
+    let words: Vec<&str> = asked_for.words().iter().map(|word| word.text()).collect();
+    if words.len() != atoms.len() || words.len() < 2 {
+        return Ok(None);
+    }
+    let Some(from) = rows_to_read_from(parent, child, ctx, cfg).await? else {
+        return Ok(None);
+    };
+    let either = atoms
+        .iter()
+        .map(|atom| atom.edge())
+        .reduce(|a, b| a | b)
+        .expect("two words at least");
+    let Some(own) = predicate(child) else {
+        return Ok(None);
+    };
+    let mut one = ctx.eph.clone();
+    one.set_read_cap(1);
+    let found = related(
+        Asked::Child,
+        child,
+        &from,
+        either,
+        vec![own.filter().clone()],
+        Drivers::Things {
+            by_symbol: parent.stands_for_symbols(),
+        },
+        &one,
+        cfg,
+    )
+    .await?;
+    if found.is_empty() && !found.is_cut() {
+        return Ok(None);
+    }
+    let quoted: Vec<String> = words.iter().map(|w| format!("`{w}`")).collect();
+    let both = match quoted.as_slice() {
+        [a, b] => format!("both {a} and {b}"),
+        [rest @ .., last] => format!("all of {} and {last}", rest.join(", ")),
+        [] => unreachable!("two words at least"),
+    };
+    let expression = asked_for.written().unwrap_or_default();
+    let or_words = words.join(" or ");
+    let or_form = super::respelled(Some(&or_words), &super::beside_the_word(child))
+        .unwrap_or_else(|| or_words.clone());
+    Ok(Some(format!(
+        "nothing `{}` relates to is {both}, so `{expression}` keeps none: `{or_form}` lists {}",
+        Diagnostic::quote(&parent.command().name()),
+        if words.len() == 2 { "either" } else { "any" },
+    )))
+}
+
+/// The words of an expression that is positive words joined by `and`
+/// (`calls and writes`), in the order written; `None` for any other.
+fn words_joined_by_and(ast: &index::edge::EdgeAst) -> Option<Vec<index::edge::EdgeAtom>> {
+    use index::edge::EdgeAst;
+    match ast {
+        EdgeAst::Atom(atom) => Some(vec![*atom]),
+        EdgeAst::And(a, b) => {
+            let mut words = words_joined_by_and(a)?;
+            words.extend(words_joined_by_and(b)?);
+            Some(words)
+        }
+        _ => None,
     }
 }

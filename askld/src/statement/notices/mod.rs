@@ -110,7 +110,6 @@ use index::db_diesel::{
     CompositeFilter, Drivers, EphContext, NodePredicate, Operand, ProjectStates, Set,
     SymbolInstanceIdMixin, Traversal, TraversalMode, Way, Whole,
 };
-use index::edge::Edge;
 use index::roles::{Relation, Roles};
 use index::symbols::SymbolInstanceId;
 
@@ -137,7 +136,7 @@ use self::no_such_rows::no_such_rows;
 use self::not_a_source::not_a_source;
 use self::passed_over_relations::passed_over_relations;
 use self::slots_passed_over::slots_passed_over;
-use self::unstated_roles::unstated_roles;
+use self::unstated_roles::{empty_and, pair_undecided, unstated_roles};
 
 pub use self::not_asked::{LOOKED_FOR_A_BODY, NOT_ASKED_READS, NOT_ASKED_REFERENCES};
 
@@ -255,6 +254,18 @@ fn predicate(statement: &Rc<Statement>) -> Option<NodePredicate> {
     statement.predicate().for_notice().cloned()
 }
 
+/// THE LINE TO `child` DECIDED ON THE PAIR (unit PA2): its expression's
+/// normal form, for a group expression (`calls and writes`, `refs and not
+/// calls`), which the engine runs; `None` for a row test and for a
+/// two-table expression (refused until unit TT1).
+pub(crate) fn group_expression(child: &Statement) -> Option<index::edge::EdgeNf> {
+    child
+        .edge_expr()
+        .pair()
+        .filter(|pair| pair.class() == index::edge::EdgeClass::Group)
+        .map(|pair| pair.normal_form().clone())
+}
+
 /// Whether the edge between `child` and its parent carries a role word and
 /// no `refs` beside it to admit what states nothing: where notice 3
 /// ([`unstated_roles`]) is worked out, empty answer or not, reading the
@@ -304,6 +315,38 @@ pub(super) async fn notices(
         // The edge, and the words of the query that asked for it.  A scope
         // that wrote none (the bare `{ }`) passed over nothing.
         let asked = child.relationship();
+        // A LINE DECIDED ON THE PAIR (unit PA2): what its pairs left
+        // undecided, and an empty `and`; the notices of a row test's words
+        // read the line by one row and are not said of it.
+        if let Some(nf) = group_expression(child) {
+            let mut notices: Vec<anyhow::Result<Option<String>>> = Vec::new();
+            match pair_undecided(child, &parent, asked, &nf, ctx, cfg).await {
+                Ok(undecided) => notices.extend(undecided.into_iter().map(|m| Ok(Some(m)))),
+                Err(e) => notices.push(Err(e)),
+            }
+            if answered_nothing(child, ctx) {
+                notices.push(empty_and(child, &parent, asked, ctx, cfg).await);
+            }
+            for notice in notices {
+                match notice {
+                    Ok(Some(message)) => {
+                        edges.insert(statement_key(child));
+                        if messages.insert(message.clone()) {
+                            said.push(Diagnostic::passed_over(
+                                parent.command().place().clone(),
+                                message,
+                            ));
+                        }
+                    }
+                    Ok(None) => {}
+                    Err(e) => {
+                        edges.insert(statement_key(child));
+                        tracing::debug!("what a pair expression left undecided: {}", e)
+                    }
+                }
+            }
+            continue;
+        }
         // Containment is not a row of the reference table.
         let Some(test) = asked.expr().row_test().refs() else {
             continue;
@@ -545,12 +588,13 @@ async fn related(
     asked: Asked,
     asked_statement: &Rc<Statement>,
     from: &Operand<SymbolInstanceId>,
-    edge: Edge,
+    edge: impl Into<index::db_diesel::DeriveLine>,
     parts: Vec<CompositeFilter>,
     drivers: Drivers,
     eph: &EphContext,
     cfg: &ControlFlowGraph,
 ) -> anyhow::Result<Operand<SymbolInstanceId>> {
+    let edge: index::db_diesel::DeriveLine = edge.into();
     let mode = asked_statement.listing_mode();
     let lists = names_nothing(asked_statement) && mode != TraversalMode::Unnest;
     let filter = NodePredicate::and(parts);
@@ -565,7 +609,7 @@ async fn related(
             cfg.index
                 .find_child_instance_ids(
                     from,
-                    edge,
+                    edge.clone(),
                     &traversal,
                     &filter,
                     super::optional::child_keeps(asked_statement),

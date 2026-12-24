@@ -1897,10 +1897,11 @@ fn implicit_reference(
 /// WHAT THE ENGINE DOES NOT RUN YET, the first in the order written, and
 /// what it says of it, at the words it is about: a set step it cannot run
 /// ([`set_value::not_run_yet`]), and a relationship expression decided on
-/// the pair (`calls and writes`, `refs and not calls`, `has and not refs`,
-/// a bare `not calls`: [`index::edge::EdgeExpr::pair`]), whose read is
-/// units PA2 (a group) and TT1 (two tables).  Such a query passed every
-/// refusal of the language; the reference evaluator answers it.
+/// the pair over two tables (`has and not refs`, `calls and has`, a bare
+/// `not calls`: [`index::edge::EdgeClass::TwoTable`]), whose read is unit
+/// TT1.  A group expression (`calls and writes`, `refs and not calls`) runs
+/// (unit PA2, the grouped read).  Such a query passed every refusal of the
+/// language; the reference evaluator answers it.
 pub(crate) fn not_run_yet(statements: &[Rc<Statement>]) -> Option<(crate::span::Span, String)> {
     statements.iter().find_map(|s| {
         pair_not_run_yet(s).or_else(|| set_value::not_run_yet(std::slice::from_ref(s)))
@@ -1908,10 +1909,12 @@ pub(crate) fn not_run_yet(statements: &[Rc<Statement>]) -> Option<(crate::span::
 }
 
 /// A statement reached from its parent by an expression decided on the
-/// pair, refused at the words that wrote it (its own, or its block's
+/// pair over two tables, refused at the words that wrote it (its own, or its block's
 /// `context` line).
 fn pair_not_run_yet(s: &Statement) -> Option<(crate::span::Span, String)> {
-    s.edge_expr().pair()?;
+    s.edge_expr()
+        .pair()
+        .filter(|pair| pair.class() == index::edge::EdgeClass::TwoTable)?;
     let setting = s.context().relationship().setting()?;
     let written = setting.value().written().unwrap_or_default();
     Some((

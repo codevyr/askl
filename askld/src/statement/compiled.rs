@@ -611,6 +611,9 @@ pub struct CompiledCore {
     /// How many rows each bounded step of its read walked (unit E8,
     /// [`index::db_diesel::CoreWalked`]).
     pub walked: Vec<index::db_diesel::CoreWalked>,
+    /// What each grouped read of a line decided on the pair decided (unit
+    /// PA2, [`index::db_diesel::CorePairs`]), by the statement walked to.
+    pub pairs: Vec<index::db_diesel::CorePairs>,
     /// The antijoins the read tested (unit NO2), in the order read: each
     /// `(the `no` statement, its parent, whether the `no` statement was
     /// read whole by itself)`.
@@ -1234,6 +1237,15 @@ impl Nodes<'_> {
     }
 
     pub(super) fn node(&self, v: Value, from: Option<Value>) -> CoreNode {
+        // A line decided on the pair (unit PA2): its expression, for the
+        // grouped read.  A two-table expression is refused before any read
+        // (`statement::not_run_yet`, unit TT1).
+        let group = |line: &crate::plan::ConditionOp| {
+            line.pair
+                .as_ref()
+                .filter(|pair| pair.class() == index::edge::EdgeClass::Group)
+                .map(|pair| pair.normal_form().clone())
+        };
         let statement = &self.statements[v - 1];
         let mut beyond = Vec::new();
         for (_, line) in self.lines {
@@ -1253,6 +1265,7 @@ impl Nodes<'_> {
                 node: self.node(y, Some(v)),
                 tested: self.tested(v, y, line),
                 negated: false,
+                pair: group(line),
             });
         }
         // The antijoins from it (`no`), after its own lines: its `no`
@@ -1264,6 +1277,7 @@ impl Nodes<'_> {
                 node: self.node(line.child, Some(v)),
                 tested: None,
                 negated: true,
+                pair: group(line),
             });
         }
         // A source's statement is read by the rows it was given (a label
@@ -1899,6 +1913,7 @@ async fn compile_core(
         let core_facts = rows.facts;
         let fact_rows = rows.fact_rows;
         let walked = rows.walked;
+        let pairs = rows.pairs;
         record_antijoins(ctx, statements, &rows.undecided);
         let mut by_tag: HashMap<Value, index::db_diesel::CoreKept> =
             rows.kept.into_iter().map(|k| (k.tag, k)).collect();
@@ -2161,6 +2176,7 @@ async fn compile_core(
             emptied,
             marks,
             walked,
+            pairs,
             antijoins,
         });
     }

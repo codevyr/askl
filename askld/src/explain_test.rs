@@ -2515,8 +2515,8 @@ fn a_set_step_is_explained_over_its_operands() {
 
 /// A line whose relationship expression is decided on the pair (unit PA1)
 /// prints the expression as written and its class in place of `edge=`; its
-/// statement's record quotes the expression; the engine's refusal (until
-/// units PA2 and TT1) is printed after the IR.
+/// statement's record quotes the expression; the engine's refusal of a
+/// two-table expression (until unit TT1) is printed after the IR.
 #[test]
 fn a_pair_expression_is_explained_on_its_line() {
     let text = explain(
@@ -2535,7 +2535,7 @@ fn a_pair_expression_is_explained_on_its_line() {
         "the record quotes the expression:\n{text}"
     );
     assert!(
-        text.contains("`refs and not calls` is not supported yet: the engine cannot run it"),
+        text.contains("`has and not refs` is not supported yet: the engine cannot run it"),
         "{text}"
     );
     let text = explain(
@@ -2548,5 +2548,31 @@ fn a_pair_expression_is_explained_on_its_line() {
         ir.lines()
             .any(|l| l.contains("pair=`has and not refs` class=twotable")),
         "{ir}"
+    );
+}
+
+/// A LINE DECIDED ON THE PAIR IS READ GROUPED (unit PA2): the compiled read
+/// prints, under the core, what its grouped read decided: how many pairs the
+/// expression is true, unknown and false of.  Fixture R: `x` calls t1 and
+/// t4 (t4 also with no role), names t2 with no role, writes t3: the walk
+/// from `x` reads every reference it makes, so `refs and not calls` is true
+/// of t3, unknown of t2, false of t1 and t4; the line keeps t3.
+#[test]
+fn a_line_decided_on_the_pair_is_read_grouped() {
+    let text = explain(
+        crate::test_util::TEST_INPUT_ADVERSARIAL_CASES,
+        r#""x" { refs and not calls "t1" or "t2" or "t3" }"#,
+        None,
+    );
+    assert!(
+        text.lines()
+            .any(|l| l.trim_start().starts_with("grouped %2 pairs=1,1,2")),
+        "{text}"
+    );
+    explained(
+        "a_line_decided_on_the_pair_is_read_grouped",
+        crate::test_util::TEST_INPUT_ADVERSARIAL_CASES,
+        r#""x" { refs and not calls "t1" or "t2" or "t3" }"#,
+        None,
     );
 }

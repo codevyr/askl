@@ -416,6 +416,76 @@ impl EdgeNf {
         &self.conjs
     }
 
+    /// NO WORD IS NEGATED (unit PA2): the verdict only grows with what is
+    /// known of a pair, so a pair found true on some of its lines is true on
+    /// all of them.  A read cut at its budget still decides such an
+    /// expression on the pairs it read (a lower bound, decision 12); one
+    /// with a `not` it cannot decide on a pair whose lines it did not all
+    /// read.
+    pub fn negates_nothing(&self) -> bool {
+        self.conjs.iter().all(|conj| conj.neg.is_empty())
+    }
+
+    /// THE DRIVER OF A LINE DECIDED ON THE PAIR (unit PA2): the rows that
+    /// find every pair it can be true of.  Each conjunction is true of a pair
+    /// only where the pair has a row of each of its positive words, so a
+    /// row of one positive word finds it; the narrowest is taken (a role or
+    /// a relation before `refs`), and a disjunction is driven by each of its
+    /// conjunctions' words.  The candidates the driver finds are then judged
+    /// on all their lines; in the oracle's terms nothing changes, only what
+    /// a read can decide when the driver is cut.
+    pub fn driver(&self) -> Edge {
+        self.conjs
+            .iter()
+            .map(|conj| {
+                let atom = conj
+                    .pos
+                    .iter()
+                    .find(|atom| *atom != EdgeAtom::Refs)
+                    .or_else(|| conj.pos.iter().next())
+                    .expect("a group conjunction has a positive word");
+                atom.edge()
+            })
+            .reduce(|a, b| a | b)
+            .expect("a normal form is never empty")
+    }
+
+    /// THE ROWS THAT CAN MAKE IT TRUE, for an expression that negates
+    /// nothing: the rows of its positive words.  A pair is true of it
+    /// exactly when these rows make it true (a row that states nothing it
+    /// asks only makes a role unknown, never true), so a read that keeps
+    /// only what is known true reads these and no other.
+    pub fn true_rows(&self) -> Edge {
+        self.conjs
+            .iter()
+            .flat_map(|conj| {
+                // `refs` beside a role is the role's own row.
+                let implied = conj.pos.has_role();
+                conj.pos
+                    .iter()
+                    .filter(move |atom| !(implied && *atom == EdgeAtom::Refs))
+            })
+            .map(|atom| atom.edge())
+            .reduce(|a, b| a | b)
+            .expect("a normal form is never empty")
+    }
+
+    /// Some role word stands in it: the only words a pair can leave unknown.
+    pub fn asks_a_role(&self) -> bool {
+        self.conjs
+            .iter()
+            .any(|conj| conj.pos.union(conj.neg).has_role())
+    }
+
+    /// EVERY CONJUNCTION REQUIRES A STATED ROLE (decision 9): no pair of an
+    /// index that states no roles can make it true (`calls and writes`,
+    /// `(calls and writes) or takes`).  Said of a positive expression
+    /// ([`Self::negates_nothing`]): a `not` over a role is not folded (the
+    /// chair's reading of stage 29, point 4), its pairs are undecided.
+    pub fn needs_a_stated_role(&self) -> bool {
+        self.conjs.iter().all(|conj| conj.pos.has_role())
+    }
+
     /// The verdict on one pair: the Kleene OR of the conjunctions'.
     pub fn verdict(&self, pair: PairSummary) -> Kleene {
         self.conjs

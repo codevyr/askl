@@ -146,18 +146,23 @@ pub(crate) fn walk_points(
 /// `read/compiled.rs`): [`walk_points`]'s text with the symbol each
 /// reference names kept, as `near_symbol`: the seed's side of the pair.  One
 /// row per reference, so the walk's budget counts what it counted.
+///
+/// `facts` (unit PA2): each point also carries the reference's `roles`
+/// (its `relation` it carries already), for a line decided on the pair.
 pub(crate) fn walk_points_paired(
     seed: &InstanceSet,
     test: RefTest,
+    facts: bool,
     vis: &EphVisibility,
 ) -> EphSqlFragment<diesel::sql_types::BigInt> {
     EphSqlFragment::<diesel::sql_types::BigInt>::builder()
-        .sql(
+        .sql(format!(
             "SELECT sr.to_symbol AS near_symbol, sr.from_object AS object_id, \
                     sr.dfs_enter AS dfs_enter, sr.relation AS relation, \
-                    sr.nesting_level AS nesting_level \
+                    sr.nesting_level AS nesting_level{} \
              FROM index.symbol_refs sr WHERE ",
-        )
+            if facts { ", sr.roles AS roles" } else { "" }
+        ))
         .eph_visibility("sr.layer", vis)
         .sql(" AND ")
         .targets_symbols_of("sr", "si", seed.into(), vis, Hint::Index)
@@ -177,16 +182,25 @@ pub(crate) fn walk_points_paired(
 /// The declaration is the line's parent end and is read only with a body
 /// ([`has_body`](super::fragments::has_body), unit BE), or, where its statement says `symbol`, only when
 /// it or its symbol has one (`EphSqlBuilder::starts_line`, unit BS).
+///
+/// `facts` (unit PA2): each row also carries its point's `roles` and
+/// `relation` (the points were read with them, [`walk_points_paired`]).
 pub(crate) fn walk_referring_paired(
     points: &Relation,
     far_by_symbol: bool,
+    facts: bool,
     vis: &EphVisibility,
 ) -> EphSqlFragment<diesel::sql_types::BigInt> {
     EphSqlFragment::<diesel::sql_types::BigInt>::builder()
         .sql("SELECT pt.near_symbol AS near_symbol, pd.symbol AS symbol, pd.id AS id, ")
         .thing_in("pd", far_by_symbol)
         .sql(format!(
-            " AS thing FROM {points} pt {around} WHERE ",
+            " AS thing{} FROM {points} pt {around} WHERE ",
+            if facts {
+                ", pt.roles AS roles, pt.relation AS relation"
+            } else {
+                ""
+            },
             points = points.name(),
             around = enclosing_join(RefRow::projected("pt"), "index.symbol_instances", "pd"),
         ))
@@ -589,9 +603,9 @@ mod agreement {
 
         // A compiled core's walk from a target: the same declarations, each
         // with the symbol its reference names.
-        let points =
-            Relation::new("points", walk_points_paired(&seed_set, test, &vis)).bounded(100_000);
-        let around = Relation::new("around", walk_referring_paired(&points, false, &vis));
+        let points = Relation::new("points", walk_points_paired(&seed_set, test, false, &vis))
+            .bounded(100_000);
+        let around = Relation::new("around", walk_referring_paired(&points, false, false, &vis));
         let paired: Vec<(i64, i64)> = f
             .rows(with::<(BigInt, BigInt)>(
                 vec![points, around],

@@ -451,14 +451,63 @@ statements; a `{` must be on the same line as its words to attach.
 - **Join words with `or`** (and parentheses): `"x" { has or refs }`,
   `"vfs_read" { calls or holds func }`; a pair matches if any of its edges
   does. All four joined are the bare scope. Refused, each with what to write
-  in the error: `and` / `not` between words (`calls and writes`, `not calls`:
-  "not supported yet: the engine cannot run it"; `calls and not refs`: "can
-  never match"), a word joined to a test with `or` (`"x" { func or calls "y" }`, "keep a child
+  in the error: `has` beside a reference word in one conjunction (`has and
+  not refs`, `calls and has`) and a bare `not calls` ("not supported yet: the
+  engine cannot run it"); a conjunction no pair can make true (`calls and
+  not refs`: "can never match: a call is a reference. Keep one of them";
+  `calls and not calls`); `not (not calls)` (a double negation), a word joined to a test with `or` (`"x" { func or calls "y" }`, "keep a child
   that is a function or that is reached by a call": not supported yet; the
   error offers `calls func "y"` for a child that is both and two statements,
   `func "y"; calls "y"`, for either), two words side by side in one
   statement (`has refs` → `has and refs` or `has or refs`: one relationship
   expression per statement).
+- **`and` / `not` between reference words test the PAIR, not one line**:
+  one instance of the parent (with a body; under `symbol`, the symbol; a
+  container, itself) and one target symbol, over all the lines between
+  them. `"vfs_read" { calls and writes }` is what `vfs_read` both calls and
+  assigns (possibly by two different lines); `"vfs_read" { refs and not
+  calls }` is what it refers to and never calls; `func { calls and writes
+  field("platform_driver.probe") }`, the functions that call and assign that
+  slot; `func(g"vfs_*") { no refs and not calls func }`, the `vfs_*`
+  functions that call every function they mention. Works on a listing,
+  under `some` and `no`, on a `context` line, with a name, a type word, a
+  label use or a set expression as the child.
+  - Where the child names ONE symbol it equals the sibling lines:
+    `refs and not calls "x"` is `{ refs "x" ; no calls "x" }`. It differs
+    where the child is several symbols (a glob, a type word, a name met
+    twice: the pair asks "of one target", the lines "some target … and no
+    target"), in a listing under several parents, and in what a role that
+    is not stated does.
+  - A reference that states no role leaves a role word UNKNOWN on its pair
+    (types, constants and macro uses state none on a C index). A pair is
+    shown or kept only where the expression is known true; under `no` an
+    unknown pair counts as present (the parent is left out). Each is said:
+    - "`refs and not calls` passed over 15 symbols that `"vfs_read"` names
+      without stating a role: `size_t`, `EBADF`, `loff_t` and 12 more.
+      Whether they are what `refs and not calls` asks for is not known;
+      `refs` in its place lists them, and a type word (`refs and not calls
+      func`) asks only what states a role" (a listing; the last clause only
+      when the statement wrote nothing beside its words and some symbol
+      passed over is a type or a macro) → add the type word, or list with
+      `refs`.
+    - "2 symbols in `func` are left out: each refers to `"kfree"` without
+      stating a role, so `refs and not calls` could not be decided for it.
+      `refs "kfree"` in its place lists them." (a required child); under
+      `no`, "… so `no refs and not calls` could not be decided for it. `no
+      refs "kfree"` asks for no reference at all."
+    - "the `linux` index states no roles; `calls and writes` cannot match
+      there. `refs` in place of `calls and writes` lists its references" (an
+      expression without `not` that needs a stated role).
+  - "nothing `"vfs_read"` relates to is both `calls` and `writes`, so `calls
+    and writes` keeps none: `calls or writes` lists either": an empty `and`
+    of words whose `or` finds something.
+  - A pair is read from its parent: every line of it starts there, so a
+    target with many references (`"kfree"`) costs only the parent's own
+    references. A parent found from the child is found by a positive word of
+    the expression (`takes` in `takes and not calls "kfree"`), and each one
+    found is decided on all its lines. Where that search stops at its budget
+    (`refs and not calls "kfree"`: `refs` is every reference to it) the
+    parents found are decided and the answer says "at least".
 - **A word belongs to its own statement, and no other** (as a type word
   does): in `file { has "foo" { "bar" } }` the file contains `foo`, and
   `bar` is reached from `foo` by any relationship. A `context` line in

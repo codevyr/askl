@@ -1,0 +1,79 @@
+askl explain
+query:
+   1 | "x" { refs and not calls "t1" or "t2" or "t3" }
+
+== IR ==
+%1 = statement `"x" { … }` line=1 : Set<Instance>
+     in       top
+     role     required why=start
+     own      `"x"`
+     relates  none
+     context  none
+%2 = statement `refs and not calls "t1" or "t2" or "t3"` line=1 : Set<Instance>
+     in       %1
+     role     required why=start
+     own      `"t1" or "t2" or "t3"`
+     relates  `refs and not calls` line=1
+     context  none
+%3 = condition %2 in=%1 pair=`refs and not calls` class=group visits=Reference bodies : Set<Instance>
+core %1 %2 lines=%3
+
+== execution ==
+limits: read=1000 keeps=10000 probe=1000 edge=0 symbols=0
+budgets: target=30000 extent=500000 all=10000 tests=48 depth=8
+
+preparation:
+%4 = read cached_read plain #bfc7f4e051b644ca nolimit
+
+start of %1:
+probes:
+%5 = probe %1 : Set<Instance, whole> 1
+%6 = read %1 step=probe:%5 cached_read plain #229e6c2cee5a5603 nolimit
+%7 = probe %2 : Set<Instance, whole> 3
+%8 = read %2 step=probe:%7 cached_read plain #ab5412ea2b2a45e8 nolimit
+placement:
+core %1 %2 root=%1 why=cheapest rows=1
+     alternative %1 work=1/500000
+     alternative %2 work=3/500000
+R1 = read %1 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
+R2 = read %2 driver=own work=3/500000 kept=3 known=measured,measured actual=1 : whole
+R3 = read %3 driver=walk from=%1 work=~1/500000 kept=? known=guess,unknown actual=1 walked=5/500000 : runtime
+     arm refs kind=extent budget=500000 visits=Reference
+     ids %2 fenced
+
+reads of %1:
+compiled:
+core %1 %2 root=%1
+%9 = compiled %1
+     kept %1 how=ids : Set<Instance, whole> 1
+     kept %2 how=ids along=%3 from=%1 : Set<Instance, whole> 1
+     grouped %2 pairs=1,1,2
+%10 = read %1 step=compiled:%9 cached_read plain #05f60d29200f1da2 nolimit
+%11 = read %1 step=rows:%9 cached_read persistent #365d54287384cf2e limit=1001 rows=1 : whole
+%12 = read %1 step=rows:%9 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole
+%13 = read %1 step=rows:%9 cached_read plain #455f43fc0dc60017 nolimit
+%14 = read %2 step=rows:%9 cached_read persistent #e8c3445b8e058b45 limit=1001 rows=1 : whole
+%15 = read %2 step=rows:%9 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole
+
+results:
+value %1 symbols=1 : Set<Instance, whole> 1
+value %2 symbols=1 : Set<Instance, whole> 1
+
+after the statements:
+%16 = read %1 step=notices cached_read persistent #3946097baee8def7 nolimit
+%17 = read %1 step=notices cached_read plain #cb4ed148fb470185 nolimit
+%18 = read step=notices cached_read persistent #9d95fa0afde83edb limit=1001 rows=1 : whole
+%19 = read step=notices cached_read persistent #e87242899cac3c8a nolimit
+%20 = read step=notices cached_read persistent #f943556e336374ce limit=1001 rows=1 : whole
+%21 = read step=notices cached_read persistent #f943556e336374ce limit=1001 rows=1 : whole
+%22 = read step=notices cached_read plain #653a6a47e43089c7 nolimit
+%23 = read step=notices cached_read plain #ad4cc20392c5d6bf nolimit
+%24 = read step=notices cached_read plain #cb4ed148fb470185 nolimit
+%25 = read step=answer cached_read persistent #3ff7ece912e8cf58 nolimit
+%26 = read step=answer cached_read persistent #961c63c6663bde08 limit=1001 rows=0 : whole
+%27 = read step=answer cached_read persistent #99059e42762a30eb nolimit
+
+answer:
+     totals instances=2 symbols=2 shown=2 references=1 edges=1 containment=0
+warnings:
+     PassedOver line 1 `"x"`: `refs and not calls` passed over 1 symbol matching `"t1" or "t2" or "t3"` that `"x"` names without stating a role: `t2`. Whether it is what `refs and not calls` asks for is not known; `refs "t1" or "t2" or "t3"` in its place lists it

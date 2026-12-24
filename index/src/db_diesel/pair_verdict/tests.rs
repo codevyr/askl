@@ -286,3 +286,93 @@ fn each_aggregate_is_the_row_test_of_its_fact() {
         )
     );
 }
+
+/// THE GROUPED READ'S VARIANTS (unit PA2): the verdict over the aggregates
+/// themselves ([`SummaryColumns::aggregated`], what a compiled core's
+/// `pair_verdicts` step and a derive's `HAVING` render), kept by each
+/// [`PairKeep`] ([`PairTest::having`]), against the Rust verdict of the
+/// summary Rust makes of the same rows: `Sure` keeps true, `Possible` true
+/// or unknown, `Unknown` unknown only.
+#[tokio::test(flavor = "current_thread")]
+async fn the_grouped_verdict_keeps_what_each_keep_says() -> anyhow::Result<()> {
+    let docker = testcontainers::clients::Cli::default();
+    let (_node, mut conn) = database(&docker).await?;
+    // Every set of up to three kinds of reference row is a pair (a group
+    // expression reads no containment).
+    let mut pairs: Vec<Vec<(i16, i16)>> = Vec::new();
+    for mask in 1u32..(1 << ROWS.len()) {
+        if mask.count_ones() <= 3 {
+            pairs.push(
+                (0..ROWS.len())
+                    .filter(|i| mask & (1 << i) != 0)
+                    .map(|i| ROWS[i])
+                    .collect(),
+            );
+        }
+    }
+    let values: Vec<String> = pairs
+        .iter()
+        .enumerate()
+        .flat_map(|(pair, rows)| {
+            rows.iter()
+                .map(move |(roles, relation)| format!("({pair}, {roles}::int2, {relation}::int2)"))
+        })
+        .collect();
+    let exprs: Vec<EdgeAst> = shallow()
+        .into_iter()
+        .chain(shallow().into_iter().map(EdgeAst::not))
+        .filter(|e| EdgeNf::of(e).class() == crate::edge::EdgeClass::Group)
+        .collect();
+    assert!(exprs.len() > 20, "group expressions: {}", exprs.len());
+    let keeps = [PairKeep::Sure, PairKeep::Possible, PairKeep::Unknown];
+    let mut sqls: Vec<String> = Vec::new();
+    for e in &exprs {
+        for keep in keeps {
+            sqls.push(PairTest::new(EdgeNf::of(e), keep).having("sr"));
+        }
+    }
+    let mut rows_out: Vec<(i32, Vec<Kleene>)> = Vec::new();
+    for chunk in sqls.chunks(150) {
+        let query = format!(
+            "SELECT sr.pair::int4 AS id, array_to_string(ARRAY[{}]::boolean[], ',', 'U') AS verdicts \
+             FROM (VALUES {}) AS sr(pair, roles, relation) GROUP BY sr.pair ORDER BY sr.pair",
+            chunk.join(", "),
+            values.join(", ")
+        );
+        let rows: Vec<Verdicts> = diesel::sql_query(&query).load(&mut conn)?;
+        if rows_out.is_empty() {
+            rows_out = rows.iter().map(|r| (r.id, Vec::new())).collect();
+        }
+        for (row, (id, out)) in rows.iter().zip(rows_out.iter_mut()) {
+            assert_eq!(row.id, *id);
+            out.extend(row.verdicts.split(',').map(parse));
+        }
+    }
+    assert_eq!(rows_out.len(), pairs.len());
+    let mut compared = 0usize;
+    for (id, kept) in rows_out {
+        let s = pairs[id as usize]
+            .iter()
+            .map(|(roles, relation)| PairSummary::row(*roles, *relation))
+            .reduce(PairSummary::add)
+            .expect("a pair has a row");
+        for (at, e) in exprs.iter().enumerate() {
+            let v = s.verdict(&EdgeNf::of(e));
+            for (k, keep) in keeps.iter().enumerate() {
+                let want = match keep {
+                    PairKeep::Sure => v == Kleene::True,
+                    PairKeep::Possible => v != Kleene::False,
+                    PairKeep::Unknown => v == Kleene::Unknown,
+                };
+                assert_eq!(
+                    kept[at * keeps.len() + k],
+                    Kleene::of(want),
+                    "`{e}` kept {keep:?} on {s}"
+                );
+                compared += 1;
+            }
+        }
+    }
+    eprintln!("{compared} comparisons");
+    Ok(())
+}

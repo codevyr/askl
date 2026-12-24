@@ -477,7 +477,6 @@ fn no_calls_over_an_unknown_pair_keeps_nothing() {
 ///
 /// Needs A8 (`and` / `not` on relationship words, three-valued).
 #[test]
-#[ignore = "needs A8: relationship expressions in three-valued logic; `p or not p` is not rewritten to true"]
 fn calls_or_not_calls_is_not_true_of_an_unknown_pair() {
     let res = run(r#""x" { refs and (calls or not calls) }"#);
     assert_eq!(symbols(&res), vec![X, T1, T3, T4]);
@@ -495,7 +494,6 @@ fn calls_or_not_calls_is_not_true_of_an_unknown_pair() {
 ///
 /// Needs A8.
 #[test]
-#[ignore = "needs A8: `and` / `not` on relationship words, with Kleene complements"]
 fn de_morgan_holds_for_relationship_words_with_unknown_roles() {
     for q in [
         r#""x" { refs and not (calls and writes) }"#,
@@ -528,7 +526,6 @@ fn de_morgan_holds_for_relationship_words_with_unknown_roles() {
 ///
 /// Needs A8.
 #[test]
-#[ignore = "needs A8: `not` on a relationship word swaps its true and false sets"]
 fn not_calls_does_not_take_an_unknown_role_for_no_call() {
     let res = run(r#""x" { refs and not calls }"#);
     assert_eq!(symbols(&res), vec![X, T3]);
@@ -553,7 +550,6 @@ fn not_calls_does_not_take_an_unknown_role_for_no_call() {
 ///
 /// Needs A8.
 #[test]
-#[ignore = "needs A8: `calls and writes` grouped per pair; nothing kept where no role is stated"]
 fn calls_and_writes_on_an_index_without_roles_keeps_nothing_and_says_why() {
     let res = run(r#"func { calls and writes field("platform_driver.probe") }"#);
     assert!(
@@ -888,7 +884,6 @@ fn a_context_relationship_expression_holds_whole_at_each_level() {
 ///
 /// Needs A8 (`and` / `not` on relationship words).
 #[test]
-#[ignore = "needs A8: `refs and not calls` on a `context` line, three-valued, at every level"]
 fn a_context_line_carries_a_negated_relationship_expression_whole() {
     let res = run(r#""x28" { context refs and not calls; func { } }"#);
     assert_eq!(symbols(&res), vec![X28, W28, W28B]);

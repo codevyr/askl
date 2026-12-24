@@ -667,6 +667,15 @@ pub struct CoreLine {
     /// CHILD, and the statement beyond and its subtree have no rows in the
     /// answer: the read keeps none of them and returns none.
     pub negated: bool,
+    /// THE LINE IS DECIDED ON THE PAIR (unit PA2; `DECISIONS.md` "The pair
+    /// test"): `calls and writes`, `refs and not calls` are true of one
+    /// thing of the parent and one target symbol over all the lines between
+    /// them.  `edge` is then the rows the pairs are made of
+    /// (`EdgeNf::reads`), and every walk along the line groups them by pair
+    /// and keeps the pairs this expression is known true of (may be true
+    /// of, under an odd number of `no`): [`Steps::judged`].  `None` for a
+    /// row test, read as it always was.
+    pub pair: Option<crate::edge::EdgeNf>,
 }
 
 /// The bounds of a line tested per row (unit A4f; `7-ir.md` §4 rule 3): the
@@ -827,6 +836,18 @@ impl CoreWalked {
     }
 }
 
+/// WHAT THE GROUPED READ OF A LINE DECIDED (unit PA2, [`Steps::judged`]):
+/// of the pairs its walk to statement `tag` read, how many the expression is
+/// true, unknown and false of, over every grouped read of the lines to it.
+/// What `explain` says of a line decided on the pair.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct CorePairs {
+    pub tag: usize,
+    pub yes: u64,
+    pub unknown: u64,
+    pub no: u64,
+}
+
 /// What a compiled read returned: each statement's kept rows, the root
 /// first, then outward in the order of the tree (pre-order).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -846,6 +867,9 @@ pub struct CoreRows {
     /// What each antijoin of the read found of its parent's rows
     /// ([`CoreUndecided`]).
     pub undecided: Vec<CoreUndecided>,
+    /// What each grouped read decided ([`CorePairs`]), by the statement
+    /// walked to.
+    pub pairs: Vec<CorePairs>,
 }
 
 /// WHAT A MEMBERSHIP TEST FOUND (unit ST2, [`Index::core_members`]): the
@@ -1450,6 +1474,15 @@ pub(super) enum GivenSide {
     Words,
 }
 
+/// A walk a line decided on the pair was judged from ([`Steps::judged`]).
+struct JudgedWalk {
+    tag: usize,
+    walk: RelationName,
+    counted: RelationName,
+    budget: i64,
+    down: bool,
+}
+
 /// Steps in the making, with a counter for their names.
 struct Steps<'a> {
     vis: &'a EphVisibility,
@@ -1488,6 +1521,13 @@ struct Steps<'a> {
     /// The rows the read returns of what an antijoin could not decide
     /// ([`CoreUndecided`]), each `(its row's tag, the count)`.
     undecided: Vec<(i64, String)>,
+    /// The grouped reads of the lines decided on the pair (unit PA2), each
+    /// `(the statement walked to, its verdicts)`: what each decided is
+    /// counted ([`CorePairs`]).
+    pairs: Vec<(usize, RelationName)>,
+    /// Each judged walk, by its name, and what it judged: what an antijoin
+    /// reads again by the expression's sure verdict.
+    judged_from: HashMap<String, JudgedWalk>,
 }
 
 /// Where a CUT SOURCE ([`CoreNode::cut_source`]) lies in the subtree of a
@@ -1589,6 +1629,11 @@ const WALKED_TAG: i64 = 1 << 40;
 
 /// How many arm codes a statement's [`CoreWalked`] rows are spaced by.
 const ARMS: i64 = 8;
+
+/// The rows of [`CorePairs`] are tagged `PAIRS_TAG + 4 · tag + verdict`
+/// (0 true, 1 unknown, 2 false), the count as the id: above every
+/// [`WALKED_TAG`] row's tag.
+const PAIRS_TAG: i64 = 1 << 44;
 
 /// `coalesce((<predicate>) AND NOT symbols.folded, false)` of `node`, over
 /// the unaliased `symbols`, `symbol_instances`, `projects` and `objects`:
@@ -2177,6 +2222,7 @@ impl Steps<'_> {
             edge,
             near_is_parent,
             Some(bound(limit)),
+            None,
         );
         let gate = match self.side {
             GivenSide::Decided => {
@@ -2228,8 +2274,20 @@ impl Steps<'_> {
         seed_by_symbol: bool,
         edge: Edge,
         seed_is_parent: bool,
+        pair: Option<&crate::db_diesel::pair_verdict::PairTest>,
     ) -> (RelationName, Vec<(PairKind, RelationName, bool)>) {
-        let (walks, _) = self.walks(node, seed_rows, seed_by_symbol, edge, seed_is_parent, None);
+        if let Some(pair) = pair.filter(|_| !seed_is_parent) {
+            return self.pair_candidates(node, seed_rows, seed_by_symbol, edge, pair);
+        }
+        let (walks, _) = self.walks(
+            node,
+            seed_rows,
+            seed_by_symbol,
+            edge,
+            seed_is_parent,
+            None,
+            pair,
+        );
         let arms: Vec<Box<dyn diesel::query_builder::QueryFragment<Pg> + Send>> = self
             .drives(node, &walks, seed_is_parent, None)
             .iter()
@@ -2255,28 +2313,38 @@ impl Steps<'_> {
         edge: Edge,
         seed_is_parent: bool,
         decision: Option<i64>,
+        pair: Option<&crate::db_diesel::pair_verdict::PairTest>,
     ) -> (Vec<(PairKind, RelationName, bool)>, Vec<RelationName>) {
         let mut walks = Vec::new();
         let mut bounded = Vec::new();
         let vis = self.vis;
         let seed = &InstanceSet::Of(seed_rows.clone());
         let budget = |budget: u64| decision.unwrap_or(bound(budget));
+        let facts = pair.is_some();
+        // What is known true of an expression with no `not` is decided by
+        // the rows of its positive words alone ([`PairTest::rows`]).
+        let edge = pair.map_or(edge, |pair| pair.rows(edge));
         if let Some(test) = edge.refs() {
             if seed_is_parent {
                 // An extent walk: the symbols referred to from within the
                 // seed's instances, each with the instance it is in.
                 let name = self.name("walk_referred");
+                let walked_to = budget(self.budgets.extent_walk);
                 let referred = Relation::new(
                     name,
-                    references_in::walk_referred_pairs(seed, test, seed_by_symbol, vis),
+                    references_in::walk_referred_pairs(seed, test, seed_by_symbol, facts, vis),
                 )
-                .counted(budget(self.budgets.extent_walk));
+                .counted(walked_to);
                 let walk = self.push(referred);
                 if decision.is_none() {
                     self.walked
                         .push((node.tag, WalkedArm::Referred, walk.clone()));
                 }
                 bounded.push(walk.clone());
+                let walk = match pair {
+                    Some(pair) => self.judged(node.tag, &walk, &walk, walked_to, true, pair),
+                    None => walk,
+                };
                 walks.push((PairKind::of(false, true), walk, false));
             } else {
                 // A walk from a target: the references to the seed's
@@ -2284,9 +2352,12 @@ impl Steps<'_> {
                 // around them, whether or not the references were all read,
                 // each with the symbol its reference names.
                 let name = self.name("walk_points");
-                let points =
-                    Relation::new(name, references_to::walk_points_paired(seed, test, vis))
-                        .counted(budget(self.budgets.target_walk));
+                let walked_to = budget(self.budgets.target_walk);
+                let points = Relation::new(
+                    name,
+                    references_to::walk_points_paired(seed, test, facts, vis),
+                )
+                .counted(walked_to);
                 if decision.is_none() {
                     self.walked
                         .push((node.tag, WalkedArm::Referring, points.name().clone()));
@@ -2294,10 +2365,15 @@ impl Steps<'_> {
                 let name = self.name("walk_referring");
                 let around = Relation::new(
                     name,
-                    references_to::walk_referring_paired(&points, node.by_symbol, vis),
+                    references_to::walk_referring_paired(&points, node.by_symbol, facts, vis),
                 );
-                bounded.push(self.push(points));
+                let points = self.push(points);
+                bounded.push(points.clone());
                 let walk = self.push(around);
+                let walk = match pair {
+                    Some(pair) => self.judged(node.tag, &walk, &points, walked_to, false, pair),
+                    None => walk,
+                };
                 walks.push((PairKind::of(false, false), walk, false));
             }
         }
@@ -2323,6 +2399,190 @@ impl Steps<'_> {
             walks.push((PairKind::of(true, seed_is_parent), walk, true));
         }
         (walks, bounded)
+    }
+
+    /// A LINE DECIDED ON THE PAIR, JUDGED FROM ITS PARENT'S ROWS (unit PA2):
+    /// every line of a pair starts inside the parent's thing, so a walk from
+    /// the parent's rows (`parents`, whole things) reads every line of every
+    /// pair they start, whatever the target; grouped and judged
+    /// ([`Self::judged`]), then written as a walk from the child
+    /// (`(near_symbol, symbol, id, thing)`, the child's symbols among
+    /// `children`), which is how the line was reached.  Where the parent's
+    /// rows are in hand (read whole by themselves, or found by the line's
+    /// driver, [`Self::pair_candidates`]) this is the read of the pair: a
+    /// target with many references (`kfree`) is never walked whole.
+    fn judged_from_parents(
+        &mut self,
+        parent: &CoreNode,
+        parents: &RelationName,
+        children: &RelationName,
+        edge: Edge,
+        pair: &crate::db_diesel::pair_verdict::PairTest,
+    ) -> RelationName {
+        let (walks, _) = self.walks(
+            parent,
+            parents,
+            parent.by_symbol,
+            edge,
+            true,
+            None,
+            Some(pair),
+        );
+        let (_, down, _) = walks
+            .into_iter()
+            .next()
+            .expect("a group expression walks the references");
+        self.raw(
+            "judged_up",
+            format!(
+                "SELECT w.symbol AS near_symbol, w.near_symbol AS symbol, w.near AS id, \
+                 w.near_thing AS thing FROM {down} w WHERE {}",
+                children.hashed("w.symbol", "symbol")
+            ),
+        )
+    }
+
+    /// THE PARENTS OF A LINE DECIDED ON THE PAIR, FOUND FROM THE CHILD (unit
+    /// PA2): THE DRIVER RULE.  The candidates are what the line's driver
+    /// reaches from the child's rows (`EdgeNf::driver`: a positive word of
+    /// each conjunction, which every true pair has a row of), walked and
+    /// driven as a row test is, bounded as it is; each candidate's pairs are
+    /// then judged from its own rows ([`Self::judged_from_parents`]).  A
+    /// driver walk cut at its budget leaves candidates out, never makes one
+    /// wrong, and every candidate in hand is judged on all its lines: the
+    /// answer is a lower bound ("at least"), by the walk's own count.
+    fn pair_candidates(
+        &mut self,
+        parent: &CoreNode,
+        children: &RelationName,
+        children_by_symbol: bool,
+        edge: Edge,
+        pair: &crate::db_diesel::pair_verdict::PairTest,
+    ) -> (RelationName, Vec<(PairKind, RelationName, bool)>) {
+        // A pair that may be true (under an odd number of `no`) need have no
+        // row of a positive word: its driver is every row it is made of.
+        let driver = match pair.keep {
+            crate::db_diesel::pair_verdict::PairKeep::Sure => pair.nf.driver(),
+            _ => edge,
+        };
+        let (walks, _) = self.walks(
+            parent,
+            children,
+            children_by_symbol,
+            driver,
+            false,
+            None,
+            None,
+        );
+        let arms: Vec<Box<dyn diesel::query_builder::QueryFragment<Pg> + Send>> = self
+            .drives(parent, &walks, false, None)
+            .iter()
+            .map(Self::rows_from)
+            .collect();
+        let name = self.name("candidates");
+        let candidates = self.push(Relation::new(name, relation::UnionOf::new(arms)));
+        let up = self.judged_from_parents(parent, &candidates, children, edge, pair);
+        (candidates, vec![(PairKind::of(false, false), up, false)])
+    }
+
+    /// THE GROUPED READ OF A LINE DECIDED ON THE PAIR (unit PA2;
+    /// `DECISIONS.md` "The pair test", §4j working choice 3): the rows of
+    /// `walk`, one per reference it read, each with its `roles` and
+    /// `relation`, grouped by PAIR (the parent's thing and the target symbol:
+    /// `(near_symbol, near_thing, symbol)` of a walk from the parent,
+    /// `(symbol, thing, near_symbol)` of one from the target), the seven
+    /// facts of each pair aggregated (`pair_verdict::reference_aggregates`)
+    /// and its verdict rendered once (`verdict_sql`): TRUE, NULL (unknown)
+    /// or FALSE, a step of its own (`pair_verdicts`, counted for `explain`).
+    /// The walk's rows are then kept where their pair is one `pair` keeps
+    /// ([`PairKeep`](crate::db_diesel::pair_verdict::PairKeep)): every step
+    /// after it (the drive, the kept pairs, the witnesses, the pass back out)
+    /// reads the judged rows as it read the walk's, so the line holds
+    /// between a thing and a symbol exactly where its pair is kept.  All in
+    /// SQL, over rows the walk read: no row is read twice.
+    ///
+    /// WHY THE WALK HOLDS EVERY ROW OF A PAIR.  A walk from the parent reads
+    /// every reference inside the places of its candidates that start the
+    /// line (whole things: every place of a container, every instance of a
+    /// marked symbol), so every line from a thing to a symbol; a walk from
+    /// the target every reference to the child's symbols, so every line to
+    /// it from any place.  Unless it stopped at its budget (`counted`, read
+    /// to `budget + 1`): then a pair may have lines it did not read, and a
+    /// pair is decided only where more lines cannot change it, an
+    /// expression with no `not` found true ([`PairTest::decides_under_a_cut`]:
+    /// a lower bound, decision 12).  Otherwise none is kept: undecided,
+    /// never kept, and the read says it is cut by the walk's own count.
+    ///
+    /// [`PairTest::decides_under_a_cut`]: crate::db_diesel::pair_verdict::PairTest::decides_under_a_cut
+    fn judged(
+        &mut self,
+        tag: usize,
+        walk: &RelationName,
+        counted: &RelationName,
+        budget: i64,
+        down: bool,
+        pair: &crate::db_diesel::pair_verdict::PairTest,
+    ) -> RelationName {
+        use crate::db_diesel::pair_verdict::{verdict_sql, SummaryColumns};
+        let (keys, columns) = if down {
+            (
+                ["near_symbol", "near_thing", "symbol"],
+                "w.near AS near, w.near_symbol AS near_symbol, w.near_thing AS near_thing, \
+                 w.symbol AS symbol",
+            )
+        } else {
+            (
+                ["symbol", "thing", "near_symbol"],
+                "w.near_symbol AS near_symbol, w.symbol AS symbol, w.id AS id, w.thing AS thing",
+            )
+        };
+        let of = |alias: &str| {
+            keys.iter()
+                .map(|k| format!("{alias}.{k}"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        };
+        let verdict = verdict_sql(&pair.nf, &SummaryColumns::aggregated("g"));
+        let verdicts = self.raw(
+            "pair_verdicts",
+            format!(
+                "SELECT {}, {verdict} AS verdict FROM {walk} g GROUP BY {}",
+                keys.iter()
+                    .map(|k| format!("g.{k} AS {k}"))
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                of("g")
+            ),
+        );
+        let kept = relation::hashed_in(
+            &format!("({})", of("w")),
+            &format!(
+                "SELECT {} FROM {verdicts} WHERE {}",
+                keys.join(", "),
+                pair.keep.sql("verdict")
+            ),
+        );
+        let whole = if pair.decides_under_a_cut() {
+            String::new()
+        } else {
+            format!(" AND (SELECT count(*) FROM {counted}) <= {budget}")
+        };
+        let judged = self.raw(
+            "judged",
+            format!("SELECT {columns} FROM {walk} w WHERE {kept}{whole}"),
+        );
+        self.pairs.push((tag, verdicts));
+        self.judged_from.insert(
+            judged.to_string(),
+            JudgedWalk {
+                tag,
+                walk: walk.clone(),
+                counted: counted.clone(),
+                budget,
+                down,
+            },
+        );
+        judged
     }
 
     /// The rows of `node` the walks `walks` name ([`Self::walked_candidates`]),
@@ -2393,10 +2653,21 @@ impl Steps<'_> {
                 },
                 ..line.clone()
             };
+            // A line decided on the pair keeps the pairs known true of it,
+            // or, where an unknown pair counts as present, those that may be
+            // (the sign law, as a word's unstated role above).
+            let pair = line.pair.clone().map(|nf| {
+                crate::db_diesel::pair_verdict::PairTest::new(
+                    nf,
+                    crate::db_diesel::pair_verdict::PairKeep::of_sign(under.widens(false)),
+                )
+            });
             // The per-row leaf path stays closed under `no`: a row it leaves
             // undecided is dropped, which under `no` would keep a parent.
+            // And to a line decided on the pair: no row decides it.
             let tested = line
                 .tested
+                .filter(|_| pair.is_none())
                 .filter(|_| !under.no)
                 .filter(|_| node.given.is_some() && line.beyond_is_child)
                 .filter(|_| line.node.beyond.is_empty() && line.node.given.is_none());
@@ -2417,7 +2688,7 @@ impl Steps<'_> {
                         known: None,
                     },
                 ));
-            } else if line.node.given.is_some() {
+            } else if line.node.given.is_some() && pair.is_none() {
                 // Read whole by itself: its ids, bound, or a leaf whole by
                 // its words from this line (unit P1); the line is a test.
                 // Known before the read: the words form reads from this
@@ -2465,18 +2736,55 @@ impl Steps<'_> {
                     beyond,
                 ));
             } else {
-                let (beyond, walks) = self.walked_candidates(
-                    &line.node,
-                    &candidates,
-                    node.by_symbol,
-                    line.edge,
-                    line.beyond_is_child,
-                );
-                // Walked to from its child: what it can have below it.
-                if !line.beyond_is_child {
-                    self.below.push((line.node.tag, node.tag, beyond.clone()));
-                }
-                let beyond = self.inward(&line.node, beyond, None, under);
+                let (beyond, walks) = if line.node.given.is_some() {
+                    // A LINE DECIDED ON THE PAIR TO ROWS READ WHOLE (unit
+                    // PA2): no test of one row decides it, so it is walked
+                    // from the PARENT's rows, whichever end is read whole
+                    // (every line of a pair starts inside its parent), and
+                    // grouped by pair ([`Self::judged`]); the pairs kept
+                    // against the statement's own rows, as they are given.
+                    let (own, given) = self.own_candidates(&line.node);
+                    let beyond = self.inward(&line.node, own, given, under);
+                    let pair = pair.as_ref().expect("a line decided on the pair");
+                    let walks = if line.beyond_is_child {
+                        self.walks(
+                            &line.node,
+                            &candidates,
+                            node.by_symbol,
+                            line.edge,
+                            true,
+                            None,
+                            Some(pair),
+                        )
+                        .0
+                    } else {
+                        // The parent is the one read whole: walked from it.
+                        let up = self.judged_from_parents(
+                            &line.node,
+                            &beyond.survivors,
+                            &candidates,
+                            line.edge,
+                            pair,
+                        );
+                        vec![(PairKind::of(false, false), up, false)]
+                    };
+                    (beyond, walks)
+                } else {
+                    let (beyond, walks) = self.walked_candidates(
+                        &line.node,
+                        &candidates,
+                        node.by_symbol,
+                        line.edge,
+                        line.beyond_is_child,
+                        pair.as_ref(),
+                    );
+                    // Walked to from its child: what it can have below it.
+                    if !line.beyond_is_child {
+                        self.below.push((line.node.tag, node.tag, beyond.clone()));
+                    }
+                    let beyond = self.inward(&line.node, beyond, None, under);
+                    (beyond, walks)
+                };
                 let mut kept = Vec::new();
                 let mut any = Vec::new();
                 for (kind, walk, has) in walks {
@@ -2607,11 +2915,23 @@ impl Steps<'_> {
         under: Under,
     ) -> (String, Vec<AntijoinCount>) {
         let below = under.beyond(true);
+        // A line decided on the pair (unit PA2): under an even number of
+        // `no` above the parent, what may be true of a pair counts as
+        // present; under an odd number only what is known.
+        let pair = line.pair.clone().map(|nf| {
+            crate::db_diesel::pair_verdict::PairTest::new(
+                nf,
+                crate::db_diesel::pair_verdict::PairKeep::of_sign(under.widens(true)),
+            )
+        });
         let widened = under.widens(true)
-            && line
-                .edge
-                .refs()
-                .is_some_and(|t| t.roles() != crate::roles::Roles::NONE);
+            && match &pair {
+                Some(pair) => pair.nf.asks_a_role(),
+                None => line
+                    .edge
+                    .refs()
+                    .is_some_and(|t| t.roles() != crate::roles::Roles::NONE),
+            };
         let edge = if widened {
             unknown_counts(line.edge)
         } else {
@@ -2626,7 +2946,22 @@ impl Steps<'_> {
             Given(Inward),
             Walked(Inward, Vec<(PairKind, RelationName, bool)>),
         }
-        let read = if line.node.given.is_some() {
+        let read = if line.node.given.is_some() && pair.is_some() {
+            // Walked from the parent's rows, as a required line decided on
+            // the pair to rows read whole ([`Self::inward`]).
+            let (own, given) = self.own_candidates(&line.node);
+            let beyond = self.inward(&line.node, own, given, below);
+            let (walks, _) = self.walks(
+                &line.node,
+                candidates,
+                node.by_symbol,
+                edge,
+                true,
+                None,
+                pair.as_ref(),
+            );
+            Read::Walked(beyond, walks)
+        } else if line.node.given.is_some() {
             let by_words = line.node.by_words
                 && line.node.beyond.is_empty()
                 && line.node.given.as_ref().is_some_and(|ids| {
@@ -2643,8 +2978,14 @@ impl Steps<'_> {
             };
             Read::Given(self.inward(&line.node, beyond, given, below))
         } else {
-            let (beyond, walks) =
-                self.walked_candidates(&line.node, candidates, node.by_symbol, edge, true);
+            let (beyond, walks) = self.walked_candidates(
+                &line.node,
+                candidates,
+                node.by_symbol,
+                edge,
+                true,
+                pair.as_ref(),
+            );
             Read::Walked(self.inward(&line.node, beyond, None, below), walks)
         };
         let test = match &read {
@@ -2798,8 +3139,25 @@ impl Steps<'_> {
                     Read::Walked(_, walks) => {
                         let mut any: Vec<String> = Vec::new();
                         for (kind, walk, has) in walks {
+                            let judged = steps.judged_from.get(&walk.to_string()).map(|j| {
+                                (j.tag, j.walk.clone(), j.counted.clone(), j.budget, j.down)
+                            });
                             let walk = if *has || !strict {
                                 walk.clone()
+                            } else if let (Some(pair), Some((tag, raw, counted, budget, down))) =
+                                (&pair, judged)
+                            {
+                                // A line decided on the pair: its walk
+                                // judged again by what is known true.
+                                let sure = crate::db_diesel::pair_verdict::PairTest::new(
+                                    pair.nf.clone(),
+                                    crate::db_diesel::pair_verdict::PairKeep::Sure,
+                                );
+                                let again = steps.judged(tag, &raw, &counted, budget, down, &sure);
+                                // The same pairs, judged once more: counted
+                                // once, where the line read them.
+                                steps.pairs.pop();
+                                again
                             } else {
                                 let refs = line.edge.refs().expect("a word that asks roles");
                                 let name = steps.name("antijoin_stated_walk");
@@ -2810,6 +3168,7 @@ impl Steps<'_> {
                                             &InstanceSet::Of(dropped.clone()),
                                             refs,
                                             node.by_symbol,
+                                            false,
                                             vis,
                                         ),
                                     )
@@ -3119,6 +3478,7 @@ impl Steps<'_> {
                         &InstanceSet::Of(rows_open.clone()),
                         test,
                         false,
+                        false,
                         vis,
                     ))
                     .sql(format!(" LIMIT {left} + 1) x")),
@@ -3129,6 +3489,7 @@ impl Steps<'_> {
                 .part(references_in::walk_referred_pairs(
                     &InstanceSet::Of(rows_open),
                     test,
+                    false,
                     false,
                     vis,
                 ))
@@ -3297,6 +3658,7 @@ impl Steps<'_> {
                 .part(references_in::walk_referred_pairs(
                     &InstanceSet::Of(out.clone()),
                     test,
+                    false,
                     false,
                     vis,
                 ))
@@ -3629,6 +3991,8 @@ impl CoreRead {
             below: Vec::new(),
             walked: Vec::new(),
             undecided: Vec::new(),
+            pairs: Vec::new(),
+            judged_from: HashMap::new(),
         };
         let (candidates, given) = steps.own_candidates(&self.root);
         let root = steps.inward(&self.root, candidates, given, Under::default());
@@ -3690,6 +4054,16 @@ impl CoreRead {
                         .iter()
                         .map(|(tag, count)| format!("(SELECT {tag}::bigint, ({count}))")),
                 )
+                // What each grouped read decided (unit PA2): its pairs
+                // true, unknown and false, counted over its own step.
+                .chain(steps.pairs.iter().map(|(tag, verdicts)| {
+                    let tag = PAIRS_TAG + 4 * *tag as i64;
+                    format!(
+                        "(SELECT {tag}::bigint + v.code, count(*) FROM (SELECT CASE \
+                         WHEN verdict IS TRUE THEN 0 WHEN verdict IS NULL THEN 1 ELSE 2 END \
+                         AS code FROM {verdicts}) v GROUP BY v.code)"
+                    )
+                }))
                 .collect::<Vec<_>>()
                 .join(" UNION ALL ");
         With::new(steps.relations, CoreOut { sql })
@@ -3770,6 +4144,7 @@ impl CoreRead {
                 node,
                 tested: None,
                 negated: false,
+                pair: line.pair,
             });
             reroot(far, tag)
         }
@@ -3808,6 +4183,8 @@ impl CoreRead {
             below: Vec::new(),
             walked: Vec::new(),
             undecided: Vec::new(),
+            pairs: Vec::new(),
+            judged_from: HashMap::new(),
         };
         let (candidates, given) = steps.own_candidates(&self.root);
         let root = steps.inward(&self.root, candidates, given, Under::default());
@@ -3880,6 +4257,8 @@ impl CoreRead {
             below: Vec::new(),
             walked: Vec::new(),
             undecided: Vec::new(),
+            pairs: Vec::new(),
+            judged_from: HashMap::new(),
         };
         let (candidates, given) = steps.own_candidates(&self.root);
         let root = steps.inward(&self.root, candidates, given, Under::default());
@@ -3928,7 +4307,7 @@ impl CoreRows {
         nearer(&read.root, &mut near_of);
         let mut walked: Vec<CoreWalked> = rows
             .iter()
-            .filter(|(tag, _)| *tag >= WALKED_TAG)
+            .filter(|(tag, _)| (WALKED_TAG..PAIRS_TAG).contains(tag))
             .map(|&(tag, n)| {
                 let code = tag - WALKED_TAG;
                 let arm = WalkedArm::of_code(code % ARMS);
@@ -4110,6 +4489,28 @@ impl CoreRows {
             }
         });
         undecided.sort_by_key(|u| (u.tag, u.child, u.why));
+        let mut pairs: Vec<CorePairs> = Vec::new();
+        for &(tag, n) in rows.iter().filter(|(tag, _)| *tag >= PAIRS_TAG) {
+            let code = tag - PAIRS_TAG;
+            let of = (code / 4) as usize;
+            let at = match pairs.iter().position(|p| p.tag == of) {
+                Some(at) => at,
+                None => {
+                    pairs.push(CorePairs {
+                        tag: of,
+                        ..CorePairs::default()
+                    });
+                    pairs.len() - 1
+                }
+            };
+            let n = u64::try_from(n).unwrap_or(0);
+            match code % 4 {
+                0 => pairs[at].yes += n,
+                1 => pairs[at].unknown += n,
+                _ => pairs[at].no += n,
+            }
+        }
+        pairs.sort_by_key(|p| p.tag);
         CoreRows {
             kept,
             walked,
@@ -4117,6 +4518,7 @@ impl CoreRows {
             facts,
             fact_rows,
             undecided,
+            pairs,
         }
     }
 }
@@ -4238,6 +4640,7 @@ mod tests {
                     edge: Edge::EVERY_REFERENCE,
                     beyond_is_child: true,
                     node: node(2, named("b"), vec![]),
+                    pair: None,
                 }],
             ),
             budgets: BUDGETS,
@@ -4294,9 +4697,11 @@ mod tests {
                                 edge: Edge::EVERY_REFERENCE,
                                 beyond_is_child: true,
                                 node: node(3, named("b"), vec![]),
+                                pair: None,
                             }],
                         )
                     },
+                    pair: None,
                 }],
             ),
             budgets: BUDGETS,
@@ -4474,8 +4879,10 @@ mod tests {
                                     given: Some(ids(&[9, 8])),
                                     ..node(3, named("b"), vec![])
                                 },
+                                pair: None,
                             }],
                         ),
+                        pair: None,
                     }],
                 )
             },
@@ -4746,6 +5153,7 @@ mod tests {
             edge,
             beyond_is_child,
             node,
+            pair: None,
         };
         // "a" { _ { "b" } } walked down, and "a" walked up from "b" twice:
         // every pair kind, alone (one kind on the line) and together.
@@ -5017,6 +5425,7 @@ mod tests {
             edge,
             beyond_is_child,
             node,
+            pair: None,
         };
         let given = |tag, raw: &[i64], predicate| CoreNode {
             given: Some(ids(raw)),
@@ -5505,6 +5914,7 @@ chained | empty | 1 | [(-1, 1), (-1, 3)]
             edge: Edge::ALL,
             beyond_is_child: true,
             node: n,
+            pair: None,
         };
         // 1 { 2 { 3 } ; 4 }
         let read = CoreRead {
@@ -5684,6 +6094,7 @@ chained | empty | 1 | [(-1, 1), (-1, 3)]
                             total: 21,
                         }),
                         negated: false,
+                        pair: None,
                     }],
                 )
             },
@@ -5773,6 +6184,7 @@ chained | empty | 1 | [(-1, 1), (-1, 3)]
             edge: Edge::ALL,
             beyond_is_child: true,
             node: n,
+            pair: None,
         };
         // 1 { 2 { 3 } ; 4 ; 5 }
         let read = CoreRead {
@@ -5833,6 +6245,7 @@ chained | empty | 1 | [(-1, 1), (-1, 3)]
             edge: Edge::ALL,
             beyond_is_child: true,
             node: n,
+            pair: None,
         };
         // 1 { 2 { 3 } ; 4 }
         let read = CoreRead {
@@ -6175,6 +6588,7 @@ chained | empty | 1 | [(-1, 1), (-1, 3)]
                     node: whole(2, func(child), vec![]),
                     tested: None,
                     negated: false,
+                    pair: None,
                 }],
             ),
             budgets: BUDGETS,

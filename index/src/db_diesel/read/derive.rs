@@ -87,6 +87,133 @@
 
 use super::*;
 
+/// A LINE AS A DERIVE READS IT (unit PA2): its row test, and, for a line
+/// decided on the pair (`calls and writes`, `refs and not calls`), the
+/// expression and which of its pairs the derive keeps.  Such a line reads
+/// the rows `edge` admits (the rows its pairs are made of), grouped by pair
+/// (the thing of the parent row a reference sits in, and the symbol it
+/// names) and kept where `pair` says ([`PairTest::having`]): THE GROUPED
+/// READ, all in SQL.  An [`Edge`] is a line of one row test.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DeriveLine {
+    pub edge: Edge,
+    pub pair: Option<crate::db_diesel::pair_verdict::PairTest>,
+}
+
+impl From<Edge> for DeriveLine {
+    fn from(edge: Edge) -> DeriveLine {
+        DeriveLine { edge, pair: None }
+    }
+}
+
+/// THE GROUPED READ OF A DERIVE (unit PA2): the steps that keep, of the
+/// reference rows `rows` (a select of [`PAIR_ROWS`] read to `budget`), the
+/// pairs `pair` keeps: `pair_rows`, the rows, bounded; then `pair_kept`,
+/// their pairs `(parent_symbol, parent_thing, to_symbol)` grouped and kept
+/// by the verdict ([`PairTest::having`]).  The thing of a parent row is 0
+/// for a container's place and for every row of a statement that says
+/// `symbol` (`by_symbol`), the row otherwise (`DECISIONS.md` §4h), the
+/// instance types bound.  A pair is decided only on every row of it: the
+/// caller reads through the pairs only when `pair_rows` was read whole
+/// (its [`Relation::complete_sql`]), and is cut otherwise.
+fn grouped_pairs(
+    rows: impl diesel::query_builder::QueryFragment<Pg> + Send + 'static,
+    budget: Option<i64>,
+    by_symbol: bool,
+    pair: &crate::db_diesel::pair_verdict::PairTest,
+) -> (Relation, Relation) {
+    let rows = Relation::new("pair_rows", rows);
+    let rows = match budget {
+        Some(budget) => rows.bounded(budget),
+        None => rows,
+    };
+    let kept = Relation::new(
+        "pair_kept",
+        EphSqlFragment::<diesel::sql_types::BigInt>::builder()
+            .sql(
+                "SELECT p.parent_symbol AS parent_symbol, p.parent_thing AS parent_thing, \
+                  p.to_symbol AS to_symbol FROM (SELECT g.parent_symbol AS parent_symbol, ",
+            )
+            .thing_in("g", by_symbol)
+            .sql(format!(
+                " AS parent_thing, g.to_symbol AS to_symbol, g.roles AS roles, \
+                 g.relation AS relation FROM pair_rows g) p \
+                 GROUP BY p.parent_symbol, p.parent_thing, p.to_symbol HAVING {}",
+                pair.having("p")
+            ))
+            .build(),
+    );
+    (rows, kept)
+}
+
+/// EVERY LINE OF EACH CANDIDATE PAIR (unit PA2), as the rows of
+/// [`PAIR_ROWS`]: for each distinct (parent thing, symbol named) of the
+/// `candidates` step (rows of [`PAIR_ROWS`]), the references `test` admits
+/// from every place of the thing (the row itself; every place of a
+/// container; every instance of a symbol of a statement that says `symbol`,
+/// `by_symbol`) to that symbol.  Read from the parent's places, by the
+/// reference's target and object (`symbol_refs_layer_uq`): a pair's lines all
+/// start inside its parent, so a target with many references elsewhere costs
+/// nothing here.
+fn lines_of_candidates(
+    candidates: &RelationName,
+    by_symbol: bool,
+    test: RefTest,
+    vis: &EphVisibility,
+) -> EphSqlFragment<diesel::sql_types::BigInt> {
+    let mut b = EphSqlFragment::<diesel::sql_types::BigInt>::builder()
+        .sql(
+            "SELECT pd.id AS id, pd.instance_type AS instance_type, pd.symbol AS parent_symbol, \
+              sr.to_symbol AS to_symbol, sr.roles AS roles, sr.relation AS relation \
+              FROM (SELECT DISTINCT c.parent_symbol AS symbol, ",
+        )
+        .thing_in("c", by_symbol)
+        .sql(format!(
+            " AS thing, c.to_symbol AS to_symbol FROM {candidates} c) k CROSS JOIN LATERAL ("
+        ));
+    if by_symbol {
+        b = b
+            .sql("(SELECT pd.* FROM index.symbol_instances pd WHERE pd.symbol = k.symbol AND ")
+            .eph_visibility("pd.layer", vis);
+    } else {
+        b = b
+            .sql("(SELECT pd.* FROM index.symbol_instances pd WHERE k.thing <> 0 AND pd.id = k.thing AND ")
+            .eph_visibility("pd.layer", vis)
+            .sql(") UNION ALL (SELECT pd.* FROM index.symbol_instances pd WHERE k.thing = 0 \
+                  AND pd.symbol = k.symbol AND ")
+            .eph_visibility("pd.layer", vis)
+            .sql(" AND pd.instance_type IN (")
+            .instance_type(crate::symbols::InstanceType::Containment)
+            .sql(", ")
+            .instance_type(crate::symbols::InstanceType::Sentinel)
+            .sql(")");
+    }
+    b.sql(format!(
+        ")) pd JOIN index.symbol_refs sr ON {} AND sr.to_symbol = k.to_symbol WHERE ",
+        fragments::sits_in("sr", "pd")
+    ))
+    .eph_visibility("sr.layer", vis)
+    .sql(crate::db_diesel::reference_test::and_passes("sr", test))
+    .build()
+}
+
+/// The select list of a derive's reference rows for [`grouped_pairs`]: the
+/// parent row (`id`, `instance_type`: its thing), its symbol, the symbol
+/// named and the reference's facts.
+const PAIR_ROWS: &str = "parent_decls.id AS id, parent_decls.instance_type AS instance_type, \
+     parent_decls.symbol AS parent_symbol, symbol_refs.to_symbol AS to_symbol, \
+     symbol_refs.roles AS roles, symbol_refs.relation AS relation";
+
+/// [`PAIR_ROWS`]' types.
+type PairRowsSql = (
+    diesel::sql_types::BigInt,
+    diesel::sql_types::Integer,
+    diesel::sql_types::BigInt,
+    diesel::sql_types::BigInt,
+    diesel::sql_types::SmallInt,
+    diesel::sql_types::SmallInt,
+);
+
 /// What a probe found for the statement being derived, as an
 /// [`InstanceSet`], sorted and deduplicated: the binds are part of the
 /// SQL-cache key, so the same set must render the same way.
@@ -780,6 +907,7 @@ pub(crate) fn has_children_derive(
 pub(crate) fn refs_children_derive(
     sources: &[SymbolInstanceId],
     test: RefTest,
+    pair: Option<&crate::db_diesel::pair_verdict::PairTest>,
     traversal: &ChildTraversal,
     filter: &NodePredicate,
     within: Option<&InstanceSet>,
@@ -804,20 +932,44 @@ pub(crate) fn refs_children_derive(
     if let Some(within) = within {
         references = references.filter(children_in_scope(within, vis));
     }
-    let referenced = Relation::new(
-        "referenced",
-        references.select(crate::schema_diesel::symbol_refs::to_symbol),
-    );
-    let referenced = match read_cap {
-        0 => referenced,
-        cap => referenced.bounded((cap * PROBE_ROLE_ROWS_PER_CAP) as i64),
+    let budget = match read_cap {
+        0 => None,
+        cap => Some((cap * PROBE_ROLE_ROWS_PER_CAP) as i64),
     };
+    // A line decided on the pair (unit PA2): the references read with
+    // their facts and parents, bounded, then the symbols of the pairs kept
+    // ([`grouped_pairs`]); read through only when every reference was read.
+    let (pair_rows, referenced) = match pair {
+        None => {
+            let referenced = Relation::new(
+                "referenced",
+                references.select(crate::schema_diesel::symbol_refs::to_symbol),
+            );
+            let referenced = match budget {
+                None => referenced,
+                Some(budget) => referenced.bounded(budget),
+            };
+            (None, referenced)
+        }
+        Some(pair) => {
+            let (rows, kept) = grouped_pairs(
+                references.select(diesel::dsl::sql::<PairRowsSql>(PAIR_ROWS)),
+                budget,
+                taken.by_symbol(),
+                pair,
+            );
+            (Some(rows), kept)
+        }
+    };
+    let complete_sql = pair_rows
+        .as_ref()
+        .map_or_else(|| referenced.complete_sql(), Relation::complete_sql);
     let instances_of = || {
         let mut instances =
             build_current_id_query(vis).filter(diesel::dsl::sql::<diesel::sql_types::Bool>(
                 &referenced.name().holds("symbols.id", "to_symbol"),
             ));
-        if let Some(complete) = referenced.complete_sql() {
+        if let Some(complete) = complete_sql.clone() {
             instances = instances.filter(diesel::dsl::sql::<diesel::sql_types::Bool>(&complete));
         }
         if let Some(within) = within {
@@ -866,8 +1018,8 @@ pub(crate) fn refs_children_derive(
     let kept = relation::Spliced::new().sql(format!(
         "SELECT DISTINCT to_symbol AS symbol FROM {}{}",
         referenced.name(),
-        referenced
-            .complete_sql()
+        complete_sql
+            .clone()
             .map(|complete| format!(" WHERE {complete}"))
             .unwrap_or_default()
     ));
@@ -899,7 +1051,7 @@ pub(crate) fn refs_children_derive(
             ") f LIMIT ({budget} - (SELECT count(*) FROM {COVER_SET}))"
         ));
     let (cover_steps, instances) = covered(kept, plain, cover, fill, cap);
-    let steps = [Some(drivers), elsewhere, Some(referenced)];
+    let steps = [Some(drivers), elsewhere, pair_rows, Some(referenced)];
     let steps = steps.into_iter().flatten().chain(cover_steps).collect();
     Ok(kept_to_cap_of(
         steps,
@@ -1158,7 +1310,7 @@ impl Index {
     pub async fn find_child_instance_ids(
         &self,
         parents: &Operand<SymbolInstanceId>,
-        edge: Edge,
+        edge: impl Into<DeriveLine>,
         traversal: &ChildTraversal,
         filter: &NodePredicate,
         keeps: ChildKeeps,
@@ -1166,6 +1318,8 @@ impl Index {
         within: Option<&Set<SymbolInstanceId, Whole>>,
         eph: &EphContext,
     ) -> Result<Derived> {
+        let line: DeriveLine = edge.into();
+        let edge = line.edge;
         let within: Option<InstanceSet> = within.map(canonical_instance_set);
         // Canonical binds: callers pass selection-order ids; the SQL cache
         // keys on rendered binds, so sort+dedup for run-stable keys (see
@@ -1242,6 +1396,7 @@ impl Index {
             let read = refs_children_derive(
                 &source_ids,
                 test,
+                line.pair.as_ref(),
                 traversal,
                 filter,
                 within.as_ref(),
@@ -1288,7 +1443,7 @@ impl Index {
         children: &Operand<SymbolInstanceId>,
         by_symbol: bool,
         parents_by_symbol: bool,
-        edge: Edge,
+        edge: impl Into<DeriveLine>,
         traversal: &Traversal,
         filter: &NodePredicate,
         within: Option<&Set<SymbolInstanceId, Whole>>,
@@ -1298,7 +1453,7 @@ impl Index {
             children,
             by_symbol,
             parents_by_symbol,
-            edge,
+            edge.into(),
             traversal,
             filter,
             within,
@@ -1338,7 +1493,7 @@ impl Index {
             children,
             by_symbol,
             false,
-            edge,
+            edge.into(),
             traversal,
             filter,
             None,
@@ -1357,7 +1512,7 @@ impl Index {
         children: &Operand<SymbolInstanceId>,
         by_symbol: bool,
         parents_by_symbol: bool,
-        edge: Edge,
+        line: DeriveLine,
         traversal: &Traversal,
         filter: &NodePredicate,
         within: Option<&Set<SymbolInstanceId, Whole>>,
@@ -1365,6 +1520,7 @@ impl Index {
         references: Option<i64>,
         eph: &EphContext,
     ) -> Result<Derived> {
+        let edge = line.edge;
         // See `find_child_instance_ids`: what a probe found for the statement
         // being derived, when one did.
         let within: Option<InstanceSet> = within.map(canonical_instance_set);
@@ -1400,6 +1556,21 @@ impl Index {
                     // The instances named, not their symbols bound: this
                     // caller holds ids only, and bound symbols planned worse
                     // here (`references_to.rs`, `build_parents_query`).
+                    // A line decided on the pair is driven by its driver
+                    // (`EdgeNf::driver`, what is known true; every row it is
+                    // made of otherwise): the parents found are candidates,
+                    // judged below on all their lines.
+                    let test = match &line.pair {
+                        Some(pair)
+                            if pair.keep == crate::db_diesel::pair_verdict::PairKeep::Sure =>
+                        {
+                            pair.nf
+                                .driver()
+                                .refs()
+                                .expect("a group expression reads references")
+                        }
+                        _ => test,
+                    };
                     let parents = || {
                         // The line selects its parent (unit BE): only a
                         // declaration that has a body is found (or,
@@ -1446,6 +1617,74 @@ impl Index {
                         })
                         .into_iter()
                         .collect();
+                    // A line decided on the pair (unit PA2): the
+                    // references to the children's symbols with their facts
+                    // and parents, bounded, grouped by pair; a parent row is
+                    // found where its pair is kept, and only when every such
+                    // reference was read ([`grouped_pairs`]).
+                    let mut looked = looked;
+                    let mut pair_kept: Option<EphSqlFragment<diesel::sql_types::Bool>> = None;
+                    if let Some(pair) = &line.pair {
+                        let budget = match eph.read_cap() {
+                            0 => None,
+                            cap => Some((cap * PROBE_ROLE_ROWS_PER_CAP) as i64),
+                        };
+                        // THE CANDIDATES (parent row, the symbol it names),
+                        // found by the driver, bounded: past the budget the
+                        // derive is cut (the overflow row), and the
+                        // candidates in hand are still judged exactly.
+                        let candidates = Relation::new(
+                            "pair_candidates",
+                            parents().select(diesel::dsl::sql::<PairRowsSql>(PAIR_ROWS)),
+                        );
+                        // Half the budget: their lines, read below to the
+                        // whole budget, then fit, and the candidates in hand
+                        // are decided (with `refs` as the driver they are
+                        // the candidates' own rows and more).
+                        let candidates = match budget {
+                            Some(budget) => candidates.bounded(budget / 2),
+                            None => candidates,
+                        };
+                        let (rows, kept) = grouped_pairs(
+                            lines_of_candidates(
+                                candidates.name(),
+                                parents_by_symbol,
+                                pair.rows(line.edge).refs().expect("references"),
+                                vis,
+                            ),
+                            budget,
+                            parents_by_symbol,
+                            pair,
+                        );
+                        let mut test = EphSqlFragment::<diesel::sql_types::Bool>::builder()
+                            .sql("(parent_decls.symbol, ")
+                            .thing_in("parent_decls", parents_by_symbol)
+                            .sql(format!(
+                                ", symbol_refs.to_symbol) IN (SELECT parent_symbol, parent_thing, \
+                                 to_symbol FROM {}) AND {}",
+                                kept.name(),
+                                relation::hashed_in(
+                                    "parent_decls.id",
+                                    &format!("SELECT id FROM {}", candidates.name())
+                                )
+                            ));
+                        if !pair.decides_under_a_cut() {
+                            if let Some(complete) = rows.complete_sql() {
+                                test = test.sql(format!(" AND {complete}"));
+                            }
+                        }
+                        pair_kept = Some(test.build());
+                        looked.push(candidates);
+                        looked.push(rows);
+                        looked.push(kept);
+                    }
+                    let parents = || {
+                        let q = parents();
+                        match &pair_kept {
+                            Some(test) => q.filter(test.clone()),
+                            None => q,
+                        }
+                    };
                     // The declarations around the references to the
                     // children's symbols again, for one of a symbol not
                     // kept: every reference to them, which nothing else

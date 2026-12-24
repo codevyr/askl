@@ -127,6 +127,10 @@ pub(crate) struct FromNeighbour {
     pub(crate) at: Neighbour,
     /// The line between them, as the engine reads it (its row test).
     pub(crate) edge: Edge,
+    /// The line decided on the pair (unit PA2): its expression, where it is
+    /// more than a row test.  `edge` is then the rows its pairs are made of,
+    /// and every read along it is the grouped read ([`Self::line`]).
+    pub(crate) pair: Option<index::edge::EdgeNf>,
     /// The neighbour's final rows: whole, or cut (then a lower bound, and
     /// what is read from them is cut).
     pub(crate) rows: Operand<SymbolInstanceId>,
@@ -170,6 +174,15 @@ impl FromNeighbour {
             _ => Neighbour::Child,
         };
         let parent_scope = build_parent_scope(statement, ctx);
+        // The statement whose relationship the line is: the child.
+        let line = match at {
+            Neighbour::Parent => statement.edge_expr(),
+            Neighbour::Child => neighbour.edge_expr(),
+        };
+        let pair = line
+            .pair()
+            .filter(|pair| pair.class() == index::edge::EdgeClass::Group)
+            .map(|pair| pair.normal_form().clone());
         let (edge, children_scope) = match at {
             Neighbour::Parent => (
                 statement.edge_expr().row_test(),
@@ -191,6 +204,7 @@ impl FromNeighbour {
         Some(FromNeighbour {
             at,
             edge,
+            pair,
             rows,
             by_symbol: neighbour.stands_for_symbols(),
             mode: statement.listing_mode(),
@@ -200,6 +214,20 @@ impl FromNeighbour {
             demands: build_family_demands(statement),
             bound,
         })
+    }
+
+    /// The line as a derive reads it: what is known true of a pair, where
+    /// the line is decided on the pair (a listing is never under `no`).
+    fn line(&self) -> index::db_diesel::DeriveLine {
+        index::db_diesel::DeriveLine {
+            edge: self.edge,
+            pair: self.pair.clone().map(|nf| {
+                index::db_diesel::pair_verdict::PairTest::new(
+                    nf,
+                    index::db_diesel::pair_verdict::PairKeep::Sure,
+                )
+            }),
+        }
     }
 
     /// The neighbour's ids, as a derive reads from them.
@@ -259,7 +287,7 @@ pub(crate) async fn read(
             index
                 .find_child_instance_ids(
                     &from.rows,
-                    from.edge,
+                    from.line(),
                     &traversal,
                     test,
                     child_keeps(statement),
@@ -281,7 +309,7 @@ pub(crate) async fn read(
                     &from.rows,
                     from.by_symbol,
                     statement.stands_for_symbols(),
-                    from.edge,
+                    from.line(),
                     &traversal,
                     test,
                     None,
@@ -376,7 +404,7 @@ pub(crate) async fn read(
                 index
                     .find_child_instance_ids(
                         &from.rows,
-                        from.edge,
+                        from.line(),
                         &folded.outer_parent(from.ids()),
                         test,
                         child_keeps(statement),
@@ -394,7 +422,7 @@ pub(crate) async fn read(
                         &from.rows,
                         from.by_symbol,
                         statement.stands_for_symbols(),
-                        from.edge,
+                        from.line(),
                         &folded,
                         test,
                         None,
@@ -521,6 +549,7 @@ fn defining_read(
         },
         tested: None,
         negated: false,
+        pair: from.pair.clone(),
     });
     Some(CoreRead {
         root,

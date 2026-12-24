@@ -33,7 +33,13 @@
 //! the direct evaluation of the expression as written, on every summary a
 //! pair can have, in Postgres.
 //!
-//! NO READER YET: unit A8 (the group test) is the first caller.
+//! THE GROUPED READ (unit PA2) groups the reference rows a read already
+//! made by pair and keeps the pairs [`PairTest::having`] says, over the
+//! aggregates themselves ([`SummaryColumns::aggregated`]): the compiled
+//! core's walks (`read/compiled.rs`, `Steps::judged`) and the derives
+//! (`read/derive.rs`).  What a pair is kept for is [`PairKeep`]: what is
+//! known true, what may be (under an odd number of `no`, the sign law), or
+//! exactly what is unknown (what a notice counts).
 
 use super::reference_test::passes;
 #[cfg(doc)]
@@ -60,6 +66,20 @@ impl SummaryColumns {
         SummaryColumns {
             columns: SUMMARY_COLUMNS.map(|name| format!("{alias}.{name}")),
         }
+    }
+
+    /// The columns of a pair as the aggregates over its reference rows,
+    /// named `rows` (columns `roles` and `relation`), for a `HAVING`: the
+    /// seven of [`reference_aggregates`], and `has` false.  A group
+    /// expression (`EdgeClass::Group`) has no `has`, so it reads none.
+    pub fn aggregated(rows: &str) -> SummaryColumns {
+        let aggregates = reference_aggregates(rows);
+        let mut columns: [String; 8] = Default::default();
+        columns[0] = "FALSE".to_string();
+        for (i, (_, sql)) in aggregates.into_iter().enumerate() {
+            columns[i + 1] = sql;
+        }
+        SummaryColumns { columns }
     }
 
     fn atom(&self, atom: EdgeAtom) -> &str {
@@ -109,6 +129,84 @@ fn literals(
             ),
         }
     })
+}
+
+/// WHICH PAIRS A GROUPED READ KEEPS (unit PA2; `DECISIONS.md` "The pair
+/// test", the sign law): a pair is kept or shown only on what is known.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PairKeep {
+    /// The expression is known true of the pair: what a line keeps under an
+    /// even number of `no` (none at all included).
+    Sure,
+    /// True or unknown: under an odd number of `no` what may be there counts
+    /// as present (the antijoin's line, or a line inside it).
+    Possible,
+    /// Exactly unknown: the pairs a notice counts as undecided.
+    Unknown,
+}
+
+impl PairKeep {
+    /// The keep of a line under the sign law: `possible` when an unknown
+    /// pair counts as present there (`Under::widens`, the reference
+    /// evaluator's `line_test`).
+    pub fn of_sign(possible: bool) -> PairKeep {
+        if possible {
+            PairKeep::Possible
+        } else {
+            PairKeep::Sure
+        }
+    }
+
+    /// SQL: `verdict` (TRUE, NULL or FALSE) is one this keeps.
+    pub fn sql(self, verdict: &str) -> String {
+        match self {
+            PairKeep::Sure => format!("({verdict} IS TRUE)"),
+            PairKeep::Possible => format!("({verdict} IS NOT FALSE)"),
+            PairKeep::Unknown => format!("({verdict} IS NULL)"),
+        }
+    }
+}
+
+/// A LINE DECIDED ON THE PAIR, as a read takes it (unit PA2): the
+/// expression's normal form and which pairs it keeps.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct PairTest {
+    pub nf: EdgeNf,
+    pub keep: PairKeep,
+}
+
+impl PairTest {
+    pub fn new(nf: EdgeNf, keep: PairKeep) -> PairTest {
+        PairTest { nf, keep }
+    }
+
+    /// SQL for a `HAVING`: the pair whose reference rows are the group of
+    /// `rows` (columns `roles` and `relation`) is one this keeps.
+    pub fn having(&self, rows: &str) -> String {
+        self.keep
+            .sql(&verdict_sql(&self.nf, &SummaryColumns::aggregated(rows)))
+    }
+
+    /// The rows a read for this test reads, of `reads` (the rows the pairs
+    /// are made of, `EdgeNf::reads`): for what is known true of an
+    /// expression that negates nothing, only the rows of its positive words
+    /// ([`EdgeNf::true_rows`]: no other row makes a pair true); otherwise
+    /// every row, which a role left unknown or a `not` needs.
+    pub fn rows(&self, reads: crate::edge::Edge) -> crate::edge::Edge {
+        if self.decides_under_a_cut() {
+            self.nf.true_rows()
+        } else {
+            reads
+        }
+    }
+
+    /// Whether a read cut at its budget may still keep the pairs it read:
+    /// only what is known true of an expression that negates nothing stays
+    /// true on the lines not read ([`EdgeNf::negates_nothing`]); a cut read
+    /// decides nothing else (under `no` its parent is undecided anyway).
+    pub fn decides_under_a_cut(&self) -> bool {
+        self.keep == PairKeep::Sure && self.nf.negates_nothing()
+    }
 }
 
 /// SQL: the seven reference columns of a pair's summary, aggregated over

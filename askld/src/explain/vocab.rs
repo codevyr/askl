@@ -242,6 +242,7 @@ tokens! {
         Compiled => "compiled", "the compiled read of a core, issued for its root: one SQL statement that walks outward from the root, keeps the rows every condition admits, and reads each statement back out from what its neighbour kept";
         Kept => "kept", "what the compiled read kept of a statement, and how the statement was read";
         Emptied => "emptied", "the condition that emptied a compiled core which kept nothing, with the statement the fact is said on and the statement it names";
+        Grouped => "grouped", "the grouped read of a line decided on the pair, to the statement it names: the references the compiled read walked along it, grouped by pair (one thing of the parent and one target symbol), each pair's facts aggregated and its expression decided once; how many pairs it is true, unknown and false of (pairs=); a pair is kept only where the expression is known true, or may be under an odd number of no";
         Arm => "arm", "one arm of a walk: the relation it walks (refs or has), its kind, its budget, the row type it visits and, when counted, how many it reaches";
         Alternative => "alternative", "one of the ways the choice on the line above was chosen among, each printed, the chosen one too, in the order compared: on a core, a statement it can be read from (root=); on a stage read, a neighbour it can be walked from (from=), or a statement its core can be read from; on a ring, a cut statement it can be read around; with what the estimator said its read works (work=), and the type cut when it is known to be cut; none when fewer than two were compared or nothing was known of any";
         Test => "test", "an instruction fused into the read above as a test, nested depth= levels down";
@@ -505,7 +506,8 @@ tokens! {
         Line => "line", "the line of the query it is written on, as numbered under query:";
         In => "in", "the statement it is reached from";
         Edge => "edge", "on a condition, the relationship words its test admits; under limits:, the edge cap per symbol (0: none)";
-        Pair => "pair", "on a condition, in place of edge=: the relationship expression it tests, as written, which is true of a pair (one instance of the parent and one target symbol, over all the lines between them) and decided by no row alone; the engine does not run it yet";
+        Pair => "pair", "on a condition, in place of edge=: the relationship expression it tests, as written, which is true of a pair (one instance of the parent and one target symbol, over all the lines between them) and decided by no row alone; class=group is read grouped by pair, class=twotable is not run yet";
+        Pairs => "pairs", "on a grouped read, how many pairs its expression is true of, unknown of (a reference that states no role), and false of, in that order";
         Class => "class", "on a condition with pair=, what must be read to decide its expression";
         Visits => "visits", "the row types its read visits";
         Left => "left", "on a set step, how many symbols its first value held";

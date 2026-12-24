@@ -33,9 +33,17 @@
 - **An unstated role is unknown, never "no".** Even where an index states
   roles, a name in a `#define` body or a macro argument states none; no role
   word matches it, and the answer counts what it passed over.
-- **Relationship words join with `or` only.** `and` and `not` between them
-  are refused when the query runs ("not supported yet: the engine cannot run
-  it"): "functions that both call and assign this slot" is two queries.
+- **`and` / `not` between relationship words run between reference words
+  only.** `calls and writes`, `refs and not calls` test the pair (one parent
+  instance and one target symbol, over all its lines). `has` beside a
+  reference word in one conjunction (`has and not refs`, `calls and has`)
+  and a bare `not calls` are refused when the query runs ("not supported
+  yet: the engine cannot run it").
+- **A role a reference does not state leaves its pair unknown.** On a C
+  index, references to types, constants and macros state no role, so an
+  unnarrowed `refs and not calls` listing is mostly undecided: the answer
+  counts and names them; a type word (`refs and not calls func`) asks what
+  can be decided.
 - **One name is one symbol (C).** Every driver's `DEVICE_NAME` and every
   module's `init_module` is the same node. The report shows such a symbol at
   the definition nearest to whoever led to it and marks the choice:

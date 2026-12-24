@@ -1983,6 +1983,20 @@ fn compiled_core(
             kv(Key::How, if whole { KeptHow::Ids } else { KeptHow::Walk })
         );
     }
+    // What each grouped read decided (unit PA2): its pairs true, unknown
+    // and false, by the statement its line reaches.
+    for pairs in &core.pairs {
+        let _ = writeln!(
+            out,
+            "{INDENT}{} %{} {}",
+            Op::Grouped,
+            pairs.tag,
+            kv(
+                Key::Pairs,
+                format!("{},{},{}", pairs.yes, pairs.unknown, pairs.no)
+            )
+        );
+    }
     // The line an empty core's facts name (unit A5c).
     if let Some(e) = core.emptied {
         let _ = writeln!(

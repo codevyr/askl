@@ -579,10 +579,15 @@ pub(crate) fn role_body(
 /// end and starts it only with a body ([`has_body`], unit BE); where the
 /// seed says `symbol`, only when its symbol has one (unit BS): the seed's
 /// rows, a step of the read, say so in their column [`has_body_column`].
+///
+/// `facts` (unit PA2): each row also carries the reference's `roles` and
+/// `relation`, what a line decided on the pair aggregates per pair
+/// (`pair_verdict`); without it the text is the one it always was.
 pub(crate) fn walk_referred_pairs(
     seed: &InstanceSet,
     test: RefTest,
     near_by_symbol: bool,
+    facts: bool,
     vis: &EphVisibility,
 ) -> Box<dyn diesel::query_builder::QueryFragment<Pg> + Send> {
     let builder = EphSqlFragment::<diesel::sql_types::BigInt>::builder();
@@ -598,7 +603,12 @@ pub(crate) fn walk_referred_pairs(
             .sql("SELECT pd.id AS near, pd.symbol AS near_symbol, ")
             .thing_in("pd", near_by_symbol)
             .sql(format!(
-                " AS near_thing, sr.to_symbol AS symbol FROM index.symbol_refs sr {} WHERE {} AND ",
+                " AS near_thing, sr.to_symbol AS symbol{} FROM index.symbol_refs sr {} WHERE {} AND ",
+                if facts {
+                    ", sr.roles AS roles, sr.relation AS relation"
+                } else {
+                    ""
+                },
                 enclosing_join(RefRow::stored("sr"), "index.symbol_instances", "pd"),
                 starts
             ))
@@ -992,7 +1002,7 @@ mod agreement {
             .rows(with::<(BigInt, BigInt)>(
                 vec![Relation::new(
                     "walk",
-                    walk_referred_pairs(&seed_set, test, false, &vis),
+                    walk_referred_pairs(&seed_set, test, false, false, &vis),
                 )],
                 "SELECT near, symbol FROM walk",
             ))

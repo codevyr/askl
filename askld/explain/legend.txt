@@ -8,6 +8,7 @@ legend:
      op    core                 a core: the required statements of one top-level statement, read together, joined by their conditions (lines=)
      op    edgecapped           how many shown symbols have more out-edges to shown symbols than the edge cap
      op    emptied              the condition that emptied a compiled core which kept nothing, with the statement the fact is said on and the statement it names
+     op    grouped              the grouped read of a line decided on the pair, to the statement it names: the references the compiled read walked along it, grouped by pair (one thing of the parent and one target symbol), each pair's facts aggregated and its expression decided once; how many pairs it is true, unknown and false of (pairs=); a pair is kept only where the expression is known true, or may be under an odd number of no
      op    ids                  a statement read whole whose ids are bound into the read above without driving it
      op    intersect            a set step of a statement's head: the rows of each value whose key (by=) is among the other's
      op    kept                 what the compiled read kept of a statement, and how the statement was read
@@ -101,7 +102,8 @@ legend:
      key   neighbour=           the statement the fact names
      key   notfound=            on a set step, of the symbols tested=, how many the cut value's statement would not have found
      key   out=                 on a set step, how many symbols its result held
-     key   pair=                on a condition, in place of edge=: the relationship expression it tests, as written, which is true of a pair (one instance of the parent and one target symbol, over all the lines between them) and decided by no row alone; the engine does not run it yet
+     key   pair=                on a condition, in place of edge=: the relationship expression it tests, as written, which is true of a pair (one instance of the parent and one target symbol, over all the lines between them) and decided by no row alone; class=group is read grouped by pair, class=twotable is not run yet
+     key   pairs=               on a grouped read, how many pairs its expression is true of, unknown of (a reference that states no role), and false of, in that order
      key   per=                 how many rows one row may read per arm
      key   probe=               the probe cap, in symbols: a probe resolves a statement of at most this many symbols whose rows fit 10 × this
      key   read=                the read cap, in symbols: every read that keeps a statement's rows (its own read, a compiled core's, a derive's) keeps the rows of at most this many symbols, every row of each, within keeps= rows; past the cap in symbols it is cut, past keeps= with every symbol found not every instance of them is read (a derive, which counts its symbols over rows read to keeps=, is cut)

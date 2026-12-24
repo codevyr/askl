@@ -84,7 +84,7 @@ pub use connect::*;
 pub use count::*;
 #[cfg(test)]
 pub(crate) use derive::{derived_ids, has_children_derive, has_parents_derive};
-pub use derive::{ChildKeeps, Derived, Drivers};
+pub use derive::{ChildKeeps, DeriveLine, Derived, Drivers};
 pub use drive::*;
 pub use layers::*;
 pub use lookup::*;
