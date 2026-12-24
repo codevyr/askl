@@ -220,6 +220,20 @@ fn way_to(child: &Statement) -> Way {
     }
 }
 
+/// WHETHER A NOTICE MAY SPEAK OF `statement` (unit NO2): not when it is
+/// written with `no` or lies in the braces of one.  What is said of a
+/// statement under `no`, and what a notice offers in its place, is unit
+/// NO3's (its texts are the owner's): a sentence written for a statement
+/// that shows its rows, or an offer that copies its words into a positive
+/// rewrite, says something else under `no` (`"p" { calls field { holds no
+/// func } }` is not what "follow the slots" means).  The one condition every
+/// producer of a notice about a statement asks: of its subject, and, for a
+/// line, of the child that writes it.  Said of the statements beside or
+/// above a `no` statement, a notice stays.
+pub(crate) fn spoken_of(statement: &Statement) -> bool {
+    !statement.is_under_no()
+}
+
 /// What the statement itself asks for, as these notices name it
 /// ([`crate::statement::StatementPredicate::for_notice`]).
 fn predicate(statement: &Rc<Statement>) -> Option<NodePredicate> {
@@ -268,7 +282,7 @@ pub(super) async fn notices(
     // What the projects state, once it has been asked for (notice 6 asks at
     // every optional statement under an edge that admits a call).
     let mut states: Option<Vec<ProjectStates>> = None;
-    for child in statements {
+    for child in statements.iter().filter(|s| spoken_of(s)) {
         let Some(parent) = child.parent().and_then(|p| p.upgrade()) else {
             continue;
         };
@@ -356,7 +370,7 @@ pub(super) async fn notices(
     }
     // WHAT A STATEMENT'S LINES DID NOT ASK OF IT (unit BN, [`not_asked`]),
     // at its words: the lines it was said of are said of.
-    for parent in statements {
+    for parent in statements.iter().filter(|s| spoken_of(s)) {
         // Issued for the statement they are about, as the compiled core
         // issues its own check of it (`not_asked::only_declared`).
         let issuer = index::db_diesel::sql_trace::Issuer {
@@ -371,7 +385,7 @@ pub(super) async fn notices(
                     edges.extend(
                         parent
                             .children()
-                            .filter(|child| way_to(child) == Way::SelectsParent)
+                            .filter(|child| way_to(child) == Way::SelectsParent && spoken_of(child))
                             .map(|child| statement_key(&child)),
                     );
                 }
@@ -388,7 +402,7 @@ pub(super) async fn notices(
                 edges.extend(
                     parent
                         .children()
-                        .filter(|child| way_to(child) == Way::SelectsParent)
+                        .filter(|child| way_to(child) == Way::SelectsParent && spoken_of(child))
                         .map(|child| statement_key(&child)),
                 );
                 tracing::debug!("what a line did not ask: {}", e)
@@ -425,10 +439,15 @@ pub(super) async fn hiding_notices(
             said.push(Diagnostic::passed_over(span, message));
         }
     };
-    for (span, message) in hiding::unhides_that_reach_nothing(statements) {
+    let spoken: Vec<Rc<Statement>> = statements
+        .iter()
+        .filter(|s| spoken_of(s))
+        .cloned()
+        .collect();
+    for (span, message) in hiding::unhides_that_reach_nothing(&spoken) {
         say(&mut said, span, message);
     }
-    for statement in statements {
+    for statement in &spoken {
         let at = statement.command().place().clone();
         match hiding::emptied_by_hiding(statement, ctx, cfg).await {
             Ok(Some(message)) => {

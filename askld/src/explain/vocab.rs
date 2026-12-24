@@ -230,7 +230,7 @@ tokens! {
         Statement => "statement", "a statement of the query, numbered in pre-order: its own words, the line they start on, its row type";
         Context => "context", "a `context` line: numbered among the statements, no instruction of the IR; what it holds shows in the records of the statements it holds for";
         Condition => "condition", "the link by which a statement is reached from its parent (in=) when both are statements of one core, as a read of its own";
-        Antijoin => "antijoin", "the test by which a statement written with no removes from its parent (in=) every row from which a line runs to what the statement ended with; the statement is resolved by itself first, and nothing it finds is drawn";
+        Antijoin => "antijoin", "the test by which a statement written with no removes from its parent (in=) every row from which a line runs to what the statement ended with; the statement is resolved by itself first, and nothing it finds is drawn; under a compiled read, the antijoin that read tested of its parent's rows, driven from them, and how the statement was read (how=ids: whole by itself, a test from the smaller side; how=walk: walked to from the parent's rows), nothing of it kept";
         Operand => "operand", "a source of a statement: a label's value, a materialised layer, or every row";
         Core => "core", "a core: the required statements of one top-level statement, read together, joined by their conditions (lines=)";
         Read => "read", "a read: named Rk, a read the placement planned; named Sk, a stage read the placement planned for a core read in stages; named %n, one SQL statement the engine issued";

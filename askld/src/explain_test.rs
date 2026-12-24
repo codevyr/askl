@@ -13,7 +13,10 @@ use crate::explain::{
     full_legend, refused, refused_in, Execution, Explanation, IrPart, Legend, Sections, Style,
 };
 use crate::parser::parse;
-use crate::test_util::{get_shared_index, TEST_INPUT_A, TEST_INPUT_ESCALATION, TEST_INPUT_MODULES};
+use crate::test_util::{
+    get_shared_index, TEST_INPUT_A, TEST_INPUT_ADVERSARIAL_CASES, TEST_INPUT_ESCALATION,
+    TEST_INPUT_MODULES,
+};
 use index::db_diesel::sql_trace::{collect_here, SqlRecord, Step};
 use std::path::PathBuf;
 use std::time::Duration;
@@ -706,6 +709,20 @@ fn a_compiled_core_tests_a_some_leaf_per_row() {
         TEST_INPUT_ESCALATION,
         r#"mod("modx") { some func }"#,
         Some(4),
+    );
+}
+
+/// `no` IS A TEST IN ITS PARENT'S READ (unit NO2): the core of the parent
+/// is compiled, its read tests the antijoin (`antijoin %n in=%p how=…`)
+/// and keeps nothing of the `no` statement; the optional sibling is read
+/// from the survivors.
+#[test]
+fn a_compiled_read_tests_no_as_an_antijoin() {
+    explained_compiled(
+        "a_compiled_read_tests_no_as_an_antijoin",
+        TEST_INPUT_ADVERSARIAL_CASES,
+        r#"func(g"vfs_*") { no func { "kfree" } ; data }"#,
+        Some(8),
     );
 }
 
@@ -2409,8 +2426,8 @@ fn a_limit_or_a_nesting_replaced_is_not_listed() {
 }
 
 /// A `no` child (unit NO1): its record says `no` and why it is required,
-/// its line is an antijoin on its parent, and the engine's refusal (until
-/// NO2) is printed after the IR.
+/// its line is an antijoin on its parent, and (unit NO2) the compiled read
+/// of its parent prints the antijoin it tested.
 #[test]
 fn a_no_child_is_explained_as_an_antijoin() {
     let text = explain(
@@ -2427,8 +2444,11 @@ fn a_no_child_is_explained_as_an_antijoin() {
     );
     assert!(!ir.contains("= condition"), "{ir}");
     assert!(ir.lines().any(|l| l.trim() == "no"), "{ir}");
+    // Since NO2 the engine runs it: the antijoin is a test of its parent's
+    // compiled read, printed under it.
     assert!(
-        text.contains("`no` is not supported yet: the engine cannot run it"),
+        text.lines()
+            .any(|l| l.trim() == "antijoin %2 in=%1 how=ids"),
         "{text}"
     );
     // A `no` statement that names nothing is required by its word: it

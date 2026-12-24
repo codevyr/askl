@@ -25,8 +25,8 @@ pub(super) struct Answer {
     pub(super) cut: bool,
     /// Cores the compiled core answered.
     pub(super) compiled: usize,
-    /// Cores of two or more statements the placements of the run hold:
-    /// every one of them is compiled.
+    /// Cores of two or more statements, or of one with a `no` child (unit
+    /// NO2), the placements of the run hold: every one of them is compiled.
     pub(super) cores: usize,
     /// Cores read in stages (unit G1a).
     pub(super) staged: usize,
@@ -77,7 +77,13 @@ pub(super) async fn run_with(
             .placements
             .iter()
             .flat_map(|(tree, placed)| placed.cores.iter().filter(move |c| c.tree == *tree))
-            .filter(|c| c.statements.len() > 1)
+            .filter(|c| {
+                c.statements.len() > 1
+                    || ctx.ir.as_ref().is_some_and(|ir| {
+                        ir.antijoins()
+                            .any(|(_, a)| c.statements.contains(&a.parent))
+                    })
+            })
             .count(),
         staged: ctx.compiled.stagings.len(),
         notices: res

@@ -1859,6 +1859,17 @@ fn compiled_core(
     for one in &core.kept {
         kept_line(out, one);
     }
+    // The antijoins the read tested (`no`, unit NO2): nothing of them is
+    // kept.
+    for &(no, parent, whole) in &core.antijoins {
+        let _ = writeln!(
+            out,
+            "{INDENT}{} %{no} {} {}",
+            Op::Antijoin,
+            kv(Key::In, format!("%{parent}")),
+            kv(Key::How, if whole { KeptHow::Ids } else { KeptHow::Walk })
+        );
+    }
     // The line an empty core's facts name (unit A5c).
     if let Some(e) = core.emptied {
         let _ = writeln!(

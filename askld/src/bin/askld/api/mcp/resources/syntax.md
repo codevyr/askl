@@ -229,7 +229,7 @@ statements; a `{` must be on the same line as its words to attach.
   "all 27 symbols in `has func symbol` are here, but not every instance of
   them was read: …"; without the word it is the file's own functions, whole.
 
-## Required and optional statements — which children filter, `some`
+## Required and optional statements — which children filter, `some`, `no`
 - **A child is required when it starts from something
   definite**: a name, a glob, or a source (`#x`, `search(…)`, `loc(…)`).
   The parent is kept only if it relates to a row of it. Several required
@@ -259,6 +259,54 @@ statements; a `{` must be on the same line as its words to attach.
   top-level statement is an error (it has no parent). A `some` that fails
   says why in `warnings`: "`some data` found nothing that relates to
   `"vfs_read"`, so `"vfs_read"` is left out".
+- **`no`** in front of a child keeps the parent only when it has NO such
+  child: `func(g"vfs_*") { no "kfree" }` is the vfs_ functions that refer to
+  no kfree. It is read from the parent's rows (kfree's callers are never
+  listed) and nothing of the `no` statement is shown. What the word in front
+  of a statement in braces does to its parent:
+
+  | in front | the parent is kept when | shown |
+  |---|---|---|
+  | `some`, or the statement names a start | it has a body, and the statement finds something it relates to | what was found |
+  | nothing, and it names no start (a listing) | always | what it relates to |
+  | `no` | it has a body, and the statement finds nothing it relates to | nothing of the `no` statement |
+  | `forced` | always | a line drawn to every row of the statement |
+
+  "Has a body": a prototype, an `extern` or a function only declared is
+  never kept through `no` (`func("printf") { no "x" }` is empty); write
+  `symbol` on the parent to ask a symbol as a whole.
+- **Braces act on the statement they follow.** `no "b" { "c" }` is "no b
+  that relates to c"; `"a" { no "b" { no "c" } }` is "every b of a relates to
+  c". A `no` statement that keeps its parent has no rows, so in its braces
+  only what takes part in the test is allowed; the rest is refused, with
+  what to write: a listing (`no func { data }`: write `some data`), a label
+  (`no @k "x"`: label a statement outside `no`) and `forced` (`no "b" {
+  forced "c" }`: write `forced "c"` or `{ forced "c" }` beside the `no`
+  statement). `"a" { no "b" ; forced "c" }` draws c from each kept a;
+  `"a" { no "b" ; { forced "c" } }` from what each kept a relates to.
+- **Unknown inside `no` is never a yes.** What the braces under `no` reach
+  is unknown when it has no body anywhere in the index (a function declared
+  and defined nowhere): it counts as found, so the parent is NOT kept.
+  `"main" { no func { "malloc" } }` leaves out a main that calls a function
+  the index only declares; a callee with a prototype and a definition is
+  judged by its definition. A reference that states no role
+  counts as a line under `no calls`. A `no` statement without braces (`no
+  "b"`) asks nothing of its rows: a b only declared is a b. Where a read
+  stops at its limit, the parents it could not decide are left out and the
+  answer says "at least N".
+- **`no calls "x"` means no direct line.** A call through a macro or a
+  helper is a longer path, and a longer path is written one statement per
+  hop: `"a" { no calls func { calls "x" } }` is "a calls no function that
+  calls x".
+- **`no "b"` is not `some … and not "b"`.** `"a" { no "b" }` keeps an a that
+  relates to no b at all. `"a" { some func and not "b" }` keeps an a that
+  relates to some function other than b, whether or not it also relates to
+  b.
+- `no` names no start: `func { no "kfree" }` starts from nothing and is
+  refused, offering `all where func { no "kfree" }` (every function that
+  refers to no kfree, read within its budget: "at least N"). `no` on a
+  top-level statement, on a `context` line, beside `some` or beside
+  `forced` is an error.
 - **A top-level statement, with its children, must start from something
   definite somewhere.** `func { package("k8s.io/klog") }` names nothing and
   is an error that offers both forms that start from every match:
@@ -490,7 +538,7 @@ statements; a `{` must be on the same line as its words to attach.
   `( )`.
 - Not allowed inside expressions: the sources (`search`, `loc`, `layer`,
   `#x`, `all`: they join with `union`, `search("a") union search("b")`, see
-  Sources), a label `@x`, and `some`, `forced`, `symbol` and `limits` (words
+  Sources), a label `@x`, and `some`, `no`, `forced`, `symbol` and `limits` (words
   of the statement: write them beside the expression).
 - Relationship words are an expression of their own, joined with `or` only
   (`{ has or refs "x" }` = either), never mixed with a test in one

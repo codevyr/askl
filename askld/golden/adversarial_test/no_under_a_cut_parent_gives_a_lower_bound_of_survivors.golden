@@ -1,0 +1,43 @@
+# golden answers of adversarial_test::no_under_a_cut_parent_gives_a_lower_bound_of_survivors; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact adversarial_test::no_under_a_cut_parent_gives_a_lower_bound_of_survivors ) </dev/null
+=== query 1
+funnel: roots=all read_cap=8
+query:
+    func(g"*_probe") { no "kfree" }
+answer:
+    node 4100 of 410 "drv10_probe" path=drv10_probe type=1 scope=Some(1) leaf="drv10_probe" folded=false layer=1000001 | itype=1 obj=11 "/drivers/probes.c" range=[1000,1050) nest=2 dfs=12288..13312 name=- sig=- content=[1000,1050) | project=1 "linux" root=1000001 | [0..16 "func(g\"*_probe\")" sym_lim=None list_lim=None]
+    node 4120 of 412 "drv12_probe" path=drv12_probe type=1 scope=Some(1) leaf="drv12_probe" folded=false layer=1000001 | itype=1 obj=11 "/drivers/probes.c" range=[1200,1250) nest=2 dfs=14336..15360 name=- sig=- content=[1200,1250) | project=1 "linux" root=1000001 | [0..16 "func(g\"*_probe\")" sym_lim=None list_lim=None]
+    node 4140 of 414 "drv14_probe" path=drv14_probe type=1 scope=Some(1) leaf="drv14_probe" folded=false layer=1000001 | itype=1 obj=11 "/drivers/probes.c" range=[1400,1450) nest=2 dfs=16384..17408 name=- sig=- content=[1400,1450) | project=1 "linux" root=1000001 | [0..16 "func(g\"*_probe\")" sym_lim=None list_lim=None]
+    node 4150 of 415 "drv15_probe" path=drv15_probe type=1 scope=Some(1) leaf="drv15_probe" folded=false layer=1000001 | itype=1 obj=11 "/drivers/probes.c" range=[1500,1550) nest=2 dfs=17408..18432 name=- sig=- content=[1500,1550) | project=1 "linux" root=1000001 | [0..16 "func(g\"*_probe\")" sym_lim=None list_lim=None]
+    node 4160 of 416 "drv16_probe" path=drv16_probe type=1 scope=Some(1) leaf="drv16_probe" folded=false layer=1000001 | itype=1 obj=11 "/drivers/probes.c" range=[1600,1650) nest=2 dfs=18432..19456 name=- sig=- content=[1600,1650) | project=1 "linux" root=1000001 | [0..16 "func(g\"*_probe\")" sym_lim=None list_lim=None]
+    node 4170 of 417 "drv17_probe" path=drv17_probe type=1 scope=Some(1) leaf="drv17_probe" folded=false layer=1000001 | itype=1 obj=11 "/drivers/probes.c" range=[1700,1750) nest=2 dfs=19456..20480 name=- sig=- content=[1700,1750) | project=1 "linux" root=1000001 | [0..16 "func(g\"*_probe\")" sym_lim=None list_lim=None]
+    node 4180 of 418 "drv18_probe" path=drv18_probe type=1 scope=Some(1) leaf="drv18_probe" folded=false layer=1000001 | itype=1 obj=11 "/drivers/probes.c" range=[1800,1850) nest=2 dfs=20480..21504 name=- sig=- content=[1800,1850) | project=1 "linux" root=1000001 | [0..16 "func(g\"*_probe\")" sym_lim=None list_lim=None]
+    node 4190 of 419 "drv19_probe" path=drv19_probe type=1 scope=Some(1) leaf="drv19_probe" folded=false layer=1000001 | itype=1 obj=11 "/drivers/probes.c" range=[1900,1950) nest=2 dfs=21504..22528 name=- sig=- content=[1900,1950) | project=1 "linux" root=1000001 | [0..16 "func(g\"*_probe\")" sym_lim=None list_lim=None]
+    node 4200 of 420 "drv20_probe" path=drv20_probe type=1 scope=Some(1) leaf="drv20_probe" folded=false layer=1000001 | itype=1 obj=11 "/drivers/probes.c" range=[2000,2050) nest=2 dfs=22528..23552 name=- sig=- content=[2000,2050) | project=1 "linux" root=1000001 | [0..16 "func(g\"*_probe\")" sym_lim=None list_lim=None]
+warnings:
+    Truncation at 0..16 "func(g\"*_probe\")": "at least 9 symbols in `func(g\"*_probe\")`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+layers:
+probes:
+    resolved=None "func(g\"*_probe\") { no \"kfree\" }"
+    resolved=Some(1) "no \"kfree\""
+sql:
+    1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
+        binds: int8[] ARRAY[4100,4120,4140,4150,4160,4170,4180,4190,4200]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[130]; int8 9
+    1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[4100,4120,4140,4150,4160,4170,4180,4190,4200]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+    1x cached/Persistent #7094a47168d73c64 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[4100,4120,4140,4150,4160,4170,4180,4190,4200]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[130]; int8 9
+    1x cached/Persistent #961c63c6663bde08 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[410,412,414,415,416,417,418,419,420]; int4 10; int8 9
+    1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[4100,4120,4140,4150,4160,4170,4180,4190,4200]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+    1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[4100,4120,4140,4150,4160,4170,4180,4190,4200]; int8 10
+    1x cached/Plain #548e71bfea9bfd9e "WITH core_1_candidates AS MATERIALIZED (SELECT symbols.id AS"
+        binds: int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; text '%\_probe'; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'kfree'; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'kfree'; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'kfree'; int4 5; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[130]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'kfree'; int4 5; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+    1x cached/Plain #7dca10b03171fcc1 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; text '%\_probe'; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; text '%\_probe'
+    1x cached/Plain #a79d9086557a578c "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'kfree'; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'kfree'
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

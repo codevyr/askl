@@ -13,7 +13,16 @@
 //!   neither starts nor lies between two that do would only list.  The
 //!   offer puts `some` in front of it;
 //! - **a label** defined inside `no` would label rows the answer never
-//!   shows.  A label USE is a source and stays: it names what to test.
+//!   shows.  A label USE is a source and stays: it names what to test;
+//! - **`forced`** inside `no` would draw from rows the answer never shows
+//!   (`DECISIONS.md` §4j, "The law of braces under `no`", 2026-12-24): the
+//!   offer is the statement beside the `no` statement, drawn from the
+//!   parent that is kept, or in braces there, from what it relates to.
+//!
+//! The three are one reason (`27-chair.md`): what stands in braces acts on
+//! the rows of the statement the braces follow, and a `no` statement that
+//! keeps its parent has no rows, so only what takes part in the test does
+//! anything; the rest is refused.
 //!
 //! `quiet` in braces is refused by the general text wherever it stands
 //! (`super::parse`), so nothing is added for it here.
@@ -29,8 +38,11 @@ fn refusal(message: String, span: pest::Span<'_>) -> Error<Rule> {
 }
 
 /// The first of what does nothing inside the `no` statement `no`, in the
-/// order written: a label defined on it or in its subtree, then a statement
-/// of its subtree that would only list.
+/// order written: of each statement of its subtree, a label defined on it,
+/// the word `forced` on it, or that it would only list.  One reason for the
+/// three (`27-chair.md`, consequence 2): a `no` statement that keeps its
+/// parent has no rows, so in its braces only what takes part in the test
+/// does anything.
 pub(super) fn refuse_what_does_nothing(no: &Rc<Statement>) -> Result<(), Error<Rule>> {
     let mut subtree = vec![no.clone()];
     let _ = crate::scope::visit::<_, ()>(no.scope(), &mut |s| {
@@ -42,8 +54,12 @@ pub(super) fn refuse_what_does_nothing(no: &Rc<Statement>) -> Result<(), Error<R
         .filter(|s| !s.is_context_line())
         .collect();
 
-    for statement in &subtree {
-        for verb in statement.command().all_verbs() {
+    // The `no` statement's component: its parent is outside the list, so the
+    // records start from it (and a `no` inside it is a component of its own).
+    let roles = super::role::roles(&super::core_records(&subtree));
+    for (statement, role) in subtree.iter().zip(roles) {
+        let command = statement.command();
+        for verb in command.all_verbs() {
             if let Some(label) = verb.as_labeler().and_then(|l| l.get_label()) {
                 return Err(refusal(
                     format!(
@@ -54,14 +70,18 @@ pub(super) fn refuse_what_does_nothing(no: &Rc<Statement>) -> Result<(), Error<R
                 ));
             }
         }
-    }
-
-    // The `no` statement's component: its parent is outside the list, so the
-    // records start from it (and a `no` inside it is a component of its own).
-    let roles = super::role::roles(&super::core_records(&subtree));
-    for (statement, role) in subtree.iter().zip(roles) {
+        if let Some(forced) = statement.forced_word() {
+            let words = command.name();
+            let word = forced.sub_span(forced.start(), forced.start() + "forced".len());
+            return Err(refusal(
+                format!(
+                    "`{words}` under `no` would draw from rows the answer never shows: write \
+                     `{words}` or `{{ {words} }}` beside the `no` statement"
+                ),
+                word.as_pest_span(),
+            ));
+        }
         if role == Role::Optional {
-            let command = statement.command();
             let words = command.name();
             return Err(refusal(
                 format!(

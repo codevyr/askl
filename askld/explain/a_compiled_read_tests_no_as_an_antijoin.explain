@@ -1,0 +1,88 @@
+askl explain
+query:
+   1 | func(g"vfs_*") { no func { "kfree" } ; data }
+
+== IR ==
+%1 = statement `func(g"vfs_*") { … }` line=1 : Set<Instance>
+     in       top
+     role     required why=start
+     own      `func(g"vfs_*")`
+     relates  none
+     context  none
+%2 = statement `no func { … }` line=1 : Set<Instance>
+     in       %1
+     no
+     role     required why=no
+     own      `func`
+     relates  has|refs|declares|holds bare
+     context  none
+%3 = statement `"kfree"` line=1 : Set<Instance>
+     in       %2
+     role     required why=start
+     own      `"kfree"`
+     relates  has|refs|declares|holds bare
+     context  none
+%4 = statement `data` line=1 : Set<Instance>
+     in       %1
+     role     optional
+     own      `data`
+     relates  has|refs|declares|holds bare
+     context  none
+%5 = antijoin %2 in=%1 edge=has|refs|declares|holds visits=Reference,Instance bodies : Set<Instance>
+%6 = condition %3 in=%2 edge=has|refs|declares|holds visits=Reference,Instance bodies : Set<Instance>
+core %1
+core %2 %3 lines=%6
+
+== execution ==
+limits: read=8 keeps=80 probe=8 edge=0 symbols=0
+budgets: target=30000 extent=500000 all=10000 tests=48 depth=8
+
+preparation:
+%7 = read cached_read plain #bfc7f4e051b644ca nolimit
+
+start of %1:
+probes:
+%8 = probe %1 : Set<Instance, whole> 7
+%9 = read %1 step=probe:%8 cached_read plain #7dca10b03171fcc1 nolimit
+%10 = probe %3 : Set<Instance, whole> 1
+%11 = read %3 step=probe:%10 cached_read plain #a79d9086557a578c nolimit
+placement:
+core %1 root=%1 why=cheapest rows=7
+R1 = read %1 driver=own work=7/500000 kept=7 known=measured,measured actual=4 : whole
+     test %5 depth=1
+     test %2 depth=1
+     test %6 depth=2
+     test %3 depth=2
+R2 = read %4 stage=after driver=kept from=%1 : runtime
+
+reads of %1:
+compiled:
+core %1 root=%1
+%12 = compiled %1
+     kept %1 how=ids : Set<Instance, whole> 4
+     antijoin %2 in=%1 how=walk
+%13 = read %1 step=compiled:%12 cached_read plain #2c84eb157173e289 nolimit
+%14 = read %1 step=rows:%12 cached_read persistent #0edaabb79fd00fa4 limit=9 rows=1 : whole
+%15 = read %1 step=rows:%12 cached_read persistent #f943556e336374ce limit=5 rows=4 : whole
+optional statements:
+%16 = read %4 step=after:%1 cached_read persistent #6dd7c0d42956573b limit=9 rows=9 unordered : cut
+%17 = read %4 step=after:%1 cached_read persistent #6e27c34ff7f4f9ac limit=9 rows=1 : whole
+%18 = read %4 step=after:%1 cached_read persistent #ec6c7243fd91ff48 limit=10 rows=9 : whole
+%19 = read %4 step=after:%1 cached_read persistent #f09ea05aea4bdf5c nolimit
+%20 = read %4 step=after:%1 cached_read plain #bee4fd20d4e608b6 nolimit
+
+results:
+value %1 symbols=4 : Set<Instance, whole> 4
+value %2 symbols=0 : Set<Instance, whole> 0
+value %3 symbols=0 : Set<Instance, whole> 0
+value %4 symbols=9 : Set<Instance, cut> 9
+
+after the statements:
+%21 = read step=answer cached_read persistent #3ff7ece912e8cf58 nolimit
+%22 = read step=answer cached_read persistent #961c63c6663bde08 limit=9 rows=0 : whole
+%23 = read step=answer cached_read persistent #99059e42762a30eb nolimit
+
+answer:
+     totals instances=13 symbols=13 shown=13 references=9 edges=9 containment=1
+warnings:
+     Truncation line 1 `data`: at least 9 symbols in `data`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops

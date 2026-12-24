@@ -941,8 +941,12 @@ impl Placer<'_> {
         }
 
         // The cores: the statements in the core joined by their lines
-        // ([`cores`]).
+        // ([`cores`]).  A core a `no` statement starts is no read of its
+        // own: it is the test of an antijoin, in its parent's read (below).
         for (members, core_lines) in cores(self.ir, tree) {
+            if members.iter().any(|&v| self.ir.under_no(v)) {
+                continue;
+            }
             self.core(tree, members, core_lines);
         }
 
@@ -967,6 +971,41 @@ impl Placer<'_> {
                 v,
             );
             self.placement.insert(v, Placement::Read(at));
+        }
+
+        // THE ANTIJOINS (`no`, unit NO2): each a test fused into the read of
+        // its parent, one level down, and the statements of the component
+        // its `no` statement starts fused under it, a level further each;
+        // in the order written, so that a `no` inside `no` finds its parent
+        // placed.
+        let antijoins: Vec<(Value, ConditionOp)> = self
+            .ir
+            .antijoins()
+            .filter(|(_, a)| self.statement(a.parent).tree == tree)
+            .map(|(v, a)| (v, *a))
+            .collect();
+        for (value, antijoin) in antijoins {
+            let (read, depth) = match self.placement.get(&antijoin.parent) {
+                Some(Placement::Read(at)) => (*at, 0),
+                Some(Placement::Fused { read, depth }) => (*read, *depth),
+                None => continue,
+            };
+            self.fuse(value, read, depth + 1);
+            self.fuse_statement(antijoin.child, read, depth + 1);
+            let mut queue = VecDeque::from([(antijoin.child, depth + 1)]);
+            while let Some((x, at)) = queue.pop_front() {
+                let below: Vec<(Value, Value)> = self
+                    .ir
+                    .conditions()
+                    .filter(|(_, c)| c.parent == x)
+                    .map(|(v, c)| (v, c.child))
+                    .collect();
+                for (line, child) in below {
+                    self.fuse(line, read, at + 1);
+                    self.fuse_statement(child, read, at + 1);
+                    queue.push_back((child, at + 1));
+                }
+            }
         }
     }
 

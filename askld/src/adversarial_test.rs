@@ -286,13 +286,16 @@ fn a_cut_label_subtracted_from_a_whole_one_is_exact() {
 /// vfs_fsync; `no` draws nothing, so kfree is not drawn; nothing says
 /// incomplete.
 ///
-/// Needs A10 (`no`).
+/// §4j: the prototype of vfs_read (instance 11) has no body, so it is not
+/// asked and not drawn; no notice.
+///
+/// Landed with NO2.
 #[test]
-#[ignore = "needs A10: `no` as an antijoin tested from the parent's rows"]
 fn no_driven_from_a_whole_parent_is_exact() {
     let res = run_capped(r#"func(g"vfs_*") { no "kfree" }"#);
     assert_eq!(symbols(&res), vec![VFS_READ, VFS_READV, VFS_FSYNC]);
-    assert!(!says_incomplete(&res), "{:?}", messages(&res));
+    assert!(!instances(&res).contains(&11), "{:?}", instances(&res));
+    assert!(messages(&res).is_empty(), "{:?}", messages(&res));
 }
 
 /// Case 6.  `file("/linux/fs/read_write.c") has { func { no "kfree" } }`:
@@ -305,9 +308,10 @@ fn no_driven_from_a_whole_parent_is_exact() {
 /// vfs_readv, ksys_read and vfs_fsync (not vfs_write, which refers to
 /// kfree; kfree is not drawn); nothing says incomplete.
 ///
-/// Needs A10 (`no`).
+/// §4j: 71, the `EXPORT` declaration, is not asked; 70 is.
+///
+/// Landed with NO2.
 #[test]
-#[ignore = "needs A10: the subtrahend of `no` is never enumerated"]
 fn no_under_a_containment_child_is_tested_from_the_file() {
     let res = run_capped(r#"file("/fs/read_write.c") { has func { no "kfree" } }"#);
     assert_eq!(
@@ -349,10 +353,9 @@ fn no_alone_is_refused_as_a_start() {
 }
 
 /// Case 7, its offer: `all where func { no "kfree" }` runs within its
-/// budget and says "at least" (the roadmap's table for case 7).  The engine
-/// runs `no` from NO2.
+/// budget and says "at least" (the roadmap's table for case 7).  Landed
+/// with NO2.
 #[test]
-#[ignore = "needs NO2: the engine runs `no`"]
 fn no_alone_offered_from_all_runs_and_says_at_least() {
     let res = run_capped(r#"all where func { no "kfree" }"#);
     assert!(says_incomplete(&res), "{:?}", messages(&res));
@@ -369,9 +372,8 @@ fn no_alone_offered_from_all_runs_and_says_at_least() {
 /// lower bound of at least `CAP` probe functions, every one of them among
 /// drv10..drv20, and the answer says it is incomplete.
 ///
-/// Needs A10 (`no`; a cut driver gives a lower bound, decision 12).
+/// A cut driver gives a lower bound (decision 12).  Landed with NO2.
 #[test]
-#[ignore = "needs A10: NOT EXISTS pushed into a cut parent read, the cap applied to the survivors"]
 fn no_under_a_cut_parent_gives_a_lower_bound_of_survivors() {
     let res = run_capped(r#"func(g"*_probe") { no "kfree" }"#);
     let probes = drawn_among(&res, PROBES);
@@ -397,10 +399,10 @@ fn no_under_a_cut_parent_gives_a_lower_bound_of_survivors() {
 /// hyperv_cleanup, only the x86 override (201) refers to hv_set_msr: the
 /// answer is the __weak default's body (200) alone.
 ///
-/// Needs B2 (bodies) for the reading and A10 for `no`: the roadmap marks
-/// B2, but `no` lands in A10, after B2.
+/// §4j gives the answer a new reason: the definition (10) is asked and has
+/// the line, the prototype (11) is not asked; `hyperv_cleanup`: instance
+/// 200 alone.  Landed with NO2.
 #[test]
-#[ignore = "needs A10 (and B2): `no` ranges over bodies; a declaration does not keep its symbol"]
 fn no_ranges_over_bodies_not_declarations() {
     let res = run(r#"func("vfs_read") { no "rw_verify_area" }"#);
     assert_eq!(symbols(&res), Vec::<i64>::new(), "{:?}", messages(&res));
@@ -613,9 +615,8 @@ fn a_chain_of_three_cut_levels_is_resolved_by_scoping_from_both_sides() {
 /// `no` subtree is resolved first; p_fn is kept.  The answer: p_fn and
 /// a_fn, the line between them; `no` draws nothing.
 ///
-/// Needs A10 (`no`, its subtree resolved first).
+/// Landed with NO2.
 #[test]
-#[ignore = "needs A10: a `no` subtree is resolved to its fixpoint before its antijoin runs"]
 fn a_no_subtree_is_resolved_before_its_antijoin() {
     let res = run(r#""p_fn" { "a_fn" ; no "b_fn" { "c_fn" } }"#);
     assert_eq!(symbols(&res), vec![P_FN, A_FN]);
@@ -635,9 +636,8 @@ fn a_no_subtree_is_resolved_before_its_antijoin() {
 /// ret and f_pos. vfs_*: vfs_read, vfs_readv, vfs_fsync and their data ret,
 /// f_pos, iov, fsync_data.  Nothing says incomplete.
 ///
-/// Needs A10.
+/// Landed with NO2.
 #[test]
-#[ignore = "needs A10: an optional statement runs over the survivors of `no`, after it"]
 fn an_optional_statement_beside_no_lists_only_the_survivors() {
     let res = run_capped(r#"func("vfs_read") { no "kfree" ; data }"#);
     assert_eq!(symbols(&res), vec![VFS_READ, RET, F_POS]);

@@ -106,7 +106,7 @@ use index::db_diesel::{
 use index::symbols::SymbolInstanceId;
 
 use super::unstated_roles::settled_rows;
-use super::{answered_nothing, names_nothing, predicate, related, way_to, Asked};
+use super::{answered_nothing, names_nothing, predicate, related, spoken_of, way_to, Asked};
 use crate::cfg::ControlFlowGraph;
 use crate::diagnostic::{counted, Diagnostic};
 use crate::execution_context::{statement_key, ExecutionContext};
@@ -223,7 +223,7 @@ pub(crate) async fn not_asked(
     }
     let children: Vec<Rc<Statement>> = parent
         .children()
-        .filter(|child| way_to(child) == Way::SelectsParent)
+        .filter(|child| way_to(child) == Way::SelectsParent && spoken_of(child))
         .collect();
     if children.is_empty() {
         return Ok(None);
@@ -471,7 +471,11 @@ pub(super) async fn said(
     ctx: &ExecutionContext,
     cfg: &ControlFlowGraph,
 ) -> anyhow::Result<Vec<String>> {
-    if parent.stands_for_symbols() || !parent.children().any(|c| way_to(&c) == Way::SelectsParent) {
+    if parent.stands_for_symbols()
+        || !parent
+            .children()
+            .any(|c| way_to(&c) == Way::SelectsParent && spoken_of(&c))
+    {
         return Ok(vec![]);
     }
     let empty = answered_nothing(parent, ctx);

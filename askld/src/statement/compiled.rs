@@ -302,6 +302,24 @@ pub struct CompiledFacts {
     /// relates to that neighbour.  What is said of them is decided once the
     /// notices have run ([`super::optional::found_nothing_notes`]).
     pub(crate) found_nothing: HashSet<usize>,
+    /// WHAT `no` LEFT OUT WITHOUT A KNOWN LINE (unit NO2), by the identity
+    /// of the parent statement, summed over its reads
+    /// ([`index::db_diesel::CoreUndecided`]): the rows undecided because a
+    /// step of the `no` subtree ran past its budget, and those dropped only
+    /// by a reference that states no role.  Read by nothing yet: the
+    /// notices are unit NO3's.
+    pub(crate) undecided: HashMap<usize, Undecided>,
+}
+
+/// The counts of [`CompiledFacts::undecided`] of one statement.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct Undecided {
+    /// Rows dropped as undecided: a step of the `no` subtree ran past its
+    /// budget (the read is cut).
+    pub(crate) by_budget: u64,
+    /// Rows dropped only by a reference that states no role, under a `no`
+    /// child whose word asks roles (`DECISIONS.md` §4j choice 4).
+    pub(crate) by_unstated_role: u64,
 }
 
 /// What a compiled read found below a statement it walked to from its child
@@ -422,6 +440,10 @@ pub struct CompiledCore {
     /// How many rows each bounded step of its read walked (unit E8,
     /// [`index::db_diesel::CoreWalked`]).
     pub walked: Vec<index::db_diesel::CoreWalked>,
+    /// The antijoins the read tested (unit NO2), in the order read: each
+    /// `(the `no` statement, its parent, whether the `no` statement was
+    /// read whole by itself)`.
+    pub antijoins: Vec<(Value, Value, bool)>,
 }
 
 /// What the core's read kept of one statement, and how it reached it.
@@ -494,6 +516,11 @@ pub(super) struct TreePlan {
     pub(super) plan: Plan,
     tree: usize,
     cores: Vec<crate::plan::place::CorePlan>,
+    /// The statements of the tree under `no` (a `no` statement and its
+    /// subtree, `Ir::under_no`): never read by themselves, nor placed as a
+    /// core (`plan::place`).  Each is read inside the read of its parent's
+    /// statement, as the test of an antijoin ([`Nodes::node`]).
+    negated: Vec<Value>,
 }
 
 impl TreePlan {
@@ -506,12 +533,25 @@ impl TreePlan {
         given: &HashMap<usize, super::given::Given>,
         layered: &HashMap<usize, super::given::Layered>,
     ) -> Self {
+        // A core whose statement has a `no` child is read by the compiler
+        // even when it is one statement: the antijoin is part of its read, so
+        // its read cap counts what survives it.  What `no` starts is placed
+        // as no core (`plan::place`): it is the test of its parent's read.
         let cores: Vec<crate::plan::place::CorePlan> = plan
             .placed
             .cores
             .iter()
-            .filter(|c| c.tree == tree && c.statements.len() > 1)
+            .filter(|c| c.tree == tree)
+            .filter(|c| {
+                c.statements.len() > 1 || c.statements.iter().any(|&v| has_antijoin(&plan.ir, v))
+            })
             .cloned()
+            .collect();
+        let negated: Vec<Value> = plan
+            .ir
+            .statements()
+            .filter(|(v, s)| s.tree == tree && plan.ir.under_no(*v))
+            .map(|(v, _)| v)
             .collect();
         debug_assert!(
             cores.iter().all(|c| every_source_is_taken(
@@ -523,7 +563,12 @@ impl TreePlan {
             )),
             "a source of a core was not given its rows"
         );
-        TreePlan { plan, tree, cores }
+        TreePlan {
+            plan,
+            tree,
+            cores,
+            negated,
+        }
     }
 
     /// Whether the core of `statements` is read in stages: its one read
@@ -536,11 +581,13 @@ impl TreePlan {
             .any(|s| s.statements == core.statements)
     }
 
-    /// The statements (by identity) of the cores the compiler takes.
+    /// The statements (by identity) of the cores the compiler takes, those
+    /// under `no` included: their read is their parent's.
     pub(super) fn compiled(&self, statements: &[Rc<Statement>]) -> HashSet<usize> {
         self.cores
             .iter()
             .flat_map(|c| c.statements.iter())
+            .chain(&self.negated)
             .map(|&v| statement_key(&statements[v - 1]))
             .collect()
     }
@@ -742,6 +789,67 @@ pub(super) fn lines_of(plan: &Plan, conditions: &[Value]) -> Vec<(Value, Conditi
         .collect()
 }
 
+/// Whether statement `v` has a `no` child: the parent of an antijoin.
+pub(super) fn has_antijoin(ir: &Ir, v: Value) -> bool {
+    ir.antijoins().any(|(_, a)| a.parent == v)
+}
+
+/// THE LINES A READ FOLLOWS INTO `no` (`DECISIONS.md` §4j, unit NO2): every
+/// antijoin of the plan, and every line between two statements under `no`
+/// (`Ir::under_no`).  A `no` statement's component is read only inside the
+/// read of its parent ([`Nodes::node`]), so the lines of every such
+/// component are given to every read; a read follows only those it reaches
+/// through an antijoin.
+pub(super) fn negated_lines(plan: &Plan) -> (Vec<(Value, ConditionOp)>, Vec<(Value, ConditionOp)>) {
+    let antijoins: Vec<(Value, ConditionOp)> = plan.ir.antijoins().map(|(v, a)| (v, *a)).collect();
+    let lines = plan
+        .ir
+        .conditions()
+        .filter(|(_, c)| plan.ir.under_no(c.child))
+        .map(|(v, c)| (v, *c))
+        .collect();
+    (antijoins, lines)
+}
+
+/// The antijoins of a read, in the order read: `(the `no` statement, its
+/// parent, whether the `no` statement was read whole by itself)`.
+pub(super) fn antijoins_of(root: &CoreNode) -> Vec<(Value, Value, bool)> {
+    fn walk(node: &CoreNode, out: &mut Vec<(Value, Value, bool)>) {
+        for line in &node.beyond {
+            if line.negated {
+                out.push((line.node.tag, node.tag, line.node.given.is_some()));
+            }
+            walk(&line.node, out);
+        }
+    }
+    let mut out = Vec::new();
+    walk(root, &mut out);
+    out
+}
+
+/// The statements a read reaches through an antijoin (a `no` statement and
+/// its subtree), in the order of the read.
+pub(super) fn tested_under_no(root: &CoreNode) -> Vec<Value> {
+    fn all(node: &CoreNode, out: &mut Vec<Value>) {
+        out.push(node.tag);
+        for line in &node.beyond {
+            all(&line.node, out);
+        }
+    }
+    fn walk(node: &CoreNode, out: &mut Vec<Value>) {
+        for line in &node.beyond {
+            if line.negated {
+                all(&line.node, out);
+            } else {
+                walk(&line.node, out);
+            }
+        }
+    }
+    let mut out = Vec::new();
+    walk(root, &mut out);
+    out
+}
+
 /// The order a core is read in from `root`: the root, then outward
 /// breadth-first, lines in number order; each statement with the
 /// neighbour toward the root, the line between them, and whether that
@@ -780,6 +888,10 @@ pub(super) struct Nodes<'a> {
     pub(super) budgeted: Option<Value>,
     pub(super) statements: &'a [Rc<Statement>],
     pub(super) lines: &'a [(Value, ConditionOp)],
+    /// The antijoins the read follows (`no`, [`negated_lines`]); the lines
+    /// of the components they lead to are among `lines`.  None in a stage's
+    /// read: what a stage hands on is narrowed by the core's own read.
+    pub(super) antijoins: &'a [(Value, ConditionOp)],
     pub(super) ctx: &'a ExecutionContext,
 }
 
@@ -810,7 +922,12 @@ impl Nodes<'_> {
                 return Some((staged.ids.clone(), false));
             }
         }
-        if !matches!(self.plan.placed.placement.get(&v), Some(Placement::Read(_))) {
+        // A statement under `no` is fused into its parent's read
+        // (`plan::place`), and is given there as any statement its probe
+        // read whole.
+        if !matches!(self.plan.placed.placement.get(&v), Some(Placement::Read(_)))
+            && !self.plan.ir.under_no(v)
+        {
             return None;
         }
         // The driver of a core nothing starts (unit C4) is read by its own
@@ -869,10 +986,10 @@ impl Nodes<'_> {
     /// one reads), is not under `no`, and its neighbour toward the root,
     /// `near`, is its parent and was read whole with its ids bound.  The
     /// bounds: `Budgets::per_row_prefix` of `near`'s rows, and the extent
-    /// budget for the whole test.  (The language has no `no` yet: the
-    /// parser refuses it, so that condition holds of every statement here;
-    /// when `no` comes, a statement under it must not take this path until
-    /// its notice for an undecided row is written.)
+    /// budget for the whole test.  A statement under `no` stays off this
+    /// path (unit NO2): a row the test leaves undecided is dropped, which
+    /// under an odd number of `no` would keep a parent; the antijoin's own
+    /// undecided rows are those of its walks ([`index::db_diesel::CoreUndecided`]).
     fn tested(&self, near: Value, y: Value, line: &ConditionOp) -> Option<LeafTest> {
         let statement = &self.statements[y - 1];
         let leaf = self
@@ -885,6 +1002,7 @@ impl Nodes<'_> {
         // a test both ways, never streamed.
         let fires = line.parent == near
             && matches!(statement.kind(), ChildKind::Some)
+            && !statement.is_under_no()
             && leaf
             && statement.command().get_labels().is_empty()
             && self.given(y).is_none()
@@ -918,6 +1036,18 @@ impl Nodes<'_> {
                 beyond_is_child,
                 node: self.node(y, Some(v)),
                 tested: self.tested(v, y, line),
+                negated: false,
+            });
+        }
+        // The antijoins from it (`no`), after its own lines: its `no`
+        // children, each with its subtree, read as a test of its rows.
+        for (_, line) in self.antijoins.iter().filter(|(_, a)| a.parent == v) {
+            beyond.push(CoreLine {
+                edge: line.edge,
+                beyond_is_child: true,
+                node: self.node(line.child, Some(v)),
+                tested: None,
+                negated: true,
             });
         }
         // A source's statement is read by the rows it was given (a label
@@ -948,8 +1078,11 @@ impl Nodes<'_> {
             by_words: given.as_ref().is_some_and(|(_, by_words)| *by_words),
             given: given.map(|(ids, _)| ids).or_else(|| self.cut_label(v)),
             // No statement in its braces (in the core or not): what it keeps
-            // is what the line to its parent reaches (unit W1).
-            childless: statement.children().all(|c| c.is_context_line()),
+            // is what the line to its parent reaches (unit W1).  A `no`
+            // child is a test, not a child it keeps rows by.
+            childless: statement
+                .children()
+                .all(|c| c.is_context_line() || matches!(c.kind(), ChildKind::No)),
             // It stands for symbols, not instances (`DECISIONS.md` §4h).
             by_symbol: statement.stands_for_symbols(),
             beyond,
@@ -1114,6 +1247,11 @@ pub(super) fn emptiness_note(
     kept: &[CompiledStatement],
 ) -> Option<(Emptied, Vec<Diagnostic>)> {
     if kept.iter().any(|k| k.rows > 0 || k.lower_bound) {
+        return None;
+    }
+    // A core emptied by `no` says nothing here: what `no` says is unit NO3's,
+    // and the facts are of the core's own lines.
+    if !tested_under_no(&read.root).is_empty() {
         return None;
     }
     let facts = facts?;
@@ -1416,6 +1554,9 @@ async fn compile_core(
     {
         let root = core.root;
         let lines = lines_of(plan, &core.conditions);
+        // The read follows the antijoins into the components `no` starts.
+        let (antijoins, negated) = negated_lines(plan);
+        let read_lines: Vec<(Value, ConditionOp)> = lines.iter().chain(&negated).copied().collect();
         // A CORE NOTHING STARTS SPENDS AT MOST `all_rows` ROWS ON ITS ROOT
         // AND ON EACH WALK FROM IT (unit C4), in place of the extent and
         // target budgets: it is bound to be cut on a large index and needs
@@ -1441,7 +1582,8 @@ async fn compile_core(
             plan,
             budgeted: budgeted.then_some(root),
             statements,
-            lines: &lines,
+            lines: &read_lines,
+            antijoins: &antijoins,
             ctx,
         };
         let read = CoreRead {
@@ -1500,6 +1642,18 @@ async fn compile_core(
         let core_facts = rows.facts;
         let fact_rows = rows.fact_rows;
         let walked = rows.walked;
+        for u in &rows.undecided {
+            let counts = ctx
+                .compiled
+                .undecided
+                .entry(statement_key(&statements[u.tag - 1]))
+                .or_default();
+            if u.unstated {
+                counts.by_unstated_role += u.rows;
+            } else {
+                counts.by_budget += u.rows;
+            }
+        }
         let mut by_tag: HashMap<Value, index::db_diesel::CoreKept> =
             rows.kept.into_iter().map(|k| (k.tag, k)).collect();
         let mut kept: Vec<CompiledStatement> = Vec::new();
@@ -1705,10 +1859,25 @@ async fn compile_core(
             drop(state);
             ctx.compiled.finals.insert(statement_key(&statement));
         }
+        // WHAT `no` TESTED IS NOT SHOWN (`DECISIONS.md` §4j choice 7): the
+        // statements the read reached through an antijoin keep no row.
+        for v in tested_under_no(&read.root) {
+            let statement = &statements[v - 1];
+            for id in statement
+                .command()
+                .selectors()
+                .map(|s| s.id())
+                .collect::<Vec<_>>()
+            {
+                ctx.registry.add_by_id(id, Some(Selection::new()));
+            }
+            ctx.compiled.finals.insert(statement_key(statement));
+        }
         let emptied = note.as_ref().map(|(emptied, _)| *emptied);
         if let (Some((_, notes)), Some(at)) = (note, said_at) {
             statements[at - 1].get_state_mut().warnings.extend(notes);
         }
+        let antijoins = antijoins_of(&read.root);
         ctx.compiled.cores.push(CompiledCore {
             tree,
             statements: core.statements.clone(),
@@ -1720,6 +1889,7 @@ async fn compile_core(
             emptied,
             marks,
             walked,
+            antijoins,
         });
     }
     Ok(())

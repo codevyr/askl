@@ -54,6 +54,13 @@
   declared here" where a definition exists elsewhere, "`…` is only declared
   in this index" where none does, and "the `…` index states no bodies"
   where the index was made before indexers recorded them (index it again).
+- **`no` keeps a parent only on what is known.** Under `no`, what the
+  braces reach that has no body anywhere in the index (a function declared
+  and defined nowhere) counts as found, a reference that states no role
+  counts as a line under `no calls`, and a parent whose test ran past the read's limit is left out (the answer
+  says "at least N"): `no` never keeps a parent on what was not read.
+  `no calls "x"` is literal: no direct line; a call through a macro in
+  between is two lines, written as two statements.
 - **`search()` is literal.** No regex — the query matches an exact byte sequence.
 - **A `search()` match has one place.** Text inside a macro invocation that
   generated several declarations is reported under one of them. Scope by the

@@ -164,3 +164,160 @@ fn no_keeps_only_what_was_asked() {
         ids(&[])
     );
 }
+
+/// UNKNOWN INSIDE `no` IS NEVER A YES (`DECISIONS.md` §4j, 2026-12-24; the
+/// module doc's point 9): what a `no` subtree's line reaches is unknown
+/// when its symbol has no body anywhere the request sees (no instance of it
+/// could be asked), and an unknown thing counts as present.  /body: bd_user (40060) calls bd_ext, only
+/// declared (40041); bd_inline (40050) calls bd_callee (40030), which has a
+/// body and calls nothing; bd_main (40070) calls bd_fn, which has a
+/// definition (40010, names bd_type, calls bd_callee) and a prototype
+/// (40011, names bd_type).
+#[test]
+fn unknown_inside_no_is_never_a_yes() {
+    let instances =
+        |query: &str, statement: &str| adversarial(query).of(statement).instances.clone();
+    // A callee only declared: not asked by `{ "kfree" }`, so present.
+    assert_eq!(
+        instances(r#""bd_user" { no func { "kfree" } }"#, r#""bd_user""#),
+        ids(&[])
+    );
+    // Every callee has a body and none relates to kfree: kept.
+    assert_eq!(
+        instances(r#""bd_inline" { no func { "kfree" } }"#, r#""bd_inline""#),
+        ids(&[40050])
+    );
+    // bd_fn's prototype is not asked, but its symbol has a body (the
+    // definition, which names no kfree): known, so absent, and bd_main is
+    // kept, marked or not.
+    assert_eq!(
+        instances(r#""bd_main" { no func { "kfree" } }"#, r#""bd_main""#),
+        ids(&[40070])
+    );
+    assert_eq!(
+        instances(
+            r#""bd_main" { no func symbol { "kfree" } }"#,
+            r#""bd_main""#
+        ),
+        ids(&[40070])
+    );
+    // bd_ext, declared and defined nowhere, is unknown marked or not.
+    assert_eq!(
+        instances(
+            r#""bd_user" { no func symbol { "kfree" } }"#,
+            r#""bd_user""#
+        ),
+        ids(&[])
+    );
+}
+
+/// Under two `no` what is unknown counts as absent, under one as present:
+/// `"a" { no "b" { no "c" } }` is "every b of a relates to c".
+#[test]
+fn unknown_under_two_no_counts_as_absent_and_under_one_as_present() {
+    let instances =
+        |query: &str, statement: &str| adversarial(query).of(statement).instances.clone();
+    // bd_ext is only declared: the inner `no` does not keep it (it is not
+    // asked), and under the outer `no` it counts as present.
+    assert_eq!(
+        instances(
+            r#""bd_user" { no "bd_ext" { no "kfree" } }"#,
+            r#""bd_user""#
+        ),
+        ids(&[])
+    );
+    // bd_callee is asked and relates to no bd_type: kept by the inner
+    // `no`, so bd_inline is not kept.
+    assert_eq!(
+        instances(
+            r#""bd_inline" { no "bd_callee" { no "bd_type" } }"#,
+            r#""bd_inline""#
+        ),
+        ids(&[])
+    );
+    // bd_fn's definition relates to bd_type: the inner `no` drops it.  Its
+    // prototype is not asked, and its symbol has a body: absent, not
+    // unknown.  bd_main is kept, marked or not.
+    assert_eq!(
+        instances(
+            r#""bd_main" { no "bd_fn" symbol { no "bd_type" } }"#,
+            r#""bd_main""#
+        ),
+        ids(&[40070])
+    );
+    assert_eq!(
+        instances(
+            r#""bd_main" { no "bd_fn" { no "bd_type" } }"#,
+            r#""bd_main""#
+        ),
+        ids(&[40070])
+    );
+}
+
+/// Depth two under one `no`: bd_ext, only declared, is not asked by `{
+/// "bd_type" }` and counts as present, so bd_user relates to a present
+/// bd_ext and the file is not kept.  Required, the same bd_ext is absent.
+#[test]
+fn unknown_two_levels_down_under_one_no_counts_as_present() {
+    let a =
+        adversarial(r#"file("/body/bd.c") { no has func("bd_user") { "bd_ext" { "bd_type" } } }"#);
+    assert_eq!(a.of(r#"file("/body/bd.c")"#).instances, ids(&[]));
+    let a = adversarial(r#"file("/body/bd.c") { has func("bd_user") { "bd_ext" { "bd_type" } } }"#);
+    assert_eq!(a.of(r#"file("/body/bd.c")"#).instances, ids(&[]));
+}
+
+/// A `no` statement without braces asks nothing of its rows: a row only
+/// declared is a row like any other.
+#[test]
+fn a_no_statement_without_braces_is_untouched() {
+    let instances =
+        |query: &str, statement: &str| adversarial(query).of(statement).instances.clone();
+    assert_eq!(
+        instances(r#""bd_inline" { no "bd_ext" }"#, r#""bd_inline""#),
+        ids(&[40050])
+    );
+    assert_eq!(
+        instances(r#""bd_user" { no "bd_ext" }"#, r#""bd_user""#),
+        ids(&[])
+    );
+}
+
+/// The law of braces (`27-chair.md`): `forced` beside the `no` statement
+/// draws from the parent that is kept; in braces beside it, from what the
+/// kept parent relates to.  bd_inline calls bd_callee and not bd_ext.
+#[test]
+fn forced_beside_no_draws_from_the_parent_that_is_kept() {
+    let a = adversarial(r#""bd_inline" { no "bd_ext" ; forced "bd_type" }"#);
+    assert_eq!(a.of(r#""bd_inline""#).instances, ids(&[40050]));
+    assert_eq!(a.of(r#"forced "bd_type""#).instances, ids(&[40020]));
+    let a = adversarial(r#""bd_inline" { no "bd_ext" ; { forced "bd_type" } }"#);
+    assert_eq!(a.of(r#""bd_inline""#).instances, ids(&[40050]));
+    assert_eq!(a.of(r#"forced "bd_type""#).instances, ids(&[40020]));
+    let a = adversarial(r#""bd_user" { no "bd_ext" ; forced "bd_type" }"#);
+    assert_eq!(a.of(r#""bd_user""#).instances, ids(&[]));
+}
+
+/// A line that states no role is a line whose role is unknown: the same
+/// law.  ucx: `x` (20010) refers to t2 stating nothing and calls t1.  Under
+/// one `no`, `x { calls "t2" }` possibly holds, so the file is not kept;
+/// under two, `x { no calls "t2" }` possibly fails (x is not known not to
+/// call t2), so x is not among the rows that surely pass, and the file is
+/// not kept either.  Known lines decide as before.
+#[test]
+fn an_unstated_role_counts_by_the_same_law() {
+    let file = |query: &str| {
+        adversarial(query)
+            .of(r#"file("/ucx/r.c")"#)
+            .instances
+            .is_empty()
+    };
+    assert!(file(r#"file("/ucx/r.c") { no has "x" { calls "t2" } }"#));
+    assert!(file(r#"file("/ucx/r.c") { no has "x" { no calls "t2" } }"#));
+    // x calls t1: present under one `no`; under two, x surely calls it.
+    assert!(file(r#"file("/ucx/r.c") { no has "x" { calls "t1" } }"#));
+    assert!(!file(
+        r#"file("/ucx/r.c") { no has "x" { no calls "t1" } }"#
+    ));
+    // x writes t3 and calls it not: absent under one `no`.
+    assert!(!file(r#"file("/ucx/r.c") { no has "x" { calls "t3" } }"#));
+}

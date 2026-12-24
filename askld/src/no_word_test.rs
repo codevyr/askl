@@ -5,8 +5,7 @@
 //! parent keeps a row only when it has no such child.  A `no` child and its
 //! subtree start nothing; what stands inside `no` is refused where it would
 //! do nothing (an optional statement, a label); every refusal stands at the
-//! words it is about.  The engine does not run `no` until unit NO2: a query
-//! that passes every refusal is refused when it runs.
+//! words it is about.  The engine runs `no` from unit NO2.
 
 use crate::parser::parse;
 use crate::test_util::{run_query_err, TEST_INPUT_ADVERSARIAL_CASES};
@@ -176,19 +175,53 @@ fn a_statement_whose_only_name_is_under_no_starts_from_nothing() {
     );
 }
 
-/// The engine does not run `no` until NO2: a query that passes every
-/// refusal above is refused when it runs, at the word.
+/// The law of braces under `no` (`DECISIONS.md` §4j, 2026-12-24): `forced`
+/// inside `no` would draw from rows the answer never shows, so it is
+/// refused as a listing and a label are, with the two forms beside the `no`
+/// statement; the statement's own text in all three places, at `forced`.
 #[test]
-fn the_engine_refuses_no_until_it_can_run_it() {
+fn forced_inside_no_is_refused_with_the_forms_beside_it() {
+    refused(
+        r#""vfs_read" { no "kfree" { forced "ret" } }"#,
+        "`forced \"ret\"` under `no` would draw from rows the answer never shows: write \
+         `forced \"ret\"` or `{ forced \"ret\" }` beside the `no` statement",
+        "forced",
+    );
+    refused(
+        r#""vfs_read" { no func { "kfree" { forced(calls) "ret" } } }"#,
+        "`forced(calls) \"ret\"` under `no` would draw from rows the answer never shows: \
+         write `forced(calls) \"ret\"` or `{ forced(calls) \"ret\" }` beside the `no` statement",
+        "forced",
+    );
     for query in [
-        r#""vfs_read" { no "kfree" }"#,
-        r#"all where func { no "kfree" }"#,
-        r#"func(g"vfs_*") { no "kfree" ; data }"#,
+        r#""vfs_read" { no "kfree" ; forced "ret" }"#,
+        r#""vfs_read" { no "kfree" ; { forced "ret" } }"#,
     ] {
-        refused(
-            query,
-            "`no` is not supported yet: the engine cannot run it",
-            "no",
-        );
+        if let Err(e) = parse(query) {
+            panic!("`{query}` must parse: {e}");
+        }
+    }
+}
+
+/// The forms the MCP reference (`syntax.md`, `limitations.md`) writes for
+/// `no` parse.
+#[test]
+fn the_forms_the_reference_writes_parse() {
+    for query in [
+        r#"func(g"vfs_*") { no "kfree" }"#,
+        r#""a" { no "b" { "c" } }"#,
+        r#""a" { no "b" { no "c" } }"#,
+        r#""a" { no "b" ; forced "c" }"#,
+        r#""a" { no "b" ; { forced "c" } }"#,
+        r#""main" { no func { "malloc" } }"#,
+        r#""main" { no func symbol { "malloc" } }"#,
+        r#""a" { no calls func { calls "x" } }"#,
+        r#""a" { some func and not "b" }"#,
+        r#"all where func { no "kfree" }"#,
+        r#"func("printf") { no "x" }"#,
+    ] {
+        if let Err(e) = parse(query) {
+            panic!("`{query}` must parse: {e}");
+        }
     }
 }

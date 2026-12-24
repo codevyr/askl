@@ -221,7 +221,13 @@ fn in_cores_taken(
     let (ir, _) = crate::plan::build::of_statements_under(statements, root_key);
     let mut out = Vec::new();
     for (members, _) in crate::plan::place::cores(&ir, tree) {
-        if members.len() < 2 {
+        // The compiler takes a core of two or more statements, and one that
+        // `no` touches: a `no` statement's component, read in its parent's
+        // read, and a core whose statement has a `no` child (unit NO2).
+        let touched_by_no = members
+            .iter()
+            .any(|&v| ir.under_no(v) || super::compiled::has_antijoin(&ir, v));
+        if members.len() < 2 && !touched_by_no {
             continue;
         }
         let how: Option<Vec<Taken>> = members
@@ -496,7 +502,8 @@ pub(super) async fn give_lone(
     for statement in statements {
         let key = statement_key(statement);
         let providers = providers(statement);
-        if providers.is_empty() || ctx.compiled.is_final(key) {
+        // A label use under `no` is part of its parent's read (unit NO2).
+        if providers.is_empty() || ctx.compiled.is_final(key) || statement.is_under_no() {
             continue;
         }
         let parent_scope = build_parent_scope(statement, ctx);

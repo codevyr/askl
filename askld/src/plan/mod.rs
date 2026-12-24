@@ -291,6 +291,22 @@ impl Ir {
         })
     }
 
+    /// Whether statement `value` is written with `no` or lies in the braces
+    /// of one, at any depth (`DECISIONS.md` §4j): it is read only as the
+    /// test of an antijoin.
+    pub fn under_no(&self, value: Value) -> bool {
+        self.statement(value)
+            .is_some_and(|s| s.kind == Kind::No || s.parent.is_some_and(|p| self.under_no(p)))
+    }
+
+    /// The antijoins (the lines of `no` children), in order.
+    pub fn antijoins(&self) -> impl Iterator<Item = (Value, &ConditionOp)> {
+        self.instructions.iter().filter_map(|i| match &i.op {
+            Op::Antijoin(c) => Some((i.value, c)),
+            _ => None,
+        })
+    }
+
     pub fn operand(&self, value: Value) -> Option<&OperandOp> {
         match self.get(value) {
             Some(Op::Operand(o)) => Some(o),

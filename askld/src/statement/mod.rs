@@ -495,6 +495,9 @@ pub struct Statement {
     /// ([`anchor`]), made when it was parsed and given when the query runs,
     /// before anything is read.
     refused: RefCell<Option<pest::error::Error<Rule>>>,
+    /// Where the word `forced` stands, on a statement written with it: what
+    /// a refusal of the drawn statement stands at ([`under_no`]).
+    forced_word: RefCell<Option<crate::span::Span>>,
 }
 
 impl Statement {
@@ -548,12 +551,23 @@ impl Statement {
             symbols,
             context_line,
             refused: RefCell::new(None),
+            forced_word: RefCell::new(None),
         })
     }
 
     /// Refuse to run this statement, with `error`, when the query runs.
     pub(super) fn refuse_when_run(&self, error: pest::error::Error<Rule>) {
         *self.refused.borrow_mut() = Some(error);
+    }
+
+    /// Record where the word `forced` stands on this statement.
+    pub(super) fn set_forced_word(&self, place: crate::span::Span) {
+        *self.forced_word.borrow_mut() = Some(place);
+    }
+
+    /// Where the word `forced` stands, on a statement written with it.
+    pub(crate) fn forced_word(&self) -> Option<crate::span::Span> {
+        self.forced_word.borrow().clone()
     }
 
     /// The refusal made when the statement was parsed, if one was.
@@ -627,6 +641,14 @@ impl Statement {
     /// kind: for showing the query as it was written.
     pub fn written_parent(&self) -> Option<Rc<Statement>> {
         self.parent.borrow().as_ref().and_then(|p| p.upgrade())
+    }
+
+    /// Whether the statement is written with `no` or lies in the braces of
+    /// one, at any depth (`DECISIONS.md` §4j): it is part of a test, and
+    /// nothing it finds is shown.
+    pub(crate) fn is_under_no(&self) -> bool {
+        matches!(self.kind(), ChildKind::No)
+            || self.written_parent().is_some_and(|p| p.is_under_no())
     }
 
     /// The ways the result budget's sentence offers to narrow this statement
@@ -1036,6 +1058,11 @@ impl Statement {
                         continue;
                     }
                 }
+                // A statement under `no` is read only as the test of its
+                // parent's read (unit NO2): never by itself.
+                if m.statement.is_under_no() {
+                    continue;
+                }
                 let (eph, parent_scope, children_scope, demands, bound) =
                     stage_read(ctx, &m.statement);
                 let probe_ids = ctx.probes.resolved(statement_key(&m.statement)).cloned();
@@ -1096,15 +1123,8 @@ impl Statement {
             // AN OPTIONAL STATEMENT IS READ FROM ITS NEIGHBOUR'S FINAL ROWS
             // (unit O1b): last, once every core of the tree is final,
             // outward, as placed.
-            optional::read_optional_statements(
-                ctx,
-                cfg,
-                all_statements,
-                &tree_plan.plan.ir,
-                &tree_plan.plan.placed,
-                position,
-            )
-            .await?;
+            optional::read_optional_statements(ctx, cfg, all_statements, &tree_plan.plan, position)
+                .await?;
         }
         Ok(())
     }
@@ -1202,24 +1222,6 @@ impl Statement {
         // records.
         let (statements, ir, _) = crate::plan::build::of_query(self)?;
         ctx.ir = Some(ir);
-        // NOT RUN UNTIL UNIT NO2: the antijoin of `no` has no read yet.  A
-        // query that passed every refusal of the language is refused here,
-        // after the IR is built (so `explain` prints it), at the word.
-        if let Some(no) = statements
-            .iter()
-            .find(|s| matches!(s.kind(), ChildKind::No))
-        {
-            // `no` is written in front of its statement (`parse`), so the
-            // statement's text begins with it.
-            let span = no.command().span();
-            let word = span.sub_span(span.start(), span.start() + "no".len());
-            return Err(pest::error::Error::new_from_span(
-                pest::error::ErrorVariant::CustomError {
-                    message: "`no` is not supported yet: the engine cannot run it".to_string(),
-                },
-                word.as_pest_span(),
-            ));
-        }
         // The statements the reads in flight name (unit N11).
         ctx.progress().know(&statements);
 
@@ -1257,7 +1259,9 @@ impl Statement {
     /// `NoMatch` always wins over an overlapping `Note`.
     pub fn gather_warnings(&self, statements: &Vec<Rc<Statement>>) -> Vec<Diagnostic> {
         let mut all_warnings = vec![];
-        for statement in statements.iter() {
+        // What a statement under `no` would say of itself is unit NO3's
+        // ([`notices::spoken_of`]).
+        for statement in statements.iter().filter(|s| notices::spoken_of(s)) {
             let state = statement.get_state();
             all_warnings.extend(state.warnings.clone());
         }

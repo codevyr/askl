@@ -356,6 +356,9 @@ fn finish_statement(
         context_line,
     );
     scope.set_parent(Rc::downgrade(&statement));
+    if let Some((_, place)) = &forced {
+        statement.set_forced_word(place.clone());
+    }
 
     // A top-level statement, with its children, starts from something
     // definite somewhere, and so does a drawn one (`anchor`).  The refusal

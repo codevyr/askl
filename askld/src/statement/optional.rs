@@ -84,7 +84,7 @@ use crate::plan::{Ir, Placed, Value};
 use crate::statement::compiled::{at_least, symbols_shown};
 use crate::verb::{find_symbol_by_instance_id, LeftOut};
 use index::db_diesel::Traversal;
-use index::db_diesel::{CapOutcome, ChildKeeps, Drivers, Index};
+use index::db_diesel::{CapOutcome, ChildKeeps, CoreRead, Drivers, Index, WalkBudgets};
 
 /// WHAT AN OPTIONAL CHILD KEEPS (the oracle's points 2 and 7, units W2 and
 /// M2): a statement stands for instances, so the rows its parent's line
@@ -212,6 +212,8 @@ pub(crate) struct ReadFrom {
     /// kept no row, whole, of the neighbour's whole rows, which are not
     /// empty, and passed no folded symbol over.
     pub(crate) found_nothing: bool,
+    /// What its `no` children left out without a known line (unit NO2).
+    pub(crate) undecided: Vec<index::db_diesel::CoreUndecided>,
 }
 
 /// Read `statement` from its neighbour's final rows ([`FromNeighbour`]): the
@@ -222,6 +224,7 @@ pub(crate) struct ReadFrom {
 pub(crate) async fn read(
     statement: &Statement,
     from: &FromNeighbour,
+    antijoin: Option<&CoreRead>,
     index: &Index,
     eph: &EphContext,
 ) -> Result<ReadFrom, pest::error::Error<Rule>> {
@@ -270,11 +273,31 @@ pub(crate) async fn read(
         }
     }
     .map_err(|e| failed(statement, "read from its neighbour", e))?;
-    let outcome = derived.outcome;
-    let ids: Vec<SymbolInstanceId> = match derived.ids {
+    let mut outcome = derived.outcome;
+    let mut ids: Vec<SymbolInstanceId> = match derived.ids {
         Operand::Whole(rows) => rows.into_ids(),
         Operand::Cut(rows) => rows.legacy_cut_ids().to_vec(),
     };
+    // A STATEMENT WITH A `no` CHILD keeps of what it lists the rows the
+    // antijoin keeps (`DECISIONS.md` §4j, unit NO2): its read, with the rows
+    // listed given as its own ([`antijoin_read`]).  What it lists was kept to
+    // the read cap before the test: where that cut it, the rows kept are a
+    // lower bound, as they would be anyway.
+    let mut undecided = Vec::new();
+    if let Some(antijoin) = antijoin {
+        let mut read = antijoin.clone();
+        read.root.given = Some(ids.clone());
+        let rows = index
+            .read_core(&read, eph)
+            .await
+            .map_err(|e| failed(statement, "test what it lists against `no`", e))?;
+        let kept = &rows.kept[0];
+        if kept.cut || kept.not_every_instance_read {
+            outcome = CapOutcome::Cut;
+        }
+        ids = kept.ids.ids().to_vec();
+        undecided = rows.undecided;
+    }
     let mut selection = find_symbol_by_instance_id(
         index,
         predicate,
@@ -383,6 +406,42 @@ pub(crate) async fn read(
         selection,
         warnings,
         found_nothing,
+        undecided,
+    })
+}
+
+/// THE READ OF AN OPTIONAL STATEMENT'S `no` CHILDREN (unit NO2): the
+/// compiled read rooted at `v`, whose rows are given when it runs (what `v`
+/// lists, [`read`]), with every antijoin from it and the components they
+/// lead to ([`super::compiled::negated_lines`]); `None` when `v` has no `no`
+/// child.
+fn antijoin_read(
+    plan: &super::compiled::Plan,
+    statements: &[Rc<Statement>],
+    v: Value,
+    ctx: &ExecutionContext,
+) -> Option<CoreRead> {
+    if !super::compiled::has_antijoin(&plan.ir, v) {
+        return None;
+    }
+    let (antijoins, lines) = super::compiled::negated_lines(plan);
+    let nodes = super::compiled::Nodes {
+        plan,
+        budgeted: None,
+        statements,
+        lines: &lines,
+        antijoins: &antijoins,
+        ctx,
+    };
+    let mut root = nodes.node(v, None);
+    root.by_words = false;
+    Some(CoreRead {
+        root,
+        budgets: WalkBudgets {
+            target_walk: ctx.budgets.target_walk,
+            extent_walk: ctx.budgets.extent_walk,
+            root_rows: ctx.budgets.extent_walk,
+        },
     })
 }
 
@@ -431,11 +490,10 @@ pub(super) async fn read_optional_statements(
     ctx: &mut ExecutionContext,
     cfg: &ControlFlowGraph,
     statements: &[Rc<Statement>],
-    ir: &Ir,
-    placed: &Placed,
+    plan: &super::compiled::Plan,
     tree: usize,
 ) -> Result<(), pest::error::Error<Rule>> {
-    let reads = placed_reads(ir, placed, tree);
+    let reads = placed_reads(&plan.ir, &plan.placed, tree);
     let mut at = 0;
     while at < reads.len() {
         let level = reads[at].2;
@@ -443,7 +501,8 @@ pub(super) async fn read_optional_statements(
             .iter()
             .position(|r| r.2 != level)
             .map_or(reads.len(), |n| at + n);
-        let mut prepared: Vec<(Rc<Statement>, Issuer, FromNeighbour)> = Vec::new();
+        let mut prepared: Vec<(Rc<Statement>, Issuer, FromNeighbour, Option<CoreRead>)> =
+            Vec::new();
         for &(v, n, _) in &reads[at..end] {
             let statement = &statements[v - 1];
             let neighbour = &statements[n - 1];
@@ -457,17 +516,44 @@ pub(super) async fn read_optional_statements(
                     statement: Some(statement_key(statement)),
                     step: Step::After(statement_key(neighbour)),
                 };
-                prepared.push((statement.clone(), issuer, from));
+                let antijoin = antijoin_read(plan, statements, v, ctx);
+                prepared.push((statement.clone(), issuer, from, antijoin));
             }
         }
         let eph = ctx.eph.clone();
-        let futs = prepared.iter().map(|(statement, issuer, from)| {
-            Box::pin(issued_for(*issuer, read(statement, from, &cfg.index, &eph)))
+        let futs = prepared.iter().map(|(statement, issuer, from, antijoin)| {
+            Box::pin(issued_for(
+                *issuer,
+                read(statement, from, antijoin.as_ref(), &cfg.index, &eph),
+            ))
         });
         let results = futures::future::join_all(futs).await;
         // Check every result before applying any: no partial state on error.
         let results = results.into_iter().collect::<Result<Vec<_>, _>>()?;
-        for ((statement, issuer, _), result) in prepared.iter().zip(results) {
+        for ((statement, issuer, _, antijoin), result) in prepared.iter().zip(results) {
+            // What its `no` children tested is not shown (choice 7).
+            if let Some(antijoin) = antijoin {
+                for t in super::compiled::tested_under_no(&antijoin.root) {
+                    let tested = &statements[t - 1];
+                    for selector in tested.command().selectors() {
+                        selector_state_with(&mut ctx.registry, selector, |state| {
+                            state.set_selection_reporting_change(Some(Selection::new()))
+                        });
+                    }
+                }
+            }
+            for u in &result.undecided {
+                let counts = ctx
+                    .compiled
+                    .undecided
+                    .entry(statement_key(&statements[u.tag - 1]))
+                    .or_default();
+                if u.unstated {
+                    counts.by_unstated_role += u.rows;
+                } else {
+                    counts.by_budget += u.rows;
+                }
+            }
             if let Step::After(neighbour) = issuer.step {
                 ctx.compiled
                     .read_from

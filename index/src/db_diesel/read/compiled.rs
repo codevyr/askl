@@ -647,6 +647,13 @@ pub struct CoreLine {
     /// from a statement whose ids are given to a CHILD with no statement
     /// beyond it, and walks the line otherwise.
     pub tested: Option<LeafTest>,
+    /// The statement beyond is written with `no` (`DECISIONS.md` §4j): the
+    /// line is the ANTIJOIN, a test of the nearer statement's rows that
+    /// keeps a row only when no line runs from it to a survivor of the
+    /// statement beyond ([`Steps::antijoin`]).  It is always a line to a
+    /// CHILD, and the statement beyond and its subtree have no rows in the
+    /// answer: the read keeps none of them and returns none.
+    pub negated: bool,
 }
 
 /// The bounds of a line tested per row (unit A4f; `7-ir.md` §4 rule 3): the
@@ -823,6 +830,24 @@ pub struct CoreRows {
     pub facts: Option<CoreFacts>,
     /// How many fact rows the read returned: none when the root kept a row.
     pub fact_rows: usize,
+    /// What each antijoin of the read left out without a known line
+    /// ([`CoreUndecided`]), by the parent's tag.
+    pub undecided: Vec<CoreUndecided>,
+}
+
+/// WHAT AN ANTIJOIN LEFT OUT WITHOUT A KNOWN LINE (`no`, roadmap unit NO2;
+/// [`Steps::antijoin`]): the rows of the parent `tag` that start a line and
+/// pass its other lines, and that the `no` line dropped although no line to
+/// the child is known: `unstated`, a reference that states no role on a
+/// line whose word asks roles (`DECISIONS.md` §4j choice 4); otherwise a
+/// step of the child's subtree ran past its budget, so the rows are
+/// undecided (and the read is cut).  Never kept; counted for the notices of
+/// unit NO3.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CoreUndecided {
+    pub tag: usize,
+    pub unstated: bool,
+    pub rows: u64,
 }
 
 /// ONE FACT OF AN EMPTY CORE (unit A5c): what the read returns, besides the
@@ -1305,7 +1330,60 @@ struct Steps<'a> {
     /// The bounded steps whose rows the read counts (unit E8), each `(the
     /// statement walked to, the arm, the step)` ([`CoreWalked`]).
     walked: Vec<(usize, WalkedArm, RelationName)>,
+    /// The rows the read returns of what an antijoin could not decide
+    /// ([`CoreUndecided`]), each `(its row's tag, the count)`.
+    undecided: Vec<(i64, String)>,
 }
+
+/// WHERE A STATEMENT STANDS TOWARD `no` (`DECISIONS.md` §4j, "Unknown
+/// inside `no` is never a yes"): whether it lies in the subtree of a `no`
+/// statement (itself included), and whether under an ODD number of them.
+/// What a line selecting it could not ask of a row (the row has no body,
+/// [`fragments::has_body_column`]) counts as present under an odd number
+/// and as absent under an even one; and a reference that states no role,
+/// on a line whose word asks roles, counts where a line that is there
+/// keeps nothing of the parent ([`Under::widens`]).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct Under {
+    no: bool,
+    odd: bool,
+}
+
+impl Under {
+    /// Where the statement beyond a line from here stands.
+    fn beyond(self, negated: bool) -> Under {
+        Under {
+            no: self.no || negated,
+            odd: self.odd != negated,
+        }
+    }
+
+    /// Whether the line's word is widened to the references that state no
+    /// role: a `no` line under an even number of `no`, a required line under
+    /// an odd number (the reference evaluator's `line_edge`).
+    fn widens(self, negated: bool) -> bool {
+        self.odd != negated
+    }
+}
+
+/// `edge` widened to the references that state no role, when its word asks
+/// roles: whether such a reference is a call is unknown
+/// (`DECISIONS.md` §4j choice 4).
+fn unknown_counts(edge: Edge) -> Edge {
+    let refs = edge.refs().map(|test| {
+        if test.roles() == crate::roles::Roles::NONE {
+            test
+        } else {
+            test.or(crate::edge::RefTest::UNSTATED)
+        }
+    });
+    Edge::of(edge.has(), refs).expect("the line admits what it admitted")
+}
+
+/// The rows of [`CoreUndecided`] are tagged `UNDECIDED_TAG + 2 · tag +
+/// why`, the count as the id: above every [`BELOW_TAG`] row's tag and below
+/// every [`WALKED_TAG`] row's.
+const UNDECIDED_TAG: i64 = 1 << 36;
 
 /// The id of a mark row that says a statement has not every instance read (unit U2b):
 /// `(-tag, NOT_EVERY_INSTANCE_READ)`.  Negative, so never a fact's code (positive) nor the
@@ -1371,19 +1449,7 @@ impl Steps<'_> {
         if !node.by_symbol {
             return rows;
         }
-        let name = self.name("bodied");
-        let bodied = self.push(Relation::new(
-            name,
-            EphSqlFragment::<diesel::sql_types::BigInt>::builder()
-                .sql(format!(
-                    "SELECT d.symbol AS symbol FROM (SELECT c.symbol AS symbol, \
-                     bool_or(c.{body}) AS {body} FROM {rows} c GROUP BY c.symbol) d \
-                     WHERE d.{body} OR ",
-                    body = fragments::BODY
-                ))
-                .symbol_has_body("d.symbol", self.vis)
-                .build(),
-        ));
+        let bodied = self.bodied(&rows);
         self.raw(
             "marked",
             format!(
@@ -1394,6 +1460,29 @@ impl Steps<'_> {
                 fragments::BODY
             ),
         )
+    }
+
+    /// THE SYMBOLS OF `rows` THAT HAVE A BODY in the layers the request sees
+    /// (unit BS, [`EphSqlBuilder::symbol_has_body`]): a symbol of which some
+    /// row read here has a body has one; the others are probed, each once.
+    /// What [`Self::asked_as_symbols`] asks of a marked statement, and what
+    /// makes a row without a body unknown under `no` ([`Steps::inward`]).
+    ///
+    /// [`EphSqlBuilder::symbol_has_body`]: crate::db_diesel::mixins::EphSqlBuilder::symbol_has_body
+    fn bodied(&mut self, rows: &RelationName) -> RelationName {
+        let name = self.name("bodied");
+        self.push(Relation::new(
+            name,
+            EphSqlFragment::<diesel::sql_types::BigInt>::builder()
+                .sql(format!(
+                    "SELECT d.symbol AS symbol FROM (SELECT c.symbol AS symbol, \
+                     bool_or(c.{body}) AS {body} FROM {rows} c GROUP BY c.symbol) d \
+                     WHERE d.{body} OR ",
+                    body = fragments::BODY
+                ))
+                .symbol_has_body("d.symbol", self.vis)
+                .build(),
+        ))
     }
 
     /// A raw step over the read's own relations.
@@ -2087,13 +2176,32 @@ impl Steps<'_> {
         node: &CoreNode,
         candidates: RelationName,
         given: Option<RelationName>,
+        under: Under,
     ) -> Inward {
         let candidates = self.asked_as_symbols(node, candidates);
         let mut tests: Vec<String> = Vec::new();
+        let mut antijoins: Vec<String> = Vec::new();
         let mut lines = Vec::new();
         for line in &node.beyond {
+            if line.negated {
+                antijoins.push(self.antijoin(node, &candidates, &tests, line, under));
+                continue;
+            }
+            // A line inside `no` is read as the word says it, widened where
+            // an unstated role counts ([`Under::widens`]).
+            let line = &CoreLine {
+                edge: if under.widens(false) {
+                    unknown_counts(line.edge)
+                } else {
+                    line.edge
+                },
+                ..line.clone()
+            };
+            // The per-row leaf path stays closed under `no`: a row it leaves
+            // undecided is dropped, which under `no` would keep a parent.
             let tested = line
                 .tested
+                .filter(|_| !under.no)
                 .filter(|_| node.given.is_some() && line.beyond_is_child)
                 .filter(|_| line.node.beyond.is_empty() && line.node.given.is_none());
             if let Some(bounds) = tested {
@@ -2140,7 +2248,7 @@ impl Steps<'_> {
                 } else {
                     self.own_candidates(&line.node)
                 };
-                let beyond = self.inward(&line.node, beyond, given);
+                let beyond = self.inward(&line.node, beyond, given, under);
                 let prefix = self.name("test");
                 let (steps, test, rows) = relates(
                     &beyond.survivors,
@@ -2171,7 +2279,7 @@ impl Steps<'_> {
                 if !line.beyond_is_child {
                     self.below.push((line.node.tag, node.tag, beyond.clone()));
                 }
-                let beyond = self.inward(&line.node, beyond, None);
+                let beyond = self.inward(&line.node, beyond, None, under);
                 let mut kept = Vec::new();
                 let mut any = Vec::new();
                 for (kind, walk, has) in walks {
@@ -2193,18 +2301,37 @@ impl Steps<'_> {
                 ));
             }
         }
-        let survivors = if tests.is_empty() {
+        let all: Vec<String> = tests.iter().chain(&antijoins).cloned().collect();
+        let survivors = if all.is_empty() {
             candidates.clone()
+        } else if under.odd {
+            // Under an odd number of `no` a row no line could ask counts as
+            // present: one whose SYMBOL has no body anywhere the request sees
+            // (a row without a body whose symbol has one is simply not
+            // asked).  The rows that possibly pass.
+            let bodied = self.bodied(&candidates);
+            self.raw(
+                "survivors",
+                format!(
+                    "SELECT {ROW_OF_C} FROM {candidates} c WHERE NOT {} OR ({})",
+                    bodied.hashed("c.symbol", "symbol"),
+                    all.join(" AND ")
+                ),
+            )
         } else {
             self.raw(
                 "survivors",
                 format!(
                     "SELECT {ROW_OF_C} FROM {candidates} c WHERE {}",
-                    tests.join(" AND ")
+                    all.join(" AND ")
                 ),
             )
         };
-        self.ask_facts(node, &candidates, &survivors, &tests);
+        // The facts of an empty core are of its own lines; a statement under
+        // `no` is no statement of the core's answer.
+        if !under.no {
+            self.ask_facts(node, &candidates, &survivors, &tests);
+        }
         Inward {
             tag: node.tag,
             by_symbol: node.by_symbol,
@@ -2213,6 +2340,199 @@ impl Steps<'_> {
             childless: node.childless,
             lines,
         }
+    }
+
+    /// THE ANTIJOIN (`DECISIONS.md` §4j, `no`; roadmap unit NO2): the test
+    /// on a row `c` of `candidates` (the rows of `node`, the parent) that
+    /// `line`, a line to a child written with `no`, keeps it.  The row is
+    /// kept when it starts a line selecting its parent (its column `body`,
+    /// said of its symbol where the parent says `symbol`) and no line the
+    /// child's word admits runs from a place of its thing to a survivor of
+    /// the child; `positive`: the tests of the parent's lines read before it
+    /// (what the counts below are taken over).
+    ///
+    /// The child and its subtree are read as a required child's are, with
+    /// the sense of the line inverted, and nothing else: DRIVEN FROM THE
+    /// PARENT.  A child read whole by itself (its probe resolved it) is a
+    /// test of the parent's rows, [`relates`] (read from the smaller side,
+    /// never cut); otherwise it is walked to from the parent's candidates
+    /// and its survivors are those its own lines keep, each line as a
+    /// required child's.  It is never read by itself.  Its subtree lies
+    /// under one more `no` ([`Under::beyond`]): what its lines could not
+    /// ask counts as present under an odd number, and a reference that
+    /// states no role counts where [`Under::widens`] says.
+    ///
+    /// UNDECIDED, NEVER KEPT.  A walk or a drive of the child's subtree
+    /// that ran past its budget may have dropped the line that would remove
+    /// a parent: every row it would keep is then undecided, and is dropped
+    /// (the step's count cuts the read, so the answer says "at least").  The
+    /// rows dropped so are counted ([`CoreUndecided`], `unstated: false`);
+    /// so are the rows dropped only by a reference that states no role
+    /// (`unstated: true`, `DECISIONS.md` §4j choice 4), read again by the
+    /// word's own test from those rows alone.  Their notices are unit
+    /// NO3's.
+    fn antijoin(
+        &mut self,
+        node: &CoreNode,
+        candidates: &RelationName,
+        positive: &[String],
+        line: &CoreLine,
+        under: Under,
+    ) -> String {
+        let below = under.beyond(true);
+        let widened = under.widens(true)
+            && line
+                .edge
+                .refs()
+                .is_some_and(|t| t.roles() != crate::roles::Roles::NONE);
+        let edge = if widened {
+            unknown_counts(line.edge)
+        } else {
+            line.edge
+        };
+        let first = self.walked.len();
+        let body = fragments::has_body_column("c");
+        let vis = self.vis;
+        // The test "a line runs from the row's thing", and how to read it
+        // again by the word's own test from other rows.
+        enum Read {
+            Given(Inward),
+            Walked(Inward, Vec<(PairKind, RelationName, bool)>),
+        }
+        let read = if line.node.given.is_some() {
+            let by_words = line.node.by_words
+                && line.node.beyond.is_empty()
+                && line.node.given.as_ref().is_some_and(|ids| {
+                    let n = ids.len();
+                    u64::try_from(n).is_ok_and(|n| n <= self.budgets.extent_walk)
+                        && node.given.as_ref().is_none_or(|near| near.len() <= n)
+                });
+            #[cfg(test)]
+            let by_words = by_words && self.side != GivenSide::Ids;
+            let (beyond, given) = if by_words {
+                self.words_candidates(&line.node, candidates, node.by_symbol, edge, true)
+            } else {
+                self.own_candidates(&line.node)
+            };
+            Read::Given(self.inward(&line.node, beyond, given, below))
+        } else {
+            let (beyond, walks) =
+                self.walked_candidates(&line.node, candidates, node.by_symbol, edge, true);
+            Read::Walked(self.inward(&line.node, beyond, None, below), walks)
+        };
+        let test = match &read {
+            Read::Given(beyond) => {
+                let prefix = self.name("antijoin");
+                let (steps, test, _) = relates(
+                    &beyond.survivors,
+                    beyond.by_symbol,
+                    false,
+                    edge,
+                    &prefix,
+                    candidates,
+                    vis,
+                );
+                self.relations.extend(steps);
+                test
+            }
+            Read::Walked(beyond, walks) => {
+                let any: Vec<String> = walks
+                    .iter()
+                    .map(|(kind, walk, _)| {
+                        let pairs = self.raw("antijoin_kept", kind.kept(walk, &beyond.survivors));
+                        kind.near_has_pair(&pairs)
+                    })
+                    .collect();
+                format!("({})", any.join(" OR "))
+            }
+        };
+        // Every bounded step of the child's subtree: one past its budget
+        // leaves every row the test would keep undecided.
+        let stopped: Vec<String> = self.walked[first..]
+            .iter()
+            .map(|(_, arm, step)| {
+                format!(
+                    "(SELECT count(*) FROM {step}) > {}",
+                    bound(arm.budget(&self.budgets))
+                )
+            })
+            .collect();
+        let cut = if stopped.is_empty() {
+            "false".to_string()
+        } else {
+            format!("({})", stopped.join(" OR "))
+        };
+        let before: Vec<&str> = std::iter::once(body.as_str())
+            .chain(positive.iter().map(String::as_str))
+            .collect();
+        let before = before.join(" AND ");
+        if !stopped.is_empty() {
+            self.undecided.push((
+                UNDECIDED_TAG + 2 * node.tag as i64,
+                format!(
+                    "SELECT count(*) FROM {candidates} c WHERE {before} AND NOT {test} AND {cut}"
+                ),
+            ));
+        }
+        if widened {
+            // The rows the line removes, read again by the word's own test:
+            // those it no longer reaches were removed by a reference that
+            // states no role alone.
+            let dropped = self.raw(
+                "antijoin_dropped",
+                format!(
+                    "SELECT {ROW_OF_C} FROM {candidates} c WHERE {before} AND {test} AND NOT {cut}"
+                ),
+            );
+            let strict = match &read {
+                Read::Given(beyond) => {
+                    let prefix = self.name("antijoin_stated");
+                    let (steps, test, _) = relates(
+                        &beyond.survivors,
+                        beyond.by_symbol,
+                        false,
+                        line.edge,
+                        &prefix,
+                        &dropped,
+                        vis,
+                    );
+                    self.relations.extend(steps);
+                    test
+                }
+                Read::Walked(beyond, walks) => {
+                    let mut any: Vec<String> = Vec::new();
+                    for (kind, walk, has) in walks {
+                        let walk = if *has {
+                            walk.clone()
+                        } else {
+                            let refs = line.edge.refs().expect("a word that asks roles");
+                            let name = self.name("antijoin_stated_walk");
+                            self.push(
+                                Relation::new(
+                                    name,
+                                    references_in::walk_referred_pairs(
+                                        &InstanceSet::Of(dropped.clone()),
+                                        refs,
+                                        node.by_symbol,
+                                        vis,
+                                    ),
+                                )
+                                .counted(bound(self.budgets.extent_walk)),
+                            )
+                        };
+                        let pairs =
+                            self.raw("antijoin_stated", kind.kept(&walk, &beyond.survivors));
+                        any.push(kind.near_has_pair(&pairs));
+                    }
+                    format!("({})", any.join(" OR "))
+                }
+            };
+            self.undecided.push((
+                UNDECIDED_TAG + 2 * node.tag as i64 + 1,
+                format!("SELECT count(*) FROM {dropped} c WHERE NOT {strict}"),
+            ));
+        }
+        format!("({body} AND NOT {test} AND NOT {cut})")
     }
 
     /// THE FACTS OF AN EMPTY CORE (unit A5c) about `node`, whose
@@ -2955,9 +3275,10 @@ impl CoreRead {
             root: self.root.tag,
             below: Vec::new(),
             walked: Vec::new(),
+            undecided: Vec::new(),
         };
         let (candidates, given) = steps.own_candidates(&self.root);
-        let root = steps.inward(&self.root, candidates, given);
+        let root = steps.inward(&self.root, candidates, given, Under::default());
         let kept = steps.kept_test(&root, None);
         let root_out = steps.kept_to_cap(root.tag as i64, &root.survivors.clone(), kept);
         let mut kept = Vec::new();
@@ -3008,6 +3329,14 @@ impl CoreRead {
                         WALKED_TAG + ARMS * *tag as i64 + arm.code()
                     )
                 }))
+                // What an antijoin could not decide, and what only an
+                // unstated role removed (`no`): counted, for its notices.
+                .chain(
+                    steps
+                        .undecided
+                        .iter()
+                        .map(|(tag, count)| format!("(SELECT {tag}::bigint, ({count}))")),
+                )
                 .collect::<Vec<_>>()
                 .join(" UNION ALL ");
         With::new(steps.relations, CoreOut { sql })
@@ -3055,9 +3384,10 @@ impl CoreRead {
             root: self.root.tag,
             below: Vec::new(),
             walked: Vec::new(),
+            undecided: Vec::new(),
         };
         let (candidates, given) = steps.own_candidates(&self.root);
-        let root = steps.inward(&self.root, candidates, given);
+        let root = steps.inward(&self.root, candidates, given, Under::default());
         let sql = format!(
             "SELECT {}::bigint AS statement, c.id AS id FROM {} c LIMIT 1",
             root.tag, root.survivors
@@ -3143,11 +3473,19 @@ impl CoreRows {
             .collect();
         let mut by_tag: HashMap<usize, Vec<i64>> = HashMap::new();
         let mut below_of: HashMap<usize, Vec<i64>> = HashMap::new();
+        let mut undecided: Vec<CoreUndecided> = Vec::new();
         for (tag, id) in rows {
             if *tag >= WALKED_TAG {
                 continue;
             }
-            if *tag >= BELOW_TAG {
+            if *tag >= UNDECIDED_TAG {
+                let code = *tag - UNDECIDED_TAG;
+                undecided.push(CoreUndecided {
+                    tag: (code / 2) as usize,
+                    unstated: code % 2 == 1,
+                    rows: u64::try_from(*id).unwrap_or(0),
+                });
+            } else if *tag >= BELOW_TAG {
                 below_of
                     .entry((*tag - BELOW_TAG) as usize)
                     .or_default()
@@ -3223,7 +3561,9 @@ impl CoreRows {
                 cut,
                 not_every_instance_read,
             });
-            for line in &node.beyond {
+            // What a `no` statement tested is kept by nothing and returned
+            // by nothing.
+            for line in node.beyond.iter().filter(|l| !l.negated) {
                 walk(
                     &line.node,
                     cut || not_every_instance_read,
@@ -3250,8 +3590,9 @@ impl CoreRows {
         let facts = kept[0].ids.ids().is_empty().then(|| {
             let mut lines = HashMap::new();
             fn count(node: &CoreNode, lines: &mut HashMap<usize, usize>) {
-                lines.insert(node.tag, node.beyond.len());
-                for line in &node.beyond {
+                let own = node.beyond.iter().filter(|l| !l.negated);
+                lines.insert(node.tag, own.clone().count());
+                for line in own {
                     count(&line.node, lines);
                 }
             }
@@ -3262,12 +3603,14 @@ impl CoreRows {
                 held,
             }
         });
+        undecided.sort_by_key(|u| (u.tag, u.unstated));
         CoreRows {
             kept,
             walked,
             below,
             facts,
             fact_rows,
+            undecided,
         }
     }
 }
@@ -3371,6 +3714,7 @@ mod tests {
                 named("a"),
                 vec![CoreLine {
                     tested: None,
+                    negated: false,
                     edge: Edge::EVERY_REFERENCE,
                     beyond_is_child: true,
                     node: node(2, named("b"), vec![]),
@@ -3416,6 +3760,7 @@ mod tests {
                 named("a"),
                 vec![CoreLine {
                     tested: None,
+                    negated: false,
                     edge: Edge::EVERY_REFERENCE,
                     beyond_is_child: true,
                     node: CoreNode {
@@ -3425,6 +3770,7 @@ mod tests {
                             NodePredicate::and(vec![]),
                             vec![CoreLine {
                                 tested: None,
+                                negated: false,
                                 edge: Edge::EVERY_REFERENCE,
                                 beyond_is_child: true,
                                 node: node(3, named("b"), vec![]),
@@ -3593,6 +3939,7 @@ mod tests {
                     named("a"),
                     vec![CoreLine {
                         tested: None,
+                        negated: false,
                         edge: Edge::ALL,
                         beyond_is_child: false,
                         node: node(
@@ -3600,6 +3947,7 @@ mod tests {
                             NodePredicate::and(vec![]),
                             vec![CoreLine {
                                 tested: None,
+                                negated: false,
                                 edge: Edge::ALL,
                                 beyond_is_child: false,
                                 node: CoreNode {
@@ -3874,6 +4222,7 @@ mod tests {
         let vis = EphVisibility::combined(&eph);
         let line = |edge, beyond_is_child, node| CoreLine {
             tested: None,
+            negated: false,
             edge,
             beyond_is_child,
             node,
@@ -3963,6 +4312,7 @@ mod tests {
                                     per_row: 7,
                                     total: 21,
                                 }),
+                                negated: false,
                                 ..line(edge, true, node(2, named("b"), vec![]))
                             }],
                         )
@@ -4105,6 +4455,7 @@ mod tests {
                             per_row: 7,
                             total: 21,
                         }),
+                        negated: false,
                         ..line(Edge::ALL, true, marked(node(2, named("b"), vec![])))
                     }],
                 )
@@ -4142,6 +4493,7 @@ mod tests {
         };
         let line = |edge, beyond_is_child, node| CoreLine {
             tested: None,
+            negated: false,
             edge,
             beyond_is_child,
             node,
@@ -4180,6 +4532,7 @@ mod tests {
                 any(),
                 vec![CoreLine {
                     tested: Some(LeafTest { per_row, total }),
+                    negated: false,
                     ..line(Edge::ALL, true, unfolded(node(2, predicate, vec![])))
                 }],
             )
@@ -4628,6 +4981,7 @@ chained | empty | 1 | [(-1, 1), (-1, 3)]
         let leaf = |tag| node(tag, named("x"), vec![]);
         let line = |n| CoreLine {
             tested: None,
+            negated: false,
             edge: Edge::ALL,
             beyond_is_child: true,
             node: n,
@@ -4809,6 +5163,7 @@ chained | empty | 1 | [(-1, 1), (-1, 3)]
                             per_row: 7,
                             total: 21,
                         }),
+                        negated: false,
                     }],
                 )
             },
@@ -4894,6 +5249,7 @@ chained | empty | 1 | [(-1, 1), (-1, 3)]
         let vis = EphVisibility::combined(&eph);
         let line = |n| CoreLine {
             tested: None,
+            negated: false,
             edge: Edge::ALL,
             beyond_is_child: true,
             node: n,
@@ -4953,6 +5309,7 @@ chained | empty | 1 | [(-1, 1), (-1, 3)]
     fn the_facts_are_read_from_their_rows() {
         let line = |n| CoreLine {
             tested: None,
+            negated: false,
             edge: Edge::ALL,
             beyond_is_child: true,
             node: n,
@@ -5297,6 +5654,7 @@ chained | empty | 1 | [(-1, 1), (-1, 3)]
                     beyond_is_child: true,
                     node: whole(2, func(child), vec![]),
                     tested: None,
+                    negated: false,
                 }],
             ),
             budgets: BUDGETS,

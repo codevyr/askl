@@ -411,6 +411,7 @@ async fn read_round(
             budgeted: budgeted.then_some(root),
             statements,
             lines: &lines,
+            antijoins: &[],
             ctx,
         };
         let read = CoreRead {
@@ -610,6 +611,7 @@ async fn read_ring(
         budgeted: budgeted.then_some(ring.root),
         statements,
         lines: &lines,
+        antijoins: &[],
         ctx,
     };
     let read = CoreRead {

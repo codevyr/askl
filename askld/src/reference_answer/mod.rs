@@ -143,13 +143,38 @@
 //!    not kept: an instance without a body is never kept through `no`, nor,
 //!    under `symbol`, a symbol without one.  The antijoin narrows the
 //!    parent's candidates before its own tree is reduced, so optional
-//!    siblings are listed after it, from the survivors.  What `no` tested is
+//!    siblings are listed after it, from the survivors.
+//!
+//!    **UNKNOWN INSIDE `no` IS NEVER A YES** (`DECISIONS.md` §4j,
+//!    2026-12-24): a parent is kept only on what is known.  What a line
+//!    selecting its parent cannot ask of a row is UNKNOWN when the row's
+//!    symbol has no body anywhere the request sees (no instance of it could
+//!    be asked: point 8's question under `symbol`); a row without a body
+//!    whose symbol has one elsewhere is simply not asked, and its symbol is
+//!    judged through the instances that have one.  A statement lies under
+//!    an odd or an even number of `no` (the `no` statement itself counted);
+//!    an unknown row counts as PRESENT under an odd number and as absent
+//!    under an even one ([`Evaluation::unknown_present`]).  So the rows of a
+//!    `no` subtree are the two bounds of what its statements hold: under an
+//!    odd number, the rows that possibly match; under an even number, those
+//!    that surely do; each `no` tests its parent against the other bound of
+//!    its child.  One law, for every line: a required child's (the
+//!    reduction, point 5), a `no` child's (the antijoin) and the line a row
+//!    witnesses (point 7).  `"a" { no func { "x" } }` does not keep an `a`
+//!    that calls a function declared and defined nowhere, and keeps one whose
+//!    callee has a prototype and a definition that does not relate to x;
+//!    `"a" { no "b" { no "c" } }` does not keep an `a` whose `b` is defined
+//!    nowhere.  A `no` statement without braces asks nothing of its rows,
+//!    and is untouched.  What `no` tested is
 //!    not drawn and adds no rows: the statements of a `no` subtree end with
 //!    nothing in the answer.  Sides taken here for the choices whose
 //!    notices are a later unit's (NO3), as those choices state them: a line
 //!    that states no role counts under a `no` child whose word asks roles
 //!    (choice 4: whether it is a call is unknown, so the parent is not
-//!    kept); hidden things are left out of the `no` child's rows by its
+//!    kept; the same law as above, for a line rather than a row: such a
+//!    line counts where its being there keeps nothing, a `no` line under
+//!    an even number of `no` or a required line under an odd number, and
+//!    not where it would keep the parent, [`Evaluation::line_edge`]); hidden things are left out of the `no` child's rows by its
 //!    hidden set, as in every statement (decision 19, choice 6); a `no`
 //!    child that names nothing leaves folded symbols out unless it says
 //!    `unnest`, and one that names something is not touched by a mode
@@ -590,6 +615,10 @@ struct Evaluation<'a> {
     /// Per statement: it is a `no` child or lies in one's subtree, so
     /// nothing it finds is drawn (point 9).
     under_no: Vec<bool>,
+    /// Per statement: it lies under an ODD number of `no` statements (itself
+    /// included), so what its braces could not ask counts as present
+    /// ([`Evaluation::unknown_present`], point 9).
+    odd: Vec<bool>,
     shapes: Vec<Shape>,
     /// Per statement: it says `symbol` (`DECISIONS.md` §4h), and stands for
     /// symbols, not instances ([`Evaluation::thing_in`]).
@@ -735,9 +764,11 @@ impl<'a> Evaluation<'a> {
         }
         // Statements come in pre-order: a parent before its children.
         let mut under_no = vec![false; statements.len()];
+        let mut odd = vec![false; statements.len()];
         for i in 0..statements.len() {
-            under_no[i] = matches!(statements[i].kind(), ChildKind::No)
-                || parent[i].is_some_and(|p| under_no[p]);
+            let no = matches!(statements[i].kind(), ChildKind::No);
+            under_no[i] = no || parent[i].is_some_and(|p| under_no[p]);
+            odd[i] = no != parent[i].is_some_and(|p| odd[p]);
         }
         let shapes = statements
             .iter()
@@ -752,6 +783,7 @@ impl<'a> Evaluation<'a> {
             children,
             negated,
             under_no,
+            odd,
             shapes,
             marked,
             layers,
@@ -976,7 +1008,7 @@ impl<'a> Evaluation<'a> {
                 let ended = rows[c].as_ref().expect("a `no` child is resolved first");
                 (
                     c,
-                    unknown_counts(self.statements[c].edge_expr().row_test()),
+                    self.line_edge(c),
                     Reached {
                         held: ended
                             .iter()
@@ -991,14 +1023,55 @@ impl<'a> Evaluation<'a> {
             .into_iter()
             .filter(|&at| {
                 let row = &data.instances[at];
-                Way::SelectsParent.starts_at(self, s, row)
-                    && tests.iter().all(|(c, edge, ended)| {
-                        !self
-                            .reached(s, row, edge, *c, false, Way::SelectsParent)
-                            .meets(ended)
-                    })
+                if !Way::SelectsParent.starts_at(self, s, row) {
+                    return self.unknown_present(s, row, Way::SelectsParent);
+                }
+                tests.iter().all(|(c, edge, ended)| {
+                    !self
+                        .reached(s, row, edge, *c, false, Way::SelectsParent)
+                        .meets(ended)
+                })
             })
             .collect()
+    }
+
+    /// The line from statement `child` to its parent, as point 9 reads it: a
+    /// reference that states no role is a line whose role is unknown, so it
+    /// counts where a line that is there keeps nothing of the parent (a `no`
+    /// line under an even number of `no`, a required line under an odd
+    /// number) and does not count where it would keep the parent: the
+    /// word's test widened to such references exactly when the parent lies
+    /// under an even number of `no` and the line is a `no` line, or under an
+    /// odd number and it is not ([`unknown_counts`]).  Under no `no` at all
+    /// the word's own test.
+    fn line_edge(&self, child: usize) -> Edge {
+        let edge = self.statements[child].edge_expr().row_test();
+        let parent = self.parent[child].expect("a line has a parent");
+        let negated = matches!(self.statements[child].kind(), ChildKind::No);
+        if self.odd[parent] != negated {
+            unknown_counts(edge)
+        } else {
+            edge
+        }
+    }
+
+    /// UNKNOWN INSIDE `no` IS NEVER A YES (point 9): row `x` of statement `s`
+    /// is not asked by a line followed `way` (it starts no line that selects
+    /// its parent, point 8) and its symbol has no body anywhere `s` sees, so
+    /// no instance of it could be asked: what it relates to is UNKNOWN, and
+    /// under an odd number of `no` it counts as present.  Under an even
+    /// number it counts as absent, and a row without a body whose symbol has
+    /// one elsewhere is simply not asked (absent): its symbol is judged
+    /// through the instances that have one.  The symbol's question is point
+    /// 8's under `symbol` ([`Way::starts_at`] of a marked statement).
+    fn unknown_present(&self, s: usize, x: &Inst, way: Way) -> bool {
+        way == Way::SelectsParent
+            && self.odd[s]
+            && !self
+                .data
+                .instances
+                .iter()
+                .any(|y| y.symbol == x.symbol && y.body && self.sees(s, y.layer))
     }
 
     /// The statement's name in a message ([`crate::command::Command::name`]):
@@ -1136,7 +1209,7 @@ impl<'a> Evaluation<'a> {
         nested: bool,
         way: Way,
     ) -> (Rows, Rows) {
-        let edge: Edge = self.statements[child].edge_expr().row_test();
+        let edge: Edge = self.line_edge(child);
         let data = self.data;
         let parent = self.parent[child].expect("a line has a parent");
         let mut related_of: HashMap<(i64, i64), Reached> = HashMap::new();
@@ -1144,6 +1217,9 @@ impl<'a> Evaluation<'a> {
         let mut keep_children = Rows::new();
         for &p in parents {
             let pi = &data.instances[p];
+            if self.unknown_present(parent, pi, way) {
+                keep_parents.insert(p);
+            }
             let reached = related_of
                 .entry(self.thing_in(parent, pi))
                 .or_insert_with(|| self.reached(parent, pi, &edge, child, nested, way));
@@ -1263,7 +1339,7 @@ impl<'a> Evaluation<'a> {
                 lines
                     .iter()
                     .flat_map(|&(c, nested)| {
-                        let edge = self.statements[c].edge_expr().row_test();
+                        let edge = self.line_edge(c);
                         let ended = Reached {
                             held: matched(c)
                                 .iter()
@@ -1281,8 +1357,9 @@ impl<'a> Evaluation<'a> {
                             .copied()
                             .filter(|&at| {
                                 let row = &data.instances[at];
-                                Way::SelectsParent.starts_at(self, s, row)
-                                    && self.place_reaches(row, &edge, c, nested).meets(&ended)
+                                self.unknown_present(s, row, Way::SelectsParent)
+                                    || (Way::SelectsParent.starts_at(self, s, row)
+                                        && self.place_reaches(row, &edge, c, nested).meets(&ended))
                             })
                             .collect::<Vec<_>>()
                     })
@@ -1393,11 +1470,10 @@ impl Way {
     }
 }
 
-/// The line a `no` child tests (point 9): its word's, where a reference
-/// that states no role counts as well when the word asks roles.  Whether
-/// such a reference is a call is unknown, and a parent that has one is not
-/// kept under `no calls` (`DECISIONS.md` §4j choice 4; its notice is unit
-/// NO3's).
+/// A line's word widened to the references that state no role, when the
+/// word asks roles ([`Evaluation::line_edge`]).  Whether such a reference
+/// is a call is unknown, and a parent that has one is not kept under `no
+/// calls` (`DECISIONS.md` §4j choice 4; its notice is unit NO3's).
 fn unknown_counts(edge: Edge) -> Edge {
     let refs = edge.refs().map(|test| {
         if test.roles() == Roles::NONE {
