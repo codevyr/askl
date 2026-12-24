@@ -27,7 +27,7 @@ mod pair;
 
 #[cfg(test)]
 pub(crate) use normal_form::generated;
-pub use normal_form::{AtomSet, Conj, EdgeAst, EdgeAtom, EdgeClass, EdgeNf};
+pub use normal_form::{AtomSet, Conj, EdgeAst, EdgeAtom, EdgeClass, EdgeNf, NeverTrue};
 pub use pair::{Kleene, PairSummary};
 
 /// Which rows of the reference table an edge admits.
@@ -359,55 +359,138 @@ impl std::ops::BitOr for Edge {
 
 /// What a statement asks of the edge to its parent, as an expression.
 ///
-/// **Every expression this engine can build today is a row test.**  The
-/// design sorts edge expressions into three classes by what must be read to
-/// decide them (`2-algebra.md` §4): class 0, positive words joined by `or`,
-/// is decided on one row (a containment row, or a reference row under a
-/// [`RefTest`]); classes 1 (`and`, `not` over references) and 2 (`has` and a
-/// reference word in one conjunction) need what is known of a whole pair.
-/// Only class 0 is constructible, and class 0 is exactly an [`Edge`]: a
-/// union, closed under `or`, with its absorptions (`calls or refs` is
-/// `refs`) already made.  So the expression is the edge it wraps, and a
-/// reader asks for it by name ([`EdgeExpr::row_test`]).
+/// **An expression that is a test of one row is that row test; any other is
+/// decided on the pair** (`2-algebra.md` §4, `DECISIONS.md` "The pair
+/// test").  The design sorts edge expressions into three classes by what
+/// must be read to decide them ([`EdgeClass`]): class 0, a disjunction of
+/// positive words, is decided on one row (a containment row, or a
+/// reference row under a [`RefTest`]); classes 1 (`and`, `not` over
+/// references) and 2 (`has` and a reference word in one conjunction, or a
+/// conjunction with no positive word) need what is known of a whole pair:
+/// one instance of the parent with a body and one target symbol, over all
+/// the lines between them ([`PairSummary`]).  A class-0 expression is
+/// exactly an [`Edge`]: a union, closed under `or`, with its absorptions
+/// (`calls or refs` is `refs`) already made, so it is built as that edge
+/// whatever words wrote it ([`EdgeExpr::of`]).
 ///
-/// It hashes as the edge it wraps, byte for byte: the identity of a
-/// relationship, and every key made from it, is the one it always was.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// An expression of class 1 or 2 keeps its expression ([`EdgeExpr::pair`]);
+/// its row test is then the rows its pairs are made of ([`EdgeNf::reads`]),
+/// which no answer is read from: the engine refuses such an expression when
+/// the query runs, until its read exists (units PA2 and TT1).
+///
+/// A row test hashes as the edge it wraps, byte for byte: the identity of a
+/// relationship, and every key made from it, is the one it always was.  A
+/// pair expression hashes its row test and then its normal form, so no two
+/// expressions that can answer differently share a key.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EdgeExpr {
     row: Edge,
+    pair: Option<std::sync::Arc<PairExpr>>,
+}
+
+/// An edge expression decided on the pair: as written, in its normal form,
+/// and its class (never [`EdgeClass::Row`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PairExpr {
+    ast: EdgeAst,
+    nf: EdgeNf,
+    class: EdgeClass,
+}
+
+impl PairExpr {
+    /// The expression as written.
+    pub fn ast(&self) -> &EdgeAst {
+        &self.ast
+    }
+
+    /// Its normal form.
+    pub fn normal_form(&self) -> &EdgeNf {
+        &self.nf
+    }
+
+    /// Its class: [`EdgeClass::Group`] or [`EdgeClass::TwoTable`].
+    pub fn class(&self) -> EdgeClass {
+        self.class
+    }
 }
 
 impl EdgeExpr {
     /// The expression whose row test is `edge`.
     pub const fn row(edge: Edge) -> EdgeExpr {
-        EdgeExpr { row: edge }
+        EdgeExpr {
+            row: edge,
+            pair: None,
+        }
+    }
+
+    /// The expression `e`: its row test when it is one (class 0, whatever
+    /// words wrote it), else the expression decided on the pair.
+    pub fn of(e: &EdgeAst) -> EdgeExpr {
+        let nf = EdgeNf::of(e);
+        match nf.class() {
+            EdgeClass::Row(edge) => EdgeExpr::row(edge),
+            class => EdgeExpr {
+                row: nf.reads(),
+                pair: Some(std::sync::Arc::new(PairExpr {
+                    ast: e.clone(),
+                    nf,
+                    class,
+                })),
+            },
+        }
     }
 
     /// Either: a pair is related if it is related by one or the other.  Two
-    /// row tests joined by `or` are one row test.
+    /// row tests joined by `or` are one row test; with a pair expression on
+    /// either side the result is decided on the pair.
     pub fn or(self, other: EdgeExpr) -> EdgeExpr {
-        EdgeExpr::row(self.row | other.row)
+        match (&self.pair, &other.pair) {
+            (None, None) => EdgeExpr::row(self.row | other.row),
+            _ => EdgeExpr::of(&EdgeAst::or(self.ast(), other.ast())),
+        }
+    }
+
+    /// The expression as an [`EdgeAst`]: as written for a pair expression,
+    /// the row test's words joined by `or` for a row test.
+    fn ast(&self) -> EdgeAst {
+        match &self.pair {
+            Some(pair) => pair.ast.clone(),
+            None => EdgeNf::from_row(self.row)
+                .expect("an expression a word builds has a normal form")
+                .to_ast(),
+        }
     }
 
     /// The test a single row passes: what a read asks of the reference and
-    /// containment tables.  Total, because only row tests are built.
+    /// containment tables.  For a pair expression, the rows its pairs are
+    /// made of ([`EdgeNf::reads`]): a row there decides nothing by itself.
     pub fn row_test(&self) -> Edge {
         self.row
+    }
+
+    /// The expression decided on the pair, when it is more than a row test.
+    pub fn pair(&self) -> Option<&std::sync::Arc<PairExpr>> {
+        self.pair.as_ref()
     }
 
     /// The expression in the normal form of `and`, `or`, `not`
     /// ([`EdgeNf`]), where it has one: every expression a word builds does;
     /// a row test of the unstated references, which no word asks for, does
-    /// not ([`EdgeNf::from_row`]).  No reader yet (unit A8 is the first);
-    /// what this expression hashes to and renders is not changed by it.
+    /// not ([`EdgeNf::from_row`]).
     pub fn normal_form(&self) -> Option<EdgeNf> {
-        EdgeNf::from_row(self.row)
+        match &self.pair {
+            Some(pair) => Some(pair.nf.clone()),
+            None => EdgeNf::from_row(self.row),
+        }
     }
 }
 
 impl std::hash::Hash for EdgeExpr {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
-        self.row.hash(state)
+        self.row.hash(state);
+        if let Some(pair) = &self.pair {
+            pair.nf.hash(state);
+        }
     }
 }
 

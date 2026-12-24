@@ -592,73 +592,184 @@ fn an_edge_expression_is_the_edge_the_parser_builds() {
     );
 }
 
+/// `and` / `not` BETWEEN RELATIONSHIP WORDS PARSE, AND THE RELATIONSHIP
+/// KEEPS ITS EXPRESSION (`DECISIONS.md` "The pair test"): one that is more
+/// than a row test is decided on the pair, of the class `EdgeNf::class`
+/// gives, and quoted as written; one that is a row test is that row test
+/// and runs as one.
 #[test]
-fn and_between_relationships_is_not_supported_yet() {
-    for (q, quoted) in [
-        (r#"{ calls and writes "n" }"#, "calls and writes"),
-        (r#""a" { has and refs func }"#, "has and refs"),
-        // `and` binds tighter than `or`: the conjunction is what is quoted.
-        (r#"{ has or calls and writes "n" }"#, "calls and writes"),
+fn and_and_not_between_relationship_words_are_kept() {
+    use index::edge::{Edge, EdgeClass, RefTest};
+    use index::roles::Roles;
+
+    // The child statement's relationship in `query`.
+    let child = |query: &str| {
+        let ast = parse(query).unwrap_or_else(|e| panic!("`{query}` failed to parse: {e}"));
+        let top = ast.scope().statements().next().unwrap();
+        let child = top.children().next().unwrap_or_else(|| panic!("`{query}`"));
+        child.relationship().clone()
+    };
+    for (q, written, class) in [
         (
-            r#"{ (calls or takes) and writes "n" }"#,
-            "(calls or takes) and writes",
+            r#""a" { calls and writes "n" }"#,
+            "calls and writes",
+            EdgeClass::Group,
         ),
-        // With a `not` inside, the `and` is met first.
-        (r#"{ refs and not calls "x" }"#, "refs and not calls"),
+        (
+            r#""a" { refs and not calls "x" }"#,
+            "refs and not calls",
+            EdgeClass::Group,
+        ),
+        (
+            r#""a" { has and not refs func }"#,
+            "has and not refs",
+            EdgeClass::TwoTable,
+        ),
+        (
+            r#""a" { has and refs func }"#,
+            "has and refs",
+            EdgeClass::TwoTable,
+        ),
+        (r#""a" { not calls "x" }"#, "not calls", EdgeClass::TwoTable),
+        // `and` binds tighter than `or`; parentheses are kept as written.
+        (
+            r#""a" { has or calls and writes "n" }"#,
+            "has or (calls and writes)",
+            EdgeClass::Group,
+        ),
+        (
+            r#""a" { (calls or takes) and writes "n" }"#,
+            "(calls or takes) and writes",
+            EdgeClass::Group,
+        ),
+        (
+            r#""a" { refs and not (calls or writes) }"#,
+            "refs and not (calls or writes)",
+            EdgeClass::Group,
+        ),
+    ] {
+        let r = child(q);
+        let pair = r
+            .expr()
+            .pair()
+            .unwrap_or_else(|| panic!("{q}: a pair expression"));
+        assert_eq!(pair.class(), class, "{q}");
+        assert_eq!(r.written().as_deref(), Some(written), "{q}");
+    }
+    // A test of one row runs as that row test: `calls and refs` is `calls`,
+    // and nothing changes for words joined with `or`.
+    let calls = Edge::references(RefTest::stating(Roles::CALL).unwrap());
+    let r = child(r#""a" { calls and refs "x" }"#);
+    assert!(r.expr().pair().is_none());
+    assert_eq!(r.expr().row_test(), calls);
+    assert_eq!(r.written().as_deref(), Some("calls and refs"));
+    let r = child(r#""a" { calls or writes "x" }"#);
+    assert!(r.expr().pair().is_none());
+    assert_eq!(r.written().as_deref(), Some("calls or writes"));
+    // A `context` line holds the expression for its block, and a statement's
+    // own word replaces it.
+    let ast = parse(r#""a" { context refs and not calls; "b" { "c" } ; calls "d" }"#).unwrap();
+    let top = ast.scope().statements().next().unwrap();
+    let below: Vec<_> = top.children().collect();
+    let b = below
+        .iter()
+        .find(|s| s.command().name() == "\"b\"")
+        .unwrap();
+    assert_eq!(
+        b.relationship().written().as_deref(),
+        Some("refs and not calls")
+    );
+    assert!(b.edge_expr().pair().is_some());
+    let c = b.children().next().unwrap();
+    assert_eq!(
+        c.relationship().written().as_deref(),
+        Some("refs and not calls")
+    );
+    let d = below
+        .iter()
+        .find(|s| s.command().name().contains("\"d\""))
+        .unwrap();
+    assert_eq!(d.edge_expr().row_test(), calls);
+}
+
+/// A CONJUNCTION NO PAIR CAN MAKE TRUE IS REFUSED, in the owner's texts,
+/// also as one disjunct of a larger expression; the reason is the
+/// classifier's (`Conj::never_true_because`).
+#[test]
+fn a_conjunction_no_pair_can_make_true_is_refused_with_its_reason() {
+    for (q, expected) in [
+        (
+            r#"func { calls and not refs "kfree" }"#,
+            "`calls and not refs` can never match: a call is a reference. Keep one of them",
+        ),
+        (
+            r#""a" { calls and not calls }"#,
+            "`calls and not calls` can never match: no pair has a call between its two and \
+             none. Keep one of them",
+        ),
+        (
+            r#""a" { not has and not refs and not declares and not holds }"#,
+            "`not has and not refs and not declares and not holds` can never match: these \
+             are all the ways two symbols relate. Remove one of them",
+        ),
+        // The word as written, `reads` for the take bit; one disjunct.
+        (
+            r#""a" { has or (reads and not refs) }"#,
+            "`reads and not refs` can never match: a read is a reference. Keep one of them",
+        ),
+        (
+            r#""a" { writes and not writes }"#,
+            "`writes and not writes` can never match: no pair has a write between its two \
+             and none. Keep one of them",
+        ),
+        (
+            r#""a" { not (has or refs or declares or holds) }"#,
+            "`not (has or refs or declares or holds)` can never match: these are all the ways \
+             two symbols relate. Remove one of them",
+        ),
+        // Under `not`: `not (calls or not calls)` is `not calls and calls`.
+        (
+            r#""a" { refs and not (calls or not calls) }"#,
+            "`calls and not calls` can never match: no pair has a call between its two and \
+             none. Keep one of them",
+        ),
+        // The fourth way, which no text of the owner's names.
+        (
+            r#""a" { refs and not calls and not writes and not takes }"#,
+            "`refs and not calls and not writes and not takes` can never match: a reference \
+             states `calls`, `writes` or `takes`, or states none and leaves each of them \
+             unknown. Remove one of them",
+        ),
     ] {
         let err = parse_err(q);
-        let expected = format!(
-            "`and` between relationships is not supported yet: `{quoted}` would have to be \
-             decided for the pair as a whole. Ask each in its own query."
-        );
-        assert!(err.contains(&expected), "{q}: {err}");
+        assert!(err.contains(expected), "{q}: {err}");
     }
 }
 
+/// A conjunction the normal form makes by distributing `and` over `or` is
+/// not one written, and is not refused: `(calls or has) and not calls` is
+/// `has and not calls`.
 #[test]
-fn not_on_a_relationship_is_not_supported_yet() {
-    for (q, quoted, instead) in [
-        (
-            r#"{ not calls "x" }"#,
-            "not calls",
-            "`writes or takes`, `refs`, `declares`",
-        ),
-        (
-            r#"{ not writes "x" }"#,
-            "not writes",
-            "`calls or takes`, `refs`, `declares`",
-        ),
-        (
-            r#"{ not reads "x" }"#,
-            "not reads",
-            "`calls or writes`, `refs`, `declares`",
-        ),
-        (
-            r#"{ not (calls or writes) "x" }"#,
-            "not (calls or writes)",
-            "`takes`, `refs`, `declares`",
-        ),
-        (
-            r#"{ not has "x" }"#,
-            "not has",
-            "`refs`, `declares`, `holds`",
-        ),
-        (
-            r#"{ not refs "x" }"#,
-            "not refs",
-            "`has`, `declares`, `holds`",
-        ),
-        (
-            r#"{ has or not holds "x" }"#,
-            "not holds",
-            "`has`, `refs`, `declares`",
-        ),
-        // Written before a selector, with no braces: still one expression.
-        (r#"not has "a""#, "not has", "`refs`, `declares`, `holds`"),
+fn a_conjunction_the_normal_form_makes_is_not_refused() {
+    let ast = parse(r#""a" { (calls or has) and not calls }"#).unwrap();
+    let top = ast.scope().statements().next().unwrap();
+    let child = top.children().next().unwrap();
+    assert!(child.edge_expr().pair().is_some());
+}
+
+/// `not (not calls)` is refused by the rule in use for `not not`; `not not
+/// calls` already was.
+#[test]
+fn a_double_negation_of_a_relationship_is_refused_as_any_other() {
+    for q in [
+        r#""a" { refs and not (not calls) }"#,
+        r#""a" { not not calls }"#,
     ] {
         let err = parse_err(q);
-        let expected = format!("`{quoted}` is not supported yet: name what you want: {instead}.");
-        assert!(err.contains(&expected), "{q}: {err}");
+        assert!(
+            err.contains("double negation: `not not` cancels itself — remove both"),
+            "{q}: {err}"
+        );
     }
 }
 
@@ -676,6 +787,18 @@ fn a_relationship_and_a_predicate_are_written_side_by_side() {
             r#"{ func and calls "x" }"#,
             "`func` is a type, `calls` a relationship: write them side by side: \
              `calls func`",
+        ),
+        // A relationship under `not` keeps it (unit PA1: `not calls` is a
+        // relationship expression of its own).
+        (
+            r#""a" { func and not calls }"#,
+            "`func` is a type, `calls` a relationship: write them side by side: \
+             `not calls func`",
+        ),
+        (
+            r#""a" { refs and not calls and func }"#,
+            "`func` is a type, `refs` a relationship: write them side by side: \
+             `refs and not calls func`",
         ),
     ] {
         let err = parse_err(q);

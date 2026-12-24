@@ -784,7 +784,7 @@ impl IrPart {
                         Op::Condition,
                         c.child,
                         kv(Key::In, format!("%{}", c.parent)),
-                        kv(Key::Edge, edge_words(c.edge)),
+                        line_test(c, &self.statements),
                         kv(Key::Visits, visits.join(",")),
                         Flag::Bodies
                     );
@@ -800,7 +800,7 @@ impl IrPart {
                         Op::Antijoin,
                         c.child,
                         kv(Key::In, format!("%{}", c.parent)),
-                        kv(Key::Edge, edge_words(c.edge)),
+                        line_test(c, &self.statements),
                         kv(Key::Visits, visits.join(",")),
                         Flag::Bodies
                     );
@@ -924,6 +924,32 @@ fn kind_entry(kind: Dimension) -> Entry {
 /// relationship, which words make (a written word, the bare braces); the
 /// one edge no words make, the unstated references an answer reads for what
 /// a role word passed over, is no statement's and never printed.
+/// What a line tests: the relationship words its row test admits
+/// (`edge=`), or, where it is more than a row test, the expression as
+/// written and its class (`pair=… class=…`).
+fn line_test(c: &crate::plan::ConditionOp, statements: &[Rc<Statement>]) -> String {
+    match &c.pair {
+        None => kv(Key::Edge, edge_words(c.edge)),
+        Some(pair) => {
+            // The child's words as written; the statements are numbered
+            // from 1 in the order of `statements`.
+            let written = statements
+                .get(c.child.wrapping_sub(1))
+                .and_then(|s| s.relationship().written())
+                .unwrap_or_else(|| pair.ast().to_string());
+            let class = match pair.class() {
+                index::edge::EdgeClass::TwoTable => vocab::PairClass::Twotable,
+                _ => vocab::PairClass::Group,
+            };
+            format!(
+                "{} {}",
+                kv(Key::Pair, quoted(&written)),
+                kv(Key::Class, class)
+            )
+        }
+    }
+}
+
 fn edge_words(edge: Edge) -> String {
     edge.words()
         .expect("a statement's edge is made of relationship words")
@@ -1101,16 +1127,17 @@ fn statement(
     let relates = match relationship.in_force() {
         InForce::Written(setting) => {
             let value = setting.value();
-            let words = if value.is_any() || value.words().is_empty() {
-                quoted(&value.written().unwrap_or_default())
-            } else {
-                value
-                    .words()
-                    .iter()
-                    .map(|w| relation_word(w.text()))
-                    .collect::<Vec<_>>()
-                    .join("|")
-            };
+            let words =
+                if value.is_any() || value.words().is_empty() || value.expr().pair().is_some() {
+                    quoted(&value.written().unwrap_or_default())
+                } else {
+                    value
+                        .words()
+                        .iter()
+                        .map(|w| relation_word(w.text()))
+                        .collect::<Vec<_>>()
+                        .join("|")
+                };
             let mut text = format!("{words} {}", kv(Key::Line, line(setting.place())));
             if relationship.carries() {
                 let _ = write!(text, " {}", Flag::Carried);

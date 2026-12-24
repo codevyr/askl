@@ -34,8 +34,8 @@
   roles, a name in a `#define` body or a macro argument states none; no role
   word matches it, and the answer counts what it passed over.
 - **Relationship words join with `or` only.** `and` and `not` between them
-  are refused: "functions that both call and assign this slot" is two
-  queries.
+  are refused when the query runs ("not supported yet: the engine cannot run
+  it"): "functions that both call and assign this slot" is two queries.
 - **One name is one symbol (C).** Every driver's `DEVICE_NAME` and every
   module's `init_module` is the same node. The report shows such a symbol at
   the definition nearest to whoever led to it and marks the choice:

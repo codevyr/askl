@@ -160,11 +160,33 @@ impl Words {
 /// One line of a core: the child is reached from the parent along `edge`.
 /// As a read of its own, the child's rows that relate to some row of the
 /// parent (a semi-join through the edge's conversions).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+///
+/// A LINE CARRIES ITS EXPRESSION IN PLACE OF A ROW TEST WHERE IT IS MORE
+/// THAN ONE (`pair`, `DECISIONS.md` "The pair test"): `calls and writes`,
+/// `refs and not calls`, `has and not refs` are true of a pair, one parent
+/// instance and one target symbol over all the lines between them, and no
+/// row decides them.  `edge` is then the rows the pairs are made of
+/// ([`index::edge::EdgeNf::reads`]), and the engine refuses the line when
+/// the query runs, until its read exists (units PA2 and TT1).
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ConditionOp {
     pub parent: Value,
     pub child: Value,
     pub edge: Edge,
+    pub pair: Option<std::sync::Arc<index::edge::PairExpr>>,
+}
+
+impl ConditionOp {
+    /// The line from `parent` to `child` along `expr`: its row test, and
+    /// the expression where it is more than one.
+    pub fn along(parent: Value, child: Value, expr: &index::edge::EdgeExpr) -> ConditionOp {
+        ConditionOp {
+            parent,
+            child,
+            edge: expr.row_test(),
+            pair: expr.pair().cloned(),
+        }
+    }
 }
 
 /// Where a set operand's rows come from.

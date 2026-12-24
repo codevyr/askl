@@ -120,22 +120,14 @@ pub(crate) fn of_statements_under(
             if kind == Kind::No {
                 later.push(Instruction {
                     value: next,
-                    op: Op::Antijoin(ConditionOp {
-                        parent: p,
-                        child: value,
-                        edge: s.edge_expr().row_test(),
-                    }),
+                    op: Op::Antijoin(ConditionOp::along(p, value, s.edge_expr())),
                 });
                 next += 1;
             } else if role == Role::Required && parent_role == Role::Required && kind != Kind::Drawn
             {
                 later.push(Instruction {
                     value: next,
-                    op: Op::Condition(ConditionOp {
-                        parent: p,
-                        child: value,
-                        edge: s.edge_expr().row_test(),
-                    }),
+                    op: Op::Condition(ConditionOp::along(p, value, s.edge_expr())),
                 });
                 next += 1;
             }

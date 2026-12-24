@@ -1,0 +1,114 @@
+# golden answers of pair_test::a_pair_expression_is_refused_when_the_query_runs; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact pair_test::a_pair_expression_is_refused_when_the_query_runs ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    "x" { calls and writes }
+error:
+     --> 1:7
+      |
+    1 | "x" { calls and writes }
+      |       ^--------------^
+      |
+      = `calls and writes` is not supported yet: the engine cannot run it
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 2
+funnel: roots=all
+query:
+    "x" { refs and not calls }
+error:
+     --> 1:7
+      |
+    1 | "x" { refs and not calls }
+      |       ^----------------^
+      |
+      = `refs and not calls` is not supported yet: the engine cannot run it
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 3
+funnel: roots=all
+query:
+    "x" { not calls }
+error:
+     --> 1:7
+      |
+    1 | "x" { not calls }
+      |       ^-------^
+      |
+      = `not calls` is not supported yet: the engine cannot run it
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 4
+funnel: roots=all
+query:
+    file("/fs/read_write.c") { has and not refs func }
+error:
+     --> 1:28
+      |
+    1 | file("/fs/read_write.c") { has and not refs func }
+      |                            ^--------------^
+      |
+      = `has and not refs` is not supported yet: the engine cannot run it
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 5
+funnel: roots=all
+query:
+    "x" { no refs and not calls "t1" }
+error:
+     --> 1:10
+      |
+    1 | "x" { no refs and not calls "t1" }
+      |          ^----------------^
+      |
+      = `refs and not calls` is not supported yet: the engine cannot run it
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 6
+funnel: roots=all
+query:
+    "x28" { context refs and not calls; func { } }
+error:
+     --> 1:17
+      |
+    1 | "x28" { context refs and not calls; func { } }
+      |                 ^----------------^
+      |
+      = `refs and not calls` is not supported yet: the engine cannot run it
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 7
+funnel: roots=all
+query:
+    "x28" { context refs and not calls; func { } }
+error:
+     --> 1:17
+      |
+    1 | "x28" { context refs and not calls; func { } }
+      |                 ^----------------^
+      |
+      = `refs and not calls` is not supported yet: the engine cannot run it
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

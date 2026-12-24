@@ -269,6 +269,19 @@ fn a_relationship_on_a_context_line_reaches_every_statement_in_braces() {
     let before = names(r#"context calls; "caller" { }"#);
     assert_eq!(before, vec!["caller".to_string(), "hook".to_string()]);
     assert_eq!(names(r#""caller" { }; context calls"#), before);
-    // `not` before a relationship is the relationship's own refusal.
-    refused_saying(r#"context not calls; "caller" { }"#, "is not supported yet");
+    // `not` before a relationship is a relationship expression, allowed on
+    // a `context` line (unit PA1); the engine refuses it when the query runs,
+    // until its read exists.
+    accepted(r#"context not calls; "caller" { }"#);
+    match crate::test_util::run_query_err(
+        crate::test_util::TEST_INPUT_REFERENCE_ROLES,
+        r#"context not calls; "caller" { }"#,
+    ) {
+        Ok(_) => panic!("`context not calls` must be refused when it runs"),
+        Err(e) => assert!(
+            e.to_string()
+                .contains("`not calls` is not supported yet: the engine cannot run it"),
+            "{e}"
+        ),
+    }
 }

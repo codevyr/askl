@@ -1,7 +1,7 @@
 //! The relationship a scope asks for, with the words that asked for it.
 //!
-//! **A relationship word selects the edges drawn with its mark, and words
-//! join with `or`.**
+//! **A relationship word selects the edges drawn with its mark; words join
+//! with `or`, and, decided on the pair, with `and` and `not`.**
 //!
 //! There are four relationships, one per mark an answer draws, and they are
 //! disjoint: `has` (`▸`, containment), `refs` (`→`, an ordinary reference: a
@@ -32,13 +32,18 @@
 //! functions stored in it are one more hop, written
 //! `{ calls field { holds func } }`.
 //!
-//! A PAIR MATCHES IF ANY OF ITS ROWS DOES.  What the engine reads is the
-//! union of what the words ask for, one [`EdgeExpr`]; this type keeps the words
-//! beside it, in the order they were written, because an answer that says
-//! what an expression passed over has to say it in the query's own words
-//! (`reads` and `takes` are one bit and two spellings).
+//! WORDS JOINED WITH `or` MATCH A PAIR IF ANY OF ITS ROWS DOES.  What the
+//! engine reads is the union of what the words ask for, one [`EdgeExpr`];
+//! this type keeps the words beside it, in the order they were written,
+//! because an answer that says what an expression passed over has to say it
+//! in the query's own words (`reads` and `takes` are one bit and two
+//! spellings).  WORDS JOINED WITH `and` / `not` ARE TRUE OF THE PAIR (one
+//! instance of the parent and one target symbol, over all the lines between
+//! them; `DECISIONS.md` "The pair test"): the expression keeps what was
+//! written ([`Relationship::expression`]), and is a row test only where it
+//! is one.
 
-use index::edge::{Edge, EdgeExpr, RefTest};
+use index::edge::{Edge, EdgeAst, EdgeAtom, EdgeExpr, RefTest};
 use index::roles::{Relation, Roles};
 
 /// What one relationship word asks for.
@@ -118,6 +123,19 @@ impl Word {
         self.asks == Asks::Has
     }
 
+    /// The word as an atom of an edge expression (`reads` is `takes`).
+    pub fn atom(self) -> EdgeAtom {
+        match self.asks {
+            Asks::Has => EdgeAtom::Has,
+            Asks::Refs => EdgeAtom::Refs,
+            Asks::Relation(Relation::Declares) => EdgeAtom::Declares,
+            Asks::Relation(Relation::Holds) => EdgeAtom::Holds,
+            Asks::Role(role) if role == Roles::CALL => EdgeAtom::Calls,
+            Asks::Role(role) if role == Roles::WRITE => EdgeAtom::Writes,
+            Asks::Role(_) => EdgeAtom::Takes,
+        }
+    }
+
     /// The edges the word selects.
     pub fn edge(self) -> Edge {
         match self.asks {
@@ -135,12 +153,18 @@ impl Word {
 /// words that asked for it.
 ///
 /// The two cannot disagree: the expression is the union of the words' edges,
-/// built here and nowhere else.  A scope that wrote no word has none
-/// ([`Relationship::unwritten`]): the bare `{ }`, and a top-level statement.
+/// or, for words joined by `and` / `not`, the expression they write
+/// ([`Relationship::expression`]), built here and nowhere else.  A scope
+/// that wrote no word has none ([`Relationship::unwritten`]): the bare `{
+/// }`, and a top-level statement.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Relationship {
     expr: EdgeExpr,
     words: Vec<Word>,
+    /// The expression as written, when it joins words with `and` or `not`
+    /// (`refs and not calls`): words joined with `or` are written by their
+    /// words ([`Relationship::written`]).
+    text: Option<String>,
     /// Written as `any(relationship)`: no word narrowed anything, so it has
     /// no words, and says nothing a word would say (a relation the index
     /// does not record, a role it does not state): it is as quiet as the
@@ -154,6 +178,7 @@ impl Relationship {
         Relationship {
             expr,
             words: Vec::new(),
+            text: None,
             any: false,
         }
     }
@@ -163,6 +188,7 @@ impl Relationship {
         Relationship {
             expr: EdgeExpr::row(word.edge()),
             words: vec![word],
+            text: None,
             any: false,
         }
     }
@@ -173,14 +199,58 @@ impl Relationship {
         Relationship {
             expr: EdgeExpr::row(Edge::ALL),
             words: Vec::new(),
+            text: None,
             any: true,
         }
+    }
+
+    /// Words joined with `and` / `not` (`written`, without its outer
+    /// parentheses): the expression `e` they write ([`EdgeExpr::of`]: a
+    /// row test when it is one, `calls and refs` is `calls`; else decided
+    /// on the pair), and the words, in the order written, each once.
+    pub fn expression(e: &EdgeAst, words: Vec<Word>, written: String) -> Relationship {
+        let mut kept: Vec<Word> = Vec::new();
+        for word in words {
+            if !kept.contains(&word) {
+                kept.push(word);
+            }
+        }
+        Relationship {
+            expr: EdgeExpr::of(e),
+            words: kept,
+            text: Some(written),
+            any: false,
+        }
+    }
+
+    /// The relationship as an edge expression as written: its words joined
+    /// with `or`; for `any(relationship)` the four relationships.
+    pub fn ast(&self) -> EdgeAst {
+        if let Some(pair) = self.expr.pair() {
+            return pair.ast().clone();
+        }
+        let atoms: Vec<EdgeAtom> = if self.any || self.words.is_empty() {
+            vec![
+                EdgeAtom::Has,
+                EdgeAtom::Refs,
+                EdgeAtom::Declares,
+                EdgeAtom::Holds,
+            ]
+        } else {
+            self.words.iter().map(|w| w.atom()).collect()
+        };
+        atoms
+            .into_iter()
+            .map(EdgeAst::atom)
+            .reduce(EdgeAst::or)
+            .expect("one atom at least")
     }
 
     /// Either: the union of the expressions, and the words of both in the
     /// order they were written, each once.
     pub fn or(mut self, other: Relationship) -> Relationship {
         self.expr = self.expr.or(other.expr);
+        self.text = None;
         self.any |= other.any;
         for word in other.words {
             if !self.words.contains(&word) {
@@ -210,6 +280,9 @@ impl Relationship {
     pub fn written(&self) -> Option<String> {
         if self.any {
             return Some("any(relationship)".to_string());
+        }
+        if let Some(text) = &self.text {
+            return Some(text.clone());
         }
         (!self.words.is_empty()).then(|| join(self.words.iter().map(|word| word.text)))
     }

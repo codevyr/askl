@@ -64,6 +64,21 @@
 //!    So a row matches when its thing meets every line in its statement's
 //!    braces and it meets the line to its parent.  Which rows of a matching
 //!    thing the statement KEEPS is point 7.
+//!
+//!    **Words joined with `and` / `not` are true of the PAIR**
+//!    (`DECISIONS.md` "The pair test", §4j working choice 3; [`pair`]): one
+//!    parent thing, over its places that start the line (point 8), and one
+//!    target symbol, judged over ALL the lines between them (a place holds
+//!    an instance of the symbol: `has`; a reference row from a place names
+//!    it: what the row states), by the expression as written
+//!    (`EdgeAst::eval`) in three values: a role no line states is unknown
+//!    where some reference of the pair states no role.  A true pair shows
+//!    the target's rows as a line of its positive words shows them today (a
+//!    reference word every row of the symbol, `has` the held instances; `has`
+//!    beside a reference word in one conjunction, the held instances, the
+//!    rows both show).  An unknown pair counts by the sign law below.  Words
+//!    joined with `or` are a row test and read as above; the two agree on
+//!    them.
 //! 4. **The core** is every statement that starts (names a start, or says
 //!    `some`) and every one between two that do (decision 7), restated here
 //!    for a tree: a statement that starts nothing is in the core when two of
@@ -206,7 +221,12 @@
 //!
 //!    **The sign law** ([`set_steps::bound`]) is point 9's law of what is
 //!    unknown, stated for values: count the `no` words above a value and
-//!    the times it stands on the right side of `minus`; at an even sign a
+//!    the times it stands on the right side of `minus` (and, for a role
+//!    inside a relationship expression, the `not` words above it: point 3's
+//!    pair test, where `not` swaps what is sure and what is possible, and
+//!    an unknown pair counts exactly where an unstated line counts, a `no`
+//!    line under an even number of `no` or a required line under an odd
+//!    one: [`Evaluation::line_test`]); at an even sign a
 //!    value is used as true and must be a lower bound, at an odd sign its
 //!    absences are used as false and it must be an upper bound.  A cut
 //!    value is a lower bound: at an even sign it is used as it is (a cut
@@ -273,9 +293,10 @@
 //! `limits( … )` (a cut the engine does not flag), a label used before or
 //! inside the top-level statement that defines it (the engine refuses it
 //! when it runs; here it would be a cycle), a test leaf it does not know,
-//! and a query the engine refuses when it parses it.  The forms the parser
-//! still refuses (`and` / `not` on relationship words) never reach it; nor
-//! does `or` across a type and a relationship word.  `minus` and
+//! and a query the engine refuses when it parses it.  `and` / `not` on
+//! relationship words are answered (point 3), also where the engine refuses
+//! them when the query runs (units PA2 and TT1); `or` across a type and a
+//! relationship word never reaches it.  `minus` and
 //! `intersect` are answered (point 10); a set step other than `union` over a
 //! layer's rows is not (the rows of one statement's layers are not told
 //! apart by operand, and the engine runs one only beside other sources).
@@ -308,6 +329,7 @@
 //!   instances judged as one): such a query is not answered.
 
 mod data;
+mod pair;
 mod set_steps;
 mod test_of;
 
@@ -333,6 +355,8 @@ mod layer_cores;
 mod layered;
 #[cfg(test)]
 mod no;
+#[cfg(test)]
+mod pair_cases;
 #[cfg(test)]
 mod set_cases;
 #[cfg(test)]
@@ -1056,13 +1080,13 @@ impl<'a> Evaluation<'a> {
             return candidates;
         }
         let data = self.data;
-        let tests: Vec<(usize, Edge, Reached)> = self.negated[s]
+        let tests: Vec<(usize, LineTest, Reached)> = self.negated[s]
             .iter()
             .map(|&c| {
                 let ended = rows[c].as_ref().expect("a `no` child is resolved first");
                 (
                     c,
-                    self.line_edge(c),
+                    self.line_test(c),
                     Reached {
                         held: ended
                             .iter()
@@ -1080,9 +1104,9 @@ impl<'a> Evaluation<'a> {
                 if !Way::SelectsParent.starts_at(self, s, row) {
                     return self.unknown_present(s, row, Way::SelectsParent);
                 }
-                tests.iter().all(|(c, edge, ended)| {
+                tests.iter().all(|(c, test, ended)| {
                     !self
-                        .reached(s, row, edge, *c, false, Way::SelectsParent)
+                        .reached(s, row, test, *c, false, Way::SelectsParent)
                         .meets(ended)
                 })
             })
@@ -1106,6 +1130,24 @@ impl<'a> Evaluation<'a> {
             unknown_counts(edge)
         } else {
             edge
+        }
+    }
+
+    /// The line from statement `child` to its parent as point 3 reads it:
+    /// the row test of [`Evaluation::line_edge`], or an expression decided
+    /// on the pair ([`pair`]), counting an unknown pair under the same sign
+    /// as `line_edge` counts a reference that states no role.
+    fn line_test(&self, child: usize) -> LineTest {
+        match self.statements[child].edge_expr().pair() {
+            None => LineTest::Row(self.line_edge(child)),
+            Some(expr) => {
+                let parent = self.parent[child].expect("a line has a parent");
+                let negated = matches!(self.statements[child].kind(), ChildKind::No);
+                LineTest::Pair {
+                    expr: expr.clone(),
+                    possible: self.odd[parent] != negated,
+                }
+            }
         }
     }
 
@@ -1344,7 +1386,7 @@ impl<'a> Evaluation<'a> {
         nested: bool,
         way: Way,
     ) -> (Rows, Rows) {
-        let edge: Edge = self.line_edge(child);
+        let test = self.line_test(child);
         let data = self.data;
         let parent = self.parent[child].expect("a line has a parent");
         let mut related_of: HashMap<(i64, i64), Reached> = HashMap::new();
@@ -1357,7 +1399,7 @@ impl<'a> Evaluation<'a> {
             }
             let reached = related_of
                 .entry(self.thing_in(parent, pi))
-                .or_insert_with(|| self.reached(parent, pi, &edge, child, nested, way));
+                .or_insert_with(|| self.reached(parent, pi, &test, child, nested, way));
             for &c in children {
                 if reached.reaches(self, child, &data.instances[c]) {
                     keep_parents.insert(p);
@@ -1375,19 +1417,42 @@ impl<'a> Evaluation<'a> {
         &self,
         parent: usize,
         p: &Inst,
-        edge: &Edge,
+        test: &LineTest,
         child: usize,
         nested: bool,
         way: Way,
     ) -> Reached {
-        let mut out = Reached::default();
-        for place in self
+        let places: Vec<&Inst> = self
             .places(parent, self.thing_in(parent, p))
             .filter(|place| way.starts_at(self, parent, place))
-        {
-            out.extend(self.place_reaches(place, edge, child, nested));
+            .collect();
+        self.places_reach(&places, &places, test, child, nested)
+    }
+
+    /// What the places `show` reach by `test` toward statement `child`: by
+    /// a row test, what each reaches ([`Evaluation::place_reaches`]); by an
+    /// expression on the pair, what they show of the pairs the places
+    /// `decide` (every starting place of the parent thing) make true.
+    fn places_reach(
+        &self,
+        decide: &[&Inst],
+        show: &[&Inst],
+        test: &LineTest,
+        child: usize,
+        nested: bool,
+    ) -> Reached {
+        match test {
+            LineTest::Row(edge) => {
+                let mut out = Reached::default();
+                for place in show {
+                    out.extend(self.place_reaches(place, edge, child, nested));
+                }
+                out
+            }
+            LineTest::Pair { expr, possible } => {
+                self.pair_reached(decide, show, child, expr, *possible, nested)
+            }
         }
-        out
     }
 
     /// Every place of `thing` in statement `s`, the rows `s` sees: the row
@@ -1474,7 +1539,7 @@ impl<'a> Evaluation<'a> {
                 lines
                     .iter()
                     .flat_map(|&(c, nested)| {
-                        let edge = self.line_edge(c);
+                        let test = self.line_test(c);
                         let ended = Reached {
                             held: matched(c)
                                 .iter()
@@ -1493,8 +1558,16 @@ impl<'a> Evaluation<'a> {
                             .filter(|&at| {
                                 let row = &data.instances[at];
                                 self.unknown_present(s, row, Way::SelectsParent)
-                                    || (Way::SelectsParent.starts_at(self, s, row)
-                                        && self.place_reaches(row, &edge, c, nested).meets(&ended))
+                                    || (Way::SelectsParent.starts_at(self, s, row) && {
+                                        // A pair is decided over every
+                                        // starting place of the row's thing.
+                                        let decide: Vec<&Inst> = self
+                                            .places(s, self.thing_in(s, row))
+                                            .filter(|x| Way::SelectsParent.starts_at(self, s, x))
+                                            .collect();
+                                        self.places_reach(&decide, &[row], &test, c, nested)
+                                            .meets(&ended)
+                                    })
                             })
                             .collect::<Vec<_>>()
                     })
@@ -1510,6 +1583,7 @@ impl<'a> Evaluation<'a> {
                 // of a kept parent thing holds it.
                 let p = self.parent[s].unwrap();
                 let edge = self.statements[s].edge_expr().row_test();
+                let pair = self.statements[s].edge_expr().pair().is_some();
                 let things: BTreeSet<(i64, i64)> = matched(p)
                     .iter()
                     .map(|&at| self.thing_in(p, &data.instances[at]))
@@ -1527,24 +1601,44 @@ impl<'a> Evaluation<'a> {
                     .flat_map(|&t| self.places(p, t))
                     .filter(|place| way.starts_at(self, p, place))
                     .collect();
-                let referred: HashSet<i64> = match edge.refs() {
-                    Some(test) => places
+                let witness: Rows = if pair {
+                    // Each kept parent thing decides its own pairs.
+                    let test = self.line_test(s);
+                    let mut reached = Reached::default();
+                    for &t in &things {
+                        let own: Vec<&Inst> = places
+                            .iter()
+                            .copied()
+                            .filter(|place| self.thing_in(p, place) == t)
+                            .collect();
+                        reached.extend(self.places_reach(&own, &own, &test, s, nested));
+                    }
+                    matched(s)
                         .iter()
-                        .flat_map(|place| {
-                            referenced(data, place, test, nested, |r| self.sees(s, r.layer))
+                        .copied()
+                        .filter(|&at| reached.reaches(self, s, &data.instances[at]))
+                        .collect()
+                } else {
+                    let referred: HashSet<i64> = match edge.refs() {
+                        Some(test) => places
+                            .iter()
+                            .flat_map(|place| {
+                                referenced(data, place, test, nested, |r| self.sees(s, r.layer))
+                            })
+                            .collect(),
+                        None => HashSet::new(),
+                    };
+                    matched(s)
+                        .iter()
+                        .copied()
+                        .filter(|&at| {
+                            let x = &data.instances[at];
+                            referred.contains(&x.symbol)
+                                || (edge.has()
+                                    && places.iter().any(|place| contains(place, x, nested)))
                         })
-                        .collect(),
-                    None => HashSet::new(),
+                        .collect()
                 };
-                let witness: Rows = matched(s)
-                    .iter()
-                    .copied()
-                    .filter(|&at| {
-                        let x = &data.instances[at];
-                        referred.contains(&x.symbol)
-                            || (edge.has() && places.iter().any(|place| contains(place, x, nested)))
-                    })
-                    .collect();
                 // A symbol the line reached through an instance
                 // that is not one of the statement's rows (a layer's rows, an
                 // instance named by id) keeps all its rows, so that the
@@ -1567,6 +1661,17 @@ impl<'a> Evaluation<'a> {
         }
         out
     }
+}
+
+/// A line's test (point 3): a row test, or an expression decided on the
+/// pair ([`pair`]) with whether an unknown pair counts (its sign).
+#[derive(Debug, Clone)]
+enum LineTest {
+    Row(Edge),
+    Pair {
+        expr: std::sync::Arc<index::edge::PairExpr>,
+        possible: bool,
+    },
 }
 
 /// WHICH WAY A LINE IS FOLLOWED (point 8): it selects its parent, or it

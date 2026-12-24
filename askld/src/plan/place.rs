@@ -471,7 +471,7 @@ pub fn cores(ir: &Ir, tree: usize) -> Vec<(Vec<Value>, Vec<(Value, ConditionOp)>
     let lines: Vec<(Value, ConditionOp)> = ir
         .conditions()
         .filter(|(_, c)| in_core.contains(&c.child) && in_core.contains(&c.parent))
-        .map(|(v, c)| (v, *c))
+        .map(|(v, c)| (v, c.clone()))
         .collect();
     let mut component: BTreeMap<Value, Value> = in_core.iter().map(|v| (*v, *v)).collect();
     fn find(component: &mut BTreeMap<Value, Value>, v: Value) -> Value {
@@ -503,7 +503,7 @@ pub fn cores(ir: &Ir, tree: usize) -> Vec<(Vec<Value>, Vec<(Value, ConditionOp)>
             let core_lines: Vec<(Value, ConditionOp)> = lines
                 .iter()
                 .filter(|(_, c)| set.contains(&c.child))
-                .copied()
+                .cloned()
                 .collect();
             (members, core_lines)
         })
@@ -645,7 +645,7 @@ pub fn root_choices(ir: &Ir, counts: &Counts, budgets: &Budgets) -> Vec<RootChoi
                 .conditions
                 .iter()
                 .filter_map(|&c| match ir.get(c) {
-                    Some(super::Op::Condition(op)) => Some((c, *op)),
+                    Some(super::Op::Condition(op)) => Some((c, op.clone())),
                     _ => None,
                 })
                 .collect();
@@ -989,7 +989,7 @@ impl Placer<'_> {
             .ir
             .antijoins()
             .filter(|(_, a)| self.statement(a.parent).tree == tree)
-            .map(|(v, a)| (v, *a))
+            .map(|(v, a)| (v, a.clone()))
             .collect();
         for (value, antijoin) in antijoins {
             let (read, depth) = match self.placement.get(&antijoin.parent) {
@@ -1261,9 +1261,9 @@ impl Placer<'_> {
                 .iter()
                 .filter_map(|(v, c)| {
                     if c.parent == x {
-                        Some((*v, *c, End::Parent, c.child))
+                        Some((*v, c.clone(), End::Parent, c.child))
                     } else if c.child == x {
-                        Some((*v, *c, End::Child, c.parent))
+                        Some((*v, c.clone(), End::Child, c.parent))
                     } else {
                         None
                     }
@@ -1414,7 +1414,7 @@ impl Placer<'_> {
                 .conditions
                 .iter()
                 .filter_map(|&c| match self.ir.get(c) {
-                    Some(super::Op::Condition(op)) => Some((c, *op)),
+                    Some(super::Op::Condition(op)) => Some((c, op.clone())),
                     _ => None,
                 })
                 .collect();
@@ -1579,9 +1579,9 @@ impl Placer<'_> {
             .iter()
             .find_map(|(c, l)| {
                 if l.parent == from && l.child == v {
-                    Some((*c, *l, End::Parent))
+                    Some((*c, l.clone(), End::Parent))
                 } else if l.child == from && l.parent == v {
-                    Some((*c, *l, End::Child))
+                    Some((*c, l.clone(), End::Child))
                 } else {
                     None
                 }
@@ -1750,7 +1750,7 @@ impl Placer<'_> {
                     && inside(l.parent)
                     && inside(l.child)
             })
-            .copied()
+            .cloned()
             .collect();
         let mut sub_members: Vec<Value> = statements.iter().chain(&bound).copied().collect();
         sub_members.sort_unstable();
@@ -1795,7 +1795,7 @@ impl Placer<'_> {
                     continue;
                 }
                 if x == root && first_line.is_none() {
-                    first_line = Some((*c, *l, end));
+                    first_line = Some((*c, l.clone(), end));
                 }
                 depth.insert(y, depth[&x] + 1);
                 queue.push_back(y);

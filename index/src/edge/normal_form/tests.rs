@@ -237,6 +237,105 @@ fn never_true_conjunctions_are_found_also_as_one_disjunct() {
     }
 }
 
+/// THE FOUR REASONS ARE EVERY REASON: over every conjunction there is
+/// (every pair of word sets, 2^14), the classifier names a reason exactly
+/// for those no pair summary makes true, and each reason is what it says.
+#[test]
+fn a_reason_is_named_exactly_for_the_conjunctions_that_are_never_true() {
+    let mut seen = std::collections::BTreeMap::<String, usize>::new();
+    for pos in 0..0x80u8 {
+        for neg in 0..0x80u8 {
+            let conj = Conj {
+                pos: AtomSet(pos),
+                neg: AtomSet(neg),
+            };
+            if pos == 0 && neg == 0 {
+                continue;
+            }
+            let never = PairSummary::all().all(|p| conj.verdict(p) != Kleene::True);
+            let reason = conj.never_true_because();
+            assert_eq!(never, reason.is_some(), "`{conj}`: {reason:?}");
+            let Some(reason) = reason else { continue };
+            match reason {
+                NeverTrue::Both(atom) => {
+                    assert!(
+                        conj.pos.contains(atom) && conj.neg.contains(atom),
+                        "`{conj}`"
+                    )
+                }
+                NeverTrue::RoleIsAReference(role) => assert!(
+                    role.is_role() && conj.pos.contains(role) && conj.neg.contains(Refs),
+                    "`{conj}`"
+                ),
+                NeverTrue::NoRelationship => assert!(
+                    pos == 0
+                        && [Has, Refs, Declares, Holds]
+                            .iter()
+                            .all(|r| conj.neg.contains(*r)),
+                    "`{conj}`"
+                ),
+                NeverTrue::EveryRoleExcluded => assert!(
+                    [Calls, Writes, Takes].iter().all(|r| conj.neg.contains(*r))
+                        && !conj.pos.has_role(),
+                    "`{conj}`"
+                ),
+            }
+            *seen
+                .entry(format!("{reason:?}").split('(').next().unwrap().to_string())
+                .or_default() += 1;
+        }
+    }
+    assert_eq!(seen.len(), 4, "every reason occurs: {seen:?}");
+    // The owner's three examples, and the fourth.
+    let reason = |e: EdgeAst| {
+        EdgeNf::of(&e)
+            .never_true()
+            .first()
+            .and_then(|c| c.never_true_because())
+    };
+    assert_eq!(
+        reason(and(a(Calls), not(a(Refs)))),
+        Some(NeverTrue::RoleIsAReference(Calls))
+    );
+    assert_eq!(
+        reason(and(a(Calls), not(a(Calls)))),
+        Some(NeverTrue::Both(Calls))
+    );
+    assert_eq!(
+        reason(and(
+            and(not(a(Has)), not(a(Refs))),
+            and(not(a(Declares)), not(a(Holds)))
+        )),
+        Some(NeverTrue::NoRelationship)
+    );
+    assert_eq!(
+        reason(and(
+            and(a(Refs), not(a(Calls))),
+            and(not(a(Writes)), not(a(Takes)))
+        )),
+        Some(NeverTrue::EveryRoleExcluded)
+    );
+}
+
+/// The rows a pair expression's pairs are made of: every word's, a role's
+/// by every ordinary reference, and every row where a conjunction requires
+/// nothing.
+#[test]
+fn a_pair_expression_reads_the_rows_its_pairs_are_made_of() {
+    let reads = |e: EdgeAst| EdgeNf::of(&e).reads();
+    let ordinary = Edge::references(RefTest::ORDINARY);
+    assert_eq!(reads(and(a(Calls), a(Writes))), ordinary);
+    assert_eq!(reads(and(a(Refs), not(a(Calls)))), ordinary);
+    assert_eq!(reads(and(a(Has), not(a(Refs)))), Edge::HAS | ordinary);
+    assert_eq!(reads(not(a(Calls))), Edge::ALL);
+    assert_eq!(
+        reads(and(a(Holds), not(a(Declares)))),
+        Edge::references(
+            RefTest::relation(Relation::Holds).or(RefTest::relation(Relation::Declares))
+        )
+    );
+}
+
 #[test]
 fn the_classes_are_what_must_be_read() {
     let class = |e: EdgeAst| EdgeNf::of(&e).class();
@@ -253,9 +352,10 @@ fn the_classes_are_what_must_be_read() {
     assert_eq!(class(and(a(Refs), not(a(Calls)))), EdgeClass::Group);
     assert_eq!(class(and(a(Calls), a(Has))), EdgeClass::TwoTable);
     assert_eq!(class(and(a(Has), not(a(Refs)))), EdgeClass::TwoTable);
-    // Read here, open for A8: a conjunction with no positive word.
+    // Read so (stage 29, point 1: cost, not meaning): a conjunction with no
+    // positive word.
     assert_eq!(class(not(a(Calls))), EdgeClass::TwoTable);
-    // Read here, open for A8: row and group disjuncts.
+    // Read so: row and group disjuncts.
     assert_eq!(
         class(or(a(Has), and(a(Refs), not(a(Calls))))),
         EdgeClass::Group

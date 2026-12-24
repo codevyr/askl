@@ -30,9 +30,12 @@
 //! a never-true disjunct behind a wider one, and decision 1 refuses a
 //! never-true conjunction "also as one disjunct of a larger expression".)
 //!
-//! NO READER YET.  Unit A1 of the roadmap delivers these types and their
-//! agreement tests; the engine's query path does not call them.  The first
-//! caller is unit A8 (the group test), then A9 (the two-table test).
+//! THE READERS (unit PA1): the parser builds every relationship expression
+//! through [`EdgeNf::of`] ([`crate::edge::EdgeExpr::of`]), refuses one with a
+//! never-true conjunction by [`Conj::never_true_because`], and keeps one
+//! that is more than a row test ([`EdgeNf::class`]); the reference
+//! evaluator decides it on the pair with [`EdgeAst::eval`].  The engine's
+//! read of a group or two-table expression is units PA2 and TT1.
 
 use super::pair::{Kleene, PairSummary};
 use super::{Edge, RefTest};
@@ -230,6 +233,27 @@ impl std::fmt::Display for EdgeAst {
     }
 }
 
+/// WHY A CONJUNCTION CAN NEVER BE TRUE ([`Conj::never_true_because`]).  A
+/// pair is true of a conjunction when its positive words are stated and its
+/// negated ones known to be absent; these are the four ways no pair can be.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NeverTrue {
+    /// A word required and excluded: `calls and not calls`.
+    Both(EdgeAtom),
+    /// A role required and `refs` excluded: a role is stated on a
+    /// reference (`calls and not refs`).
+    RoleIsAReference(EdgeAtom),
+    /// Nothing required and all four relationships excluded: a pair is two
+    /// symbols with some line between them (`not has and not refs and not
+    /// declares and not holds`).
+    NoRelationship,
+    /// All three roles excluded where the pair can only be related by a
+    /// reference (`refs and not calls and not writes and not takes`): a
+    /// reference states one of them, or states none and leaves each
+    /// unknown, so none is ever known to be absent from all.
+    EveryRoleExcluded,
+}
+
 /// One conjunction of the normal form: every word of `pos` holds and none
 /// of `neg` does.  Never empty.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -275,6 +299,47 @@ impl Conj {
     /// The words that must not hold.
     pub fn negative(self) -> AtomSet {
         self.neg
+    }
+
+    /// WHY THE CONJUNCTION CAN NEVER BE TRUE, read off its words; `None`
+    /// when some pair makes it true.  The four reasons are every way a
+    /// conjunction is never true ([`NeverTrue`]); the tests hold this to
+    /// [`EdgeNf::never_true`], which tries every pair.
+    pub fn never_true_because(self) -> Option<NeverTrue> {
+        let roles = [EdgeAtom::Calls, EdgeAtom::Writes, EdgeAtom::Takes];
+        let both = |atom: &EdgeAtom| self.pos.contains(*atom) && self.neg.contains(*atom);
+        // `refs` stands beside every positive role in the normal form, so a
+        // negated `refs` is told by the role first.
+        if let Some(atom) = self.pos.iter().filter(|a| *a != EdgeAtom::Refs).find(both) {
+            return Some(NeverTrue::Both(atom));
+        }
+        if let Some(role) = self.pos.iter().find(|atom| atom.is_role()) {
+            if self.neg.contains(EdgeAtom::Refs) {
+                return Some(NeverTrue::RoleIsAReference(role));
+            }
+        }
+        if both(&EdgeAtom::Refs) {
+            return Some(NeverTrue::Both(EdgeAtom::Refs));
+        }
+        let relationships = [
+            EdgeAtom::Has,
+            EdgeAtom::Refs,
+            EdgeAtom::Declares,
+            EdgeAtom::Holds,
+        ];
+        if self.pos.is_empty() && relationships.iter().all(|r| self.neg.contains(*r)) {
+            return Some(NeverTrue::NoRelationship);
+        }
+        let every_role_excluded = roles.iter().all(|r| self.neg.contains(*r));
+        let only_a_reference = self.pos.contains(EdgeAtom::Refs)
+            || (self.pos.is_empty()
+                && [EdgeAtom::Has, EdgeAtom::Declares, EdgeAtom::Holds]
+                    .iter()
+                    .all(|r| self.neg.contains(*r)));
+        if every_role_excluded && !self.pos.has_role() && only_a_reference {
+            return Some(NeverTrue::EveryRoleExcluded);
+        }
+        None
     }
 
     /// The conjunction's verdict on a pair.
@@ -372,7 +437,7 @@ impl EdgeNf {
     /// (`calls and not refs`, `has and not has`, `calls and not calls`).
     /// The documents refuse such a conjunction, also as one disjunct of a
     /// larger expression (`2-algebra.md` §4, decision 1); the refusal is
-    /// the caller's (none yet: unit A8 is the first).
+    /// the parser's, with the reason [`Conj::never_true_because`] names.
     ///
     /// Decided by trying every pair summary there is, which mirrors the
     /// verdict instead of restating it.  "Never true" is not "always
@@ -384,6 +449,29 @@ impl EdgeNf {
             .copied()
             .filter(|conj| PairSummary::all().all(|pair| conj.verdict(pair) != Kleene::True))
             .collect()
+    }
+
+    /// THE ROWS ITS PAIRS ARE MADE OF: what a read must see to decide the
+    /// expression on a pair.  Every word's rows, a role word by every
+    /// ordinary reference (whether a role is stated, unstated or absent is
+    /// read from all of them); every row there is, where a conjunction has
+    /// no positive word (it is true of a pair by any line it has).
+    pub fn reads(&self) -> Edge {
+        let mut edge: Option<Edge> = None;
+        let mut add = |e: Edge| edge = Some(edge.map_or(e, |so_far| so_far | e));
+        for conj in &self.conjs {
+            if conj.pos.is_empty() {
+                add(Edge::ALL);
+            }
+            for atom in conj.pos.union(conj.neg).iter() {
+                add(if atom.is_role() {
+                    Edge::references(RefTest::ORDINARY)
+                } else {
+                    atom.edge()
+                });
+            }
+        }
+        edge.expect("a normal form is never empty")
     }
 
     /// The normal form of today's row test.  `None` for a test no word
@@ -446,14 +534,15 @@ impl EdgeNf {
 
     /// What must be read to decide the expression.
     ///
-    /// OPEN, marked for unit A8: the documents define class 1 as
-    /// "references only, with `and` or `not`" and class 2 as "`has` with a
-    /// reference word in one conjunction", and say nothing of two cases
-    /// this needs.  Read here: (a) a conjunction with no positive word
-    /// (`not calls`, decision 8: "containment included") is true of pairs
-    /// that have no reference at all, so it needs both tables: class 2; (b)
-    /// a disjunction of row and group conjunctions (`has or (refs and not
-    /// calls)`) is class 1, its row conjunctions read beside the group.
+    /// The documents define class 1 as "references only, with `and` or
+    /// `not`" and class 2 as "`has` with a reference word in one
+    /// conjunction".  Two cases they did not name are read so, and the
+    /// chair's readings of stage 29 (point 1) settle that the reading is a
+    /// matter of cost, not of meaning: (a) a conjunction with no positive
+    /// word (`not calls`, decision 8: "containment included") is true of
+    /// pairs that have no reference at all, so it needs both tables: class
+    /// 2; (b) a disjunction of row and group conjunctions (`has or (refs and
+    /// not calls)`) is class 1, its row conjunctions read beside the group.
     pub fn class(&self) -> EdgeClass {
         if let Some(edge) = self.as_row() {
             return EdgeClass::Row(edge);

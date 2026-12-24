@@ -1894,10 +1894,30 @@ fn implicit_reference(
     })
 }
 
-/// The first set step, in the order written, that the engine does not run
-/// yet, and what it says of it ([`set_value::not_run_yet`]).
+/// WHAT THE ENGINE DOES NOT RUN YET, the first in the order written, and
+/// what it says of it, at the words it is about: a set step it cannot run
+/// ([`set_value::not_run_yet`]), and a relationship expression decided on
+/// the pair (`calls and writes`, `refs and not calls`, `has and not refs`,
+/// a bare `not calls`: [`index::edge::EdgeExpr::pair`]), whose read is
+/// units PA2 (a group) and TT1 (two tables).  Such a query passed every
+/// refusal of the language; the reference evaluator answers it.
 pub(crate) fn not_run_yet(statements: &[Rc<Statement>]) -> Option<(crate::span::Span, String)> {
-    set_value::not_run_yet(statements)
+    statements.iter().find_map(|s| {
+        pair_not_run_yet(s).or_else(|| set_value::not_run_yet(std::slice::from_ref(s)))
+    })
+}
+
+/// A statement reached from its parent by an expression decided on the
+/// pair, refused at the words that wrote it (its own, or its block's
+/// `context` line).
+fn pair_not_run_yet(s: &Statement) -> Option<(crate::span::Span, String)> {
+    s.edge_expr().pair()?;
+    let setting = s.context().relationship().setting()?;
+    let written = setting.value().written().unwrap_or_default();
+    Some((
+        setting.place().clone(),
+        format!("`{written}` is not supported yet: the engine cannot run it"),
+    ))
 }
 
 /// What law 8 reads of each statement ([`core::CoreRecord`]), in the order

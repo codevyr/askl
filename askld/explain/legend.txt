@@ -54,6 +54,9 @@ legend:
      key   by=                  what a set step compares a row by
      key   by=rows              the row itself: the right side is written instances( … ), its exact instances
      key   by=symbols           its symbol: a row stays or goes with every row of its symbol
+     key   class=               on a condition with pair=, what must be read to decide its expression
+     key   class=group          references only, with and or not: the references of each pair, grouped by pair
+     key   class=twotable       containment and references in one conjunction, or a conjunction with no positive word: one table drives, the other is tested per pair
      key   containment=         how many containment edges
      key   count=               how many rows a count read counted for the arm (n+: more than n)
      key   depth=               how many levels down tests nest: a test's level; under budgets:, the most one read may nest; on a stop, how deep a read would nest
@@ -98,6 +101,7 @@ legend:
      key   neighbour=           the statement the fact names
      key   notfound=            on a set step, of the symbols tested=, how many the cut value's statement would not have found
      key   out=                 on a set step, how many symbols its result held
+     key   pair=                on a condition, in place of edge=: the relationship expression it tests, as written, which is true of a pair (one instance of the parent and one target symbol, over all the lines between them) and decided by no row alone; the engine does not run it yet
      key   per=                 how many rows one row may read per arm
      key   probe=               the probe cap, in symbols: a probe resolves a statement of at most this many symbols whose rows fit 10 × this
      key   read=                the read cap, in symbols: every read that keeps a statement's rows (its own read, a compiled core's, a derive's) keeps the rows of at most this many symbols, every row of each, within keeps= rows; past the cap in symbols it is cut, past keeps= with every symbol found not every instance of them is read (a derive, which counts its symbols over rows read to keeps=, is cut)

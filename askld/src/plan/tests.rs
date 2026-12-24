@@ -48,6 +48,7 @@ fn line(parent: Value, child: Value, edge: Edge) -> Op {
         parent,
         child,
         edge,
+        pair: None,
     })
 }
 

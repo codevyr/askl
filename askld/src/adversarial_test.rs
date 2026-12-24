@@ -522,8 +522,9 @@ fn de_morgan_holds_for_relationship_words_with_unknown_roles() {
 /// them.
 ///
 /// The case wrote `not not calls`.  Today's parser refuses `not not` as a
-/// double negation that cancels itself, and no decision changes that; `not
-/// (not calls)` asks the same and is not refused by that rule.
+/// double negation that cancels itself, and `not (not calls)` by the same
+/// rule (the chair's reading of stage 29, `DECISIONS.md` "The pair test"):
+/// it is `calls`, a second spelling.
 ///
 /// Needs A8.
 #[test]
@@ -533,8 +534,8 @@ fn not_calls_does_not_take_an_unknown_role_for_no_call() {
     assert_eq!(symbols(&res), vec![X, T3]);
     assert!(says(&res, "t2"), "t2 undecided: {:?}", messages(&res));
 
-    let res = run(r#""x" { refs and not (not calls) }"#);
-    assert_eq!(symbols(&res), vec![X, T1, T4]);
+    assert!(refusal(r#""x" { refs and not (not calls) }"#)
+        .contains("double negation: `not not` cancels itself — remove both"));
 }
 
 /// Case 14.  `func calls and writes { field("platform_driver.probe") }` on

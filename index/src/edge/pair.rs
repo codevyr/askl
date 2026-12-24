@@ -28,7 +28,9 @@
 //! fact, so the empty pattern is no pair either: 127 summaries exist
 //! ([`PairSummary::all`]).
 //!
-//! NO READER YET: unit A8 (the group test) is the first.
+//! Read by the reference evaluator (unit PA1), which judges a pair with
+//! [`EdgeAst::eval`](super::EdgeAst::eval) on its summary; the engine's grouped
+//! read is unit PA2.
 
 use super::normal_form::{EdgeAtom, EdgeNf};
 use crate::roles::{Relation, Roles};

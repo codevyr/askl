@@ -451,9 +451,9 @@ statements; a `{` must be on the same line as its words to attach.
 - **Join words with `or`** (and parentheses): `"x" { has or refs }`,
   `"vfs_read" { calls or holds func }`; a pair matches if any of its edges
   does. All four joined are the bare scope. Refused, each with what to write
-  in the error: `and` between words ("not supported yet … Ask each in its own
-  query"), `not calls` ("not supported yet: name what you want"), a word
-  joined to a test with `or` (`"x" { func or calls "y" }`, "keep a child
+  in the error: `and` / `not` between words (`calls and writes`, `not calls`:
+  "not supported yet: the engine cannot run it"; `calls and not refs`: "can
+  never match"), a word joined to a test with `or` (`"x" { func or calls "y" }`, "keep a child
   that is a function or that is reached by a call": not supported yet; the
   error offers `calls func "y"` for a child that is both and two statements,
   `func "y"; calls "y"`, for either), two words side by side in one

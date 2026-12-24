@@ -197,7 +197,7 @@ mod tests {
                 .collect();
             all.push(match chosen.split_first() {
                 None => EdgeExpr::row(Edge::ALL),
-                Some((first, rest)) => rest.iter().fold(*first, |acc, e| acc.or(*e)),
+                Some((first, rest)) => rest.iter().fold(first.clone(), |acc, e| acc.or(e.clone())),
             });
         }
         all.push(EdgeExpr::row(Edge::EVERY_REFERENCE));

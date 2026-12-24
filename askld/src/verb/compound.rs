@@ -38,12 +38,16 @@
 //! [`Relationship`] it asks for ([`relationship_of`]) and consumed by the
 //! parser context exactly as a single word is.
 //!
-//! - RELATIONSHIP WORDS JOIN WITH `or`, AND A PAIR MATCHES IF ANY OF ITS
-//!   ROWS DOES: the fold is the union of the words' edges, so every sentence
-//!   stays one test on a reference row plus containment.
-//! - `and` and `not` are refused, as not supported YET.  They are not
-//!   meaningless: read on the pair as a whole ("it both calls and writes
-//!   it") they have a meaning, and one row filter cannot decide it.
+//! - WORDS JOINED WITH `or` MATCH A PAIR IF ANY OF ITS ROWS DOES: the fold
+//!   is the union of the words' edges, one test on a reference row plus
+//!   containment, as it always was.
+//! - `and` AND `not` ARE TRUE OF THE PAIR (`DECISIONS.md` "The pair test"):
+//!   one instance of the parent and one target symbol, over all the lines
+//!   between them; `not calls` is "a line, and none of them a call".  The
+//!   expression is kept in its normal form ([`Relationship::expression`]): a
+//!   test of one row runs as that row test; a conjunction no pair can make
+//!   true is refused with its reason; one decided on the pair is refused
+//!   when the query runs until the engine reads it (units PA2, TT1).
 //! - A relationship word and a predicate in one expression is a type error
 //!   with the rewrite: they are written side by side (`calls or holds func or
 //!   data` is two expressions, in either order: each acts on the statement
@@ -51,9 +55,10 @@
 
 use crate::parser::Rule;
 use crate::parser_context::ParserContext;
-use crate::relationship::{self, Relationship, Word};
+use crate::relationship::{Relationship, Word};
 use crate::span::Span;
 use index::db_diesel::CompositeFilter;
+use index::edge::{Conj, EdgeAst, EdgeAtom, EdgeNf, NeverTrue};
 use pest::error::Error;
 use pest::error::ErrorVariant::CustomError;
 use pest::iterators::Pair;
@@ -307,9 +312,85 @@ impl PredicateExpr {
         words
     }
 
-    /// The union of an expression of relationship words; `and` and `not`
-    /// are met in the order they were written and refused.
+    /// THE RELATIONSHIP AN EXPRESSION OF RELATIONSHIP WORDS ASKS FOR.
+    ///
+    /// Words joined with `or` are the union of their edges, as they always
+    /// were.  With `and` or `not` the expression is decided on the pair
+    /// (`DECISIONS.md` "The pair test"): built through its normal form
+    /// ([`Relationship::expression`]); a test of one row is that row test and
+    /// runs as one (`calls and refs` is `calls`); one with a conjunction
+    /// that no pair can make true is refused with the reason
+    /// ([`PredicateExpr::never_true`]); `not (not calls)` by the rule in use
+    /// for `not not`.  What the engine cannot run yet it refuses when the
+    /// query runs (`crate::statement::not_run_yet`).
     fn joined(&self) -> Result<Relationship, String> {
+        if !self.joins_with_and_or_not() {
+            return self.union_of_words();
+        }
+        if self.contains_double_negation() {
+            return Err(DOUBLE_NEGATION.to_string());
+        }
+        if let Some(refusal) = self.never_true_part() {
+            return Err(refusal);
+        }
+        let ast = self.edge_ast();
+        let written = self.spelled(true);
+        let relationship =
+            Relationship::expression(&ast, self.relationship_words(), written.clone());
+        if relationship.expr().pair().is_some() {
+            return Ok(relationship);
+        }
+        // A row test keeps the words whose rows it reads: those are what an
+        // answer quotes about it (`calls and refs` asks what `calls` asks).
+        let row = relationship.expr().row_test();
+        let words: Vec<Word> = relationship
+            .words()
+            .iter()
+            .copied()
+            .filter(|word| (word.edge() | row) == row)
+            .collect();
+        Ok(Relationship::expression(&ast, words, written))
+    }
+
+    /// The refusal of the first part of the expression as written,
+    /// innermost first, that no pair can make true: a conjunction (`calls
+    /// and not calls`), or a negation (`not (has or refs or declares or
+    /// holds)`), also as one part of a larger expression.  A conjunction the
+    /// normal form makes by distributing `and` over `or` is not one written:
+    /// `(calls or has) and not calls` is `has and not calls`, and runs.
+    fn never_true_part(&self) -> Option<String> {
+        match self {
+            PredicateExpr::Atom(_) => None,
+            PredicateExpr::Or(parts) => parts.iter().find_map(|p| p.never_true_part()),
+            PredicateExpr::And(parts) => parts
+                .iter()
+                .find_map(|p| p.never_true_part())
+                .or_else(|| self.never_true_whole()),
+            PredicateExpr::Not(inner) => {
+                inner.never_true_part().or_else(|| self.never_true_whole())
+            }
+        }
+    }
+
+    /// The refusal of this part when every conjunction of its normal form
+    /// is never true: no pair can make it true.
+    fn never_true_whole(&self) -> Option<String> {
+        let nf = EdgeNf::of(&self.edge_ast());
+        let never = nf.never_true();
+        (never.len() == nf.conjunctions().len()).then(|| self.never_true(never[0]))
+    }
+
+    /// Whether `and` or `not` stands anywhere in the expression.
+    fn joins_with_and_or_not(&self) -> bool {
+        match self {
+            PredicateExpr::Atom(_) => false,
+            PredicateExpr::Or(parts) => parts.iter().any(|p| p.joins_with_and_or_not()),
+            PredicateExpr::And(_) | PredicateExpr::Not(_) => true,
+        }
+    }
+
+    /// The union of words joined with `or`.
+    fn union_of_words(&self) -> Result<Relationship, String> {
         match self {
             PredicateExpr::Atom(v) => Ok(v
                 .relationship()
@@ -320,58 +401,88 @@ impl PredicateExpr {
                 let first = parts
                     .next()
                     .expect("an `or` has operands: the Pratt parser")
-                    .joined()?;
-                parts.try_fold(first, |so_far, part| Ok(so_far.or(part.joined()?)))
+                    .union_of_words()?;
+                parts.try_fold(first, |so_far, part| Ok(so_far.or(part.union_of_words()?)))
             }
-            PredicateExpr::And(_) => Err(format!(
-                "`and` between relationships is not supported yet: `{}` would have to be \
-                 decided for the pair as a whole. Ask each in its own query.",
-                self.spelled(true)
-            )),
-            PredicateExpr::Not(inner) => Err(format!(
-                "`{}` is not supported yet: name what you want: {}.",
-                self.spelled(true),
-                instead_of(&inner.relationship_words())
-            )),
+            PredicateExpr::And(_) | PredicateExpr::Not(_) => {
+                unreachable!("an expression with `and` or `not` is built by `joined`")
+            }
         }
     }
-}
 
-/// What to write in place of a negated relationship: the words the negation
-/// leaves, each of which is a positive question.
-///
-/// Of a role, the other roles (or any reference at all, or what no token
-/// spells); of a relationship, the other relationships.
-fn instead_of(negated: &[Word]) -> String {
-    let quoted = |text: String| format!("`{text}`");
-    let mut items: Vec<String> = Vec::new();
-    if negated.iter().all(|word| word.role().is_some()) {
-        let mut others: Vec<&str> = Vec::new();
-        for word in Word::ALL {
-            let Some(role) = word.role() else { continue };
-            let taken = negated.iter().any(|n| n.role() == Some(role));
-            // One role, one suggestion: the first spelling in the table.
-            let said = Word::ALL
+    /// The expression of relationship words as an edge expression.
+    fn edge_ast(&self) -> EdgeAst {
+        match self {
+            PredicateExpr::Atom(v) => v
+                .relationship()
+                .expect("only relationship words reach the fold: `relationship_of`")
+                .ast(),
+            PredicateExpr::Not(inner) => EdgeAst::not(inner.edge_ast()),
+            PredicateExpr::And(parts) => parts
                 .iter()
-                .any(|w| w.role() == Some(role) && others.contains(&w.text()));
-            if !taken && !said {
-                others.push(word.text());
-            }
+                .map(|p| p.edge_ast())
+                .reduce(EdgeAst::and)
+                .expect("an `and` has operands"),
+            PredicateExpr::Or(parts) => parts
+                .iter()
+                .map(|p| p.edge_ast())
+                .reduce(EdgeAst::or)
+                .expect("an `or` has operands"),
         }
-        if !others.is_empty() {
-            items.push(quoted(relationship::join(others.into_iter())));
-        }
-        items.push(quoted("refs".to_string()));
-        items.push(quoted("declares".to_string()));
-    } else {
-        items.extend(
-            Word::ALL
-                .into_iter()
-                .filter(|word| word.is_relationship() && !negated.contains(word))
-                .map(|word| quoted(word.text().to_string())),
-        );
     }
-    items.join(", ")
+
+    /// THE REFUSAL OF A CONJUNCTION NO PAIR CAN MAKE TRUE, in the owner's
+    /// texts (`DECISIONS.md` "The pair test", 2026-12-24), its reason found
+    /// by the classifier ([`Conj::never_true_because`]), not by the text:
+    /// a word required and excluded, a role beside `not refs`, every
+    /// relationship excluded.  The fourth way, every role excluded where
+    /// only a reference can relate the two, has no text of the owner's: it
+    /// takes the shape of the third, with a reason that is true of it.
+    fn never_true(&self, conj: Conj) -> String {
+        let words = self.relationship_words();
+        // The word as written for an atom (`reads` for the take bit).
+        let written = |atom: EdgeAtom| -> &'static str {
+            words
+                .iter()
+                .find(|w| w.atom() == atom)
+                .map_or(atom.word(), |w| w.text())
+        };
+        let noun = |text: &str| match text {
+            "calls" => "a call".to_string(),
+            "writes" => "a write".to_string(),
+            "takes" => "a take".to_string(),
+            "reads" => "a read".to_string(),
+            "refs" => "a reference".to_string(),
+            other => format!("a `{other}` line"),
+        };
+        match conj.never_true_because() {
+            Some(NeverTrue::Both(atom)) => {
+                let word = written(atom);
+                format!(
+                    "`{word} and not {word}` can never match: no pair has {} between its two \
+                     and none. Keep one of them",
+                    noun(word)
+                )
+            }
+            Some(NeverTrue::RoleIsAReference(role)) => {
+                let word = written(role);
+                format!(
+                    "`{word} and not refs` can never match: {} is a reference. Keep one of them",
+                    noun(word)
+                )
+            }
+            Some(NeverTrue::NoRelationship) => format!(
+                "`{}` can never match: these are all the ways two symbols relate. Remove one \
+                 of them",
+                self.spelled(true)
+            ),
+            Some(NeverTrue::EveryRoleExcluded) | None => format!(
+                "`{}` can never match: a reference states `calls`, `writes` or `takes`, or \
+                 states none and leaves each of them unknown. Remove one of them",
+                self.spelled(true)
+            ),
+        }
+    }
 }
 
 /// `func or calls`: a test and a relationship word joined by `or`, which IS A
@@ -479,7 +590,8 @@ fn a_test_or_a_word(
 /// The relationship an expression that names a relationship word asks for.
 ///
 /// Refused, with what to write instead: a predicate in the same expression
-/// (they are written side by side), `and`, `not`.
+/// (they are written side by side), a conjunction that can never be true,
+/// `not (not …)` ([`PredicateExpr::joined`]).
 fn relationship_of(expr: &PredicateExpr) -> Result<Relationship, String> {
     let (mut words, mut others): (Vec<&Arc<dyn Verb>>, Vec<&Arc<dyn Verb>>) = (vec![], vec![]);
     expr.for_each_atom(true, &mut |v, _| {
@@ -509,12 +621,38 @@ fn relationship_of(expr: &PredicateExpr) -> Result<Relationship, String> {
         // joined by `or` is refused first, offering both readings
         // (`a_test_or_a_word`).  Reached here: `and`, and the `or` forms that
         // refusal cannot spell out (a part under `not`, a group mixing both).
+        // Where `and` joins parts each of one kind, each side is offered as
+        // written, `not` kept (`func and not calls` is `not calls func`).
+        let (word_side, test_side) = match expr {
+            PredicateExpr::And(parts) => {
+                let (relationship, test): (Vec<&PredicateExpr>, Vec<&PredicateExpr>) =
+                    parts.iter().partition(|p| p.names_a_relationship());
+                let pure = test.iter().all(|p| !p.names_a_relationship())
+                    && relationship.iter().all(|p| {
+                        let mut tests = false;
+                        p.for_each_atom(true, &mut |v, _| tests |= v.relationship().is_none());
+                        !tests
+                    });
+                let joined = |parts: &[&PredicateExpr]| {
+                    parts
+                        .iter()
+                        .map(|p| p.spelled(parts.len() == 1))
+                        .collect::<Vec<_>>()
+                        .join(" and ")
+                };
+                if pure {
+                    (joined(&relationship), joined(&test))
+                } else {
+                    (side(&words), side(&others))
+                }
+            }
+            _ => (side(&words), side(&others)),
+        };
         return Err(format!(
-            "`{}` is {what}, `{}` a relationship: write them side by side: `{} {}`",
+            "`{}` is {what}, `{}` a relationship: write them side by side: `{word_side} \
+             {test_side}`",
             text(other),
             text(word),
-            side(&words),
-            side(&others),
         ));
     }
     expr.joined()

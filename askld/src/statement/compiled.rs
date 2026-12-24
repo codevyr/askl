@@ -819,7 +819,7 @@ pub(super) async fn count_walks(
         let plan = Plan::of(statements, root, ctx);
         let est = Estimator::new(&plan.ir, &plan.counts, &ctx.budgets, None);
         let condition = |line: Value| match plan.ir.get(line) {
-            Some(crate::plan::Op::Condition(c)) => *c,
+            Some(crate::plan::Op::Condition(c)) => c.clone(),
             _ => unreachable!("a walk is along a line"),
         };
         // A count is kept by the identity of the child statement of its line.
@@ -954,7 +954,7 @@ pub(super) fn lines_of(plan: &Plan, conditions: &[Value]) -> Vec<(Value, Conditi
     conditions
         .iter()
         .filter_map(|&c| match plan.ir.get(c) {
-            Some(crate::plan::Op::Condition(op)) => Some((c, *op)),
+            Some(crate::plan::Op::Condition(op)) => Some((c, op.clone())),
             _ => None,
         })
         .collect()
@@ -972,12 +972,13 @@ pub(super) fn has_antijoin(ir: &Ir, v: Value) -> bool {
 /// component are given to every read; a read follows only those it reaches
 /// through an antijoin.
 pub(super) fn negated_lines(plan: &Plan) -> (Vec<(Value, ConditionOp)>, Vec<(Value, ConditionOp)>) {
-    let antijoins: Vec<(Value, ConditionOp)> = plan.ir.antijoins().map(|(v, a)| (v, *a)).collect();
+    let antijoins: Vec<(Value, ConditionOp)> =
+        plan.ir.antijoins().map(|(v, a)| (v, a.clone())).collect();
     let lines = plan
         .ir
         .conditions()
         .filter(|(_, c)| plan.ir.under_no(c.child))
-        .map(|(v, c)| (v, *c))
+        .map(|(v, c)| (v, c.clone()))
         .collect();
     (antijoins, lines)
 }
@@ -1797,7 +1798,7 @@ async fn compile_core(
         let lines = lines_of(plan, &core.conditions);
         // The read follows the antijoins into the components `no` starts.
         let (antijoins, negated) = negated_lines(plan);
-        let read_lines: Vec<(Value, ConditionOp)> = lines.iter().chain(&negated).copied().collect();
+        let read_lines: Vec<(Value, ConditionOp)> = lines.iter().chain(&negated).cloned().collect();
         // A CORE NOTHING STARTS SPENDS AT MOST `all_rows` ROWS ON ITS ROOT
         // AND ON EACH WALK FROM IT (unit C4), in place of the extent and
         // target budgets: it is bound to be cut on a large index and needs
@@ -2176,6 +2177,7 @@ mod tests {
             parent,
             child,
             edge: Edge::ALL,
+            pair: None,
         }
     }
 

@@ -440,6 +440,14 @@ tokens! {
 }
 
 tokens! {
+    /// What must be read to decide a line's expression (`class=`).
+    PairClass (At::After(Key::Class)) {
+        Group => "group", "references only, with and or not: the references of each pair, grouped by pair";
+        Twotable => "twotable", "containment and references in one conjunction, or a conjunction with no positive word: one table drives, the other is tested per pair";
+    }
+}
+
+tokens! {
     /// A relationship word, as a statement's record (`relates`) and a
     /// condition (`edge=`) print it: the query's word, standing for it.
     Relation (At::Word) {
@@ -497,6 +505,8 @@ tokens! {
         Line => "line", "the line of the query it is written on, as numbered under query:";
         In => "in", "the statement it is reached from";
         Edge => "edge", "on a condition, the relationship words its test admits; under limits:, the edge cap per symbol (0: none)";
+        Pair => "pair", "on a condition, in place of edge=: the relationship expression it tests, as written, which is true of a pair (one instance of the parent and one target symbol, over all the lines between them) and decided by no row alone; the engine does not run it yet";
+        Class => "class", "on a condition with pair=, what must be read to decide its expression";
         Visits => "visits", "the row types its read visits";
         Left => "left", "on a set step, how many symbols its first value held";
         Right => "right", "on a set step, how many symbols its second value held";
@@ -618,6 +628,7 @@ pub fn every_token() -> BTreeSet<Token> {
         of(Known::ALL, Known::token),
         of(Step::ALL, Step::token),
         of(Flag::ALL, Flag::token),
+        of(PairClass::ALL, PairClass::token),
         of(Relation::ALL, Relation::token),
         of(Path::ALL, Path::token),
         of(Branch::ALL, Branch::token),
@@ -675,6 +686,10 @@ pub fn families() -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
         ("known", of(Known::ALL, Known::word, Known::meaning)),
         ("step", of(Step::ALL, Step::word, Step::meaning)),
         ("flag", of(Flag::ALL, Flag::word, Flag::meaning)),
+        (
+            "pair class",
+            of(PairClass::ALL, PairClass::word, PairClass::meaning),
+        ),
         (
             "relation",
             of(Relation::ALL, Relation::word, Relation::meaning),

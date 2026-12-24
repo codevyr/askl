@@ -382,7 +382,7 @@ async fn read_round(
                 (l.parent == statement && members.contains(&l.child))
                     || (l.child == statement && members.contains(&l.parent))
             })
-            .copied()
+            .cloned()
             .collect();
         // A core nothing starts (unit C4) read from its driver by itself
         // spends its budget on it.
@@ -584,7 +584,7 @@ async fn read_ring(
     let lines: Vec<(Value, ConditionOp)> = all_lines
         .iter()
         .filter(|(c, _)| ring.lines.contains(c))
-        .copied()
+        .cloned()
         .collect();
     let members: Vec<Value> = ring.statements.iter().chain(&ring.bound).copied().collect();
     let number = ctx.compiled.stage_reads;
@@ -850,6 +850,7 @@ mod tests {
                     parent: 1,
                     child: 2,
                     edge: Edge::ALL,
+                    pair: None,
                 },
             ),
             (
@@ -858,6 +859,7 @@ mod tests {
                     parent: 2,
                     child: 3,
                     edge: Edge::ALL,
+                    pair: None,
                 },
             ),
         ];

@@ -2512,3 +2512,41 @@ fn a_set_step_is_explained_over_its_operands() {
         "{text}"
     );
 }
+
+/// A line whose relationship expression is decided on the pair (unit PA1)
+/// prints the expression as written and its class in place of `edge=`; its
+/// statement's record quotes the expression; the engine's refusal (until
+/// units PA2 and TT1) is printed after the IR.
+#[test]
+fn a_pair_expression_is_explained_on_its_line() {
+    let text = explain(
+        crate::test_util::TEST_INPUT_ADVERSARIAL_CASES,
+        r#""x" { some refs and not calls func ; has and not refs }"#,
+        None,
+    );
+    let ir = ir_block(&text).unwrap_or_else(|| panic!("the IR is printed:\n{text}"));
+    assert!(
+        ir.lines()
+            .any(|l| l.contains("pair=`refs and not calls` class=group")),
+        "{ir}"
+    );
+    assert!(
+        text.contains("relates  `refs and not calls`"),
+        "the record quotes the expression:\n{text}"
+    );
+    assert!(
+        text.contains("`refs and not calls` is not supported yet: the engine cannot run it"),
+        "{text}"
+    );
+    let text = explain(
+        crate::test_util::TEST_INPUT_ADVERSARIAL_CASES,
+        r#"file("/fs/read_write.c") { some has and not refs func }"#,
+        None,
+    );
+    let ir = ir_block(&text).unwrap_or_else(|| panic!("the IR is printed:\n{text}"));
+    assert!(
+        ir.lines()
+            .any(|l| l.contains("pair=`has and not refs` class=twotable")),
+        "{ir}"
+    );
+}

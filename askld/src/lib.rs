@@ -93,6 +93,8 @@ mod offered_text_test;
 #[cfg(test)]
 mod one_expression_test;
 #[cfg(test)]
+mod pair_test;
+#[cfg(test)]
 mod parser_test;
 #[cfg(test)]
 mod positions_test;
