@@ -973,6 +973,14 @@ impl Statement {
                 ctx.compiled
                     .layers_made
                     .insert(statement_key(&m.statement), m.layer_ids.clone());
+                // A layer whose read stopped at its limit says so: its rows
+                // are a lower bound.
+                if m.warnings
+                    .iter()
+                    .any(|w| w.kind == DiagnosticKind::Truncation)
+                {
+                    ctx.compiled.layers_cut.insert(statement_key(&m.statement));
+                }
             }
 
             // The tree's layers enter visibility as ONE materialisation:

@@ -36,9 +36,16 @@
 //!    kept although they relate to folded (macro-generated) symbols: `N` did
 //!    not test them. Add `unnest` to test them (`unnest N`), or name one."
 //! 6. An empty answer: "every `P` relates to `"kfree"`, so `no "kfree"`
-//!    keeps none", only when `P` ended empty and every asked parent was left
-//!    out for a known line (none undecided, none for an unstated role, none
-//!    for what could not be asked).
+//!    keeps none", only when `P` ended empty, some row of it passed its other
+//!    tests (`compiled::Spared`: the core read again without the `no` line
+//!    has a match), and every parent was left out for a known line (none
+//!    undecided, none for an unstated role, none for what could not be
+//!    asked).  Where `P` has another line to a child (a start, `some`, the
+//!    child it was found from): "every `P` that passes its other tests
+//!    relates to `"kfree"`, so `no "kfree"` keeps none" (the chair's reading,
+//!    2026-12-24).  Where no row passed them, the notes of those lines stand
+//!    and 6 is not said; where one did, those notes are not said (they would
+//!    be false: rows related before the `no` line).
 //! 7. The chair's readings: a parent only declared gets BN's sentences,
 //!    quoting the braces (`not_asked`, and C here when the `no` line was the
 //!    only one); a container kept although it holds a file the index did not
@@ -71,7 +78,7 @@ use crate::cfg::ControlFlowGraph;
 use crate::diagnostic::{counted, Diagnostic, DiagnosticKind};
 use crate::execution_context::{statement_key, ExecutionContext};
 use crate::hierarchy::Hierarchy;
-use crate::statement::compiled::NoCounts;
+use crate::statement::compiled::{NoCounts, Spared};
 use crate::statement::hidden::compile;
 use crate::statement::{ChildKind, Statement, StatementPredicate};
 use crate::verb::VerbClass;
@@ -252,7 +259,12 @@ pub(super) async fn said(
             .copied();
         let empty = answered_nothing(&parent, ctx);
         if let Some(counts) = counts {
-            for message in left_out(&parent, &no, &counts, cut(&parent, ctx), empty) {
+            let spared = ctx
+                .compiled
+                .spared
+                .get(&(statement_key(&parent), statement_key(&no)))
+                .copied();
+            for message in left_out(&parent, &no, &counts, spared, cut(&parent, ctx), empty) {
                 say(message, &mut out);
             }
         }
@@ -296,6 +308,7 @@ fn left_out(
     parent: &Rc<Statement>,
     no: &Rc<Statement>,
     counts: &NoCounts,
+    spared: Option<Spared>,
     at_least: bool,
     empty: bool,
 ) -> Vec<String> {
@@ -330,15 +343,26 @@ fn left_out(
             said.push(sentence);
         }
     }
-    // 6: every asked parent had the line.
+    // 6: every parent that passed its other tests had the line.  Whether a
+    // row passed them is the empty core's ([`Spared`]); without it, the
+    // counts' (a parent with no other line: a row asked, none kept).
     let known = counts.by_budget == 0
         && counts.by_unstated_role == 0
         && counts.by_unknown == 0
         && !deep(no);
-    if empty && !at_least && known && counts.asked > 0 && counts.kept == 0 {
+    let passed = match spared {
+        Some(spared) => spared.passed,
+        None => counts.asked > 0 && counts.kept == 0,
+    };
+    if empty && !at_least && known && passed {
         if let Some(target) = tested(no) {
+            let others = if spared.is_some_and(|s| s.others) {
+                " that passes its other tests"
+            } else {
+                ""
+            };
             said.push(format!(
-                "every `{}` relates to `{target}`, so `{}` keeps none",
+                "every `{}`{others} relates to `{target}`, so `{}` keeps none",
                 parent.command().name(),
                 as_written(no)
             ));

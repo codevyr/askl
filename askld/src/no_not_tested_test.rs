@@ -302,10 +302,113 @@ fn an_empty_answer_says_every_parent_relates() {
         &[r#"every `func("vfs_write")` relates to `"kfree"`, so `no "kfree"` keeps none"#],
     );
     assert_eq!(stands_at(&res, query, "keeps none"), r#"no "kfree""#);
-    // Beside another line, which every parent passes.
+    // Beside another line, which every parent passes: the second form.
     says_exactly(
         r#""vfs_write" { "rw_verify_area"; no "kfree" }"#,
-        &[r#"every `"vfs_write"` relates to `"kfree"`, so `no "kfree"` keeps none"#],
+        &[
+            r#"every `"vfs_write"` that passes its other tests relates to `"kfree"`, so `no "kfree"` keeps none"#,
+        ],
+    );
+}
+
+/// AN EMPTY ANSWER BESIDE `no` SAYS WHAT IS TRUE, found from its child: of
+/// read_write.c's functions only vfs_write refers to wdata_1, and it refers
+/// to kfree.  Rows passed the line to `"wdata_1"`, so "none of them relate"
+/// would be false; and not every function of the file refers to kfree, so
+/// sentence 6 says its second form.
+#[test]
+fn a_statement_found_from_its_child_emptied_by_no_says_the_second_form() {
+    let query = r#"file("/fs/read_write.c") { has func { "wdata_1"; no "kfree" } }"#;
+    let res = says_exactly(
+        query,
+        &[
+            r#"every `has func` that passes its other tests relates to `"kfree"`, so `no "kfree"` keeps none"#,
+        ],
+    );
+    assert_eq!(symbols(&res), Vec::<i64>::new());
+    assert_eq!(stands_at(&res, query, "keeps none"), r#"no "kfree""#);
+}
+
+/// Where no row passed the other line, nothing reached the `no` test: the
+/// note of that line stands, and sentence 6 is not said.
+#[test]
+fn a_statement_found_from_its_child_that_nothing_reached_keeps_its_note() {
+    says_exactly(
+        r#"file("/fs/read_write.c") { has func { "mutex_lock"; no "kfree" } }"#,
+        &[r#"`"mutex_lock"` matched symbols, but none of them relate to `has func`"#],
+    );
+}
+
+/// The same law in a core: vfs_write refers to rw_verify_area and to kfree;
+/// rw_verify_area, kept by `no`, refers to nothing.  The read of the core
+/// counts the `no` line over the parent's own rows, so whether a row passed
+/// the other line is read again without the `no` line.
+#[test]
+fn a_core_emptied_by_no_says_the_second_form() {
+    let query = r#"func("vfs_write" or "rw_verify_area") { "rw_verify_area"; no "kfree" }"#;
+    let res = says_exactly(
+        query,
+        &[
+            r#"every `func("vfs_write" or "rw_verify_area")` that passes its other tests relates to `"kfree"`, so `no "kfree"` keeps none"#,
+        ],
+    );
+    assert_eq!(symbols(&res), Vec::<i64>::new());
+}
+
+/// And where no row of the core passed the other line, its note stands.
+#[test]
+fn a_core_that_nothing_reached_the_no_test_of_keeps_its_note() {
+    says_exactly(
+        r#"func("vfs_readv") { "rw_verify_area"; no "kfree" }"#,
+        &[r#"`"rw_verify_area"` matched symbols, but none of them relate to `func("vfs_readv")`"#],
+    );
+}
+
+/// Left out as unknown or for an unstated role: sentence 2 or 3 speaks, as
+/// before, and sentence 6 is not said; the note of the other line is not
+/// said either, since a row passed it.
+#[test]
+fn an_empty_answer_beside_no_left_out_unknown_or_unstated_says_why_only() {
+    says_exactly(
+        r#"file("/body/bd.c") { has func { "bd_ext"; no func { "bd_type" } } }"#,
+        &[
+            r#"1 symbol in `has func` is left out: it relates to a `func` that is only declared in this index, so `{ "bd_type" }` could not be asked of it."#,
+        ],
+    );
+    says_exactly(
+        r#"func("bd_user" or "bd_main") { "bd_ext"; no func { "bd_type" } }"#,
+        &[
+            r#"1 symbol in `func("bd_user" or "bd_main")` is left out: it relates to a `func` that is only declared in this index, so `{ "bd_type" }` could not be asked of it."#,
+        ],
+    );
+    says_exactly(
+        r#"file("/ucx/r.c") { has macro { "t1"; no calls "t2" } }"#,
+        &[
+            r#"1 symbol in `has macro` is left out: it refers to `"t2"` without stating a role, so `no calls` could not be decided for it. `no refs "t2"` asks for no reference at all."#,
+        ],
+    );
+    says_exactly(
+        r#""x" { "t1"; no calls "t2" }"#,
+        &[
+            r#"1 symbol in `"x"` is left out: it refers to `"t2"` without stating a role, so `no calls` could not be decided for it. `no refs "t2"` asks for no reference at all."#,
+        ],
+    );
+}
+
+/// Undecided by a budget: the answer says it is incomplete, and neither
+/// sentence 6 nor the note of the other line.
+#[test]
+fn an_empty_answer_beside_no_left_out_undecided_says_it_is_incomplete() {
+    let query = r#"file("/mm/chain.c") { has func { "m3"; no func { "kfree" } } }"#;
+    let (res, _) = run_query_with_walk_budgets(FIXTURE, query, (1, 1));
+    assert_eq!(symbols(&res), Vec::<i64>::new());
+    assert!(says_incomplete(&res), "{:?}", said(&res));
+    assert!(
+        said(&res)
+            .iter()
+            .all(|m| !m.contains("keeps none") && !m.contains("none of them relate")),
+        "{:?}",
+        said(&res)
     );
 }
 
@@ -451,4 +554,80 @@ fn a_mode_word_may_stand_before_no_and_some() {
     assert_eq!(symbols(&a), symbols(&b));
     let res = run(r#""__x64_sys_rd" { unnest some calls func }"#);
     assert_eq!(symbols(&res), vec![2301, 2302]);
+}
+
+// ------------------------------------------------- a cut source under `no`
+
+/// What the query says and keeps at the read cap `cap`, unrecorded.
+fn run_at(query: &str, cap: Option<usize>) -> ExecutionResult {
+    run_query_with_context(FIXTURE, query, cap).0
+}
+
+/// A CUT LABEL UNDER `no` (`DECISIONS.md` §4j, "unknown inside `no` is never
+/// a yes"): at a read cap of 8, `#k` holds 8 of kfree's 24 referrers, so a
+/// function that relates to none of the rows it holds may relate to one it
+/// does not hold.  Not kept: undecided, and the answer says it is
+/// incomplete.  Uncapped, the label is whole: m2 calls m3, which refers to
+/// kfree, and is left out; m1 and mutex_only_1 are kept.
+#[test]
+fn a_cut_label_under_no_keeps_nothing_it_could_not_rule_out() {
+    let query = r#"quiet @k func { "kfree" }; func("m2" or "m1" or "mutex_only_1") { no #k }"#;
+    let res = run_at(query, Some(8));
+    assert_eq!(symbols(&res), Vec::<i64>::new());
+    assert!(says_incomplete(&res), "{:?}", said(&res));
+    assert!(
+        said(&res).iter().all(|m| !m.contains("keeps none")),
+        "{:?}",
+        said(&res)
+    );
+    let res = run_at(query, None);
+    assert_eq!(symbols(&res), vec![314, 501]);
+    assert!(!says_incomplete(&res), "{:?}", said(&res));
+}
+
+/// A parent that relates to a row the cut label holds is left out on what
+/// is known: every row of `#k` at a read cap of 8 is a probe of probes.c.
+#[test]
+fn a_parent_that_relates_to_a_row_a_cut_label_holds_is_left_out() {
+    let query = r#"quiet @k func { "NULL" }; file("/drivers/probes.c") { no has #k }"#;
+    let (res, ctx) = run_query_with_context(FIXTURE, query, Some(8));
+    assert_eq!(symbols(&res), Vec::<i64>::new());
+    let counts: Vec<_> = ctx.compiled.tested.values().copied().collect();
+    assert_eq!(counts.len(), 1, "{counts:?}");
+    assert_eq!(
+        (counts[0].asked, counts[0].kept, counts[0].by_budget),
+        (1, 0, 0)
+    );
+}
+
+/// A WHOLE label under `no` is untouched: `#k` holds m3 alone.
+#[test]
+fn a_whole_label_under_no_is_untouched() {
+    let query =
+        r#"quiet @k func(g"m*") { "kfree" }; func("m2" or "m1" or "mutex_only_1") { no #k }"#;
+    for cap in [Some(8), None] {
+        let res = run_at(query, cap);
+        assert_eq!(symbols(&res), vec![314, 501], "cap {cap:?}");
+        assert!(!says_incomplete(&res), "{:?}", said(&res));
+    }
+}
+
+/// Under two `no` the cut label is a bound in the other direction: m2
+/// keeps what `no #k` cannot rule out (under one `no` a statement holds
+/// what is possible), so m1, which calls m2, is left out on what is not
+/// known: undecided, never "every `"m1"` relates to …".  Uncapped, m2 calls
+/// m3, which is in `#k`, so m2 is no survivor and m1 is kept.
+#[test]
+fn a_cut_label_under_two_no_leaves_out_what_it_could_not_decide() {
+    let query = r#"quiet @k func { "kfree" }; "m1" { no "m2" { no #k } }"#;
+    let res = run_at(query, Some(8));
+    assert_eq!(symbols(&res), Vec::<i64>::new());
+    assert!(says_incomplete(&res), "{:?}", said(&res));
+    assert!(
+        said(&res).iter().all(|m| !m.contains("keeps none")),
+        "{:?}",
+        said(&res)
+    );
+    let res = run_at(query, None);
+    assert_eq!(symbols(&res), vec![501]);
 }

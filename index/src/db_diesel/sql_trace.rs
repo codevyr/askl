@@ -142,6 +142,10 @@ pub enum Step {
     /// the statement (unit M4, `CoreRead::with_symbol`): the position of
     /// that core's compiled read.
     Marked(usize),
+    /// Whether an empty compiled core would match were one of its `no`
+    /// lines not tested (`CoreRead::without_no_line`): the position of that
+    /// core's compiled read.
+    Spared(usize),
     /// A count of a walk from the statement, made to choose a compiled
     /// core's root (unit A4d): its position among the request's counts.
     Count(usize),

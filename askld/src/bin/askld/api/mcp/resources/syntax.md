@@ -326,6 +326,11 @@ statements; a `{` must be on the same line as its words to attach.
     statement that names something tests folded symbols too.
   - "every `func("kvfree")` relates to `"kfree"`, so `no "kfree"` keeps
     none" → the empty answer is the test's: every parent asked has the line.
+    Beside another line of the parent (`func("kvfree") { "vfree"; no
+    "kfree" }`): "every `func("kvfree")` that passes its other tests relates
+    to `"kfree"`, so `no "kfree"` keeps none" → rows passed the other lines,
+    and `no` left out each of them. Where none passed them, the note of
+    those lines is said instead.
   - "3 symbols in `dir` are kept although they hold files the index did not
     read: `no "kfree"` did not test those files." → a file no compilation
     opened has no lines to test.

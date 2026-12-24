@@ -118,6 +118,7 @@ legend:
      key   step=own             the statement's own read
      key   step=probe           issued for the probe it names (probe:%n)
      key   step=rows            what the compiled read it names (rows:%n) kept of the statement, read back with its families
+     key   step=spared          whether the empty core of the compiled read it names (spared:%n) has a match with one of its `no` lines not tested: whether a row passed the lines beside it
      key   step=stage           the stage read it names (stage:Sk): the statement read by itself, a stage of a core too big for one read
      key   summed=              what they took summed
      key   symbols=             how many symbols; under limits:, the symbol cap per statement: the answer shows at most this many symbols of each statement and reads its edges among them (0: none)

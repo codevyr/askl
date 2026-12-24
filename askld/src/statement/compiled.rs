@@ -314,6 +314,117 @@ pub struct CompiledFacts {
     /// reads ([`index::db_diesel::Tested`]): what the notices of what `no`
     /// did not test are said from (`notices::not_tested`).
     pub(crate) tested: HashMap<(usize, usize), NoCounts>,
+    /// WHETHER A ROW REACHED EACH `no` LINE OF AN EMPTY CORE, by the
+    /// identities of the parent and the `no` statement ([`spared_by_no`]):
+    /// what sentence 6 of `notices::not_tested` and the notes of the core's
+    /// other lines are decided from.
+    pub(crate) spared: HashMap<(usize, usize), Spared>,
+    /// The statements, by identity, whose layers' read stopped at its
+    /// limit in phase M (a `search` past its `limit`): their source's value
+    /// is a lower bound ([`CoreNode::cut_source`]).
+    pub(crate) layers_cut: HashSet<usize>,
+}
+
+/// What [`CompiledFacts::spared`] holds of one `no` line of an empty core.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Spared {
+    /// Some row passed every other test of the core: the core has a match
+    /// with this `no` line not tested, so this line is what emptied it.
+    pub(crate) passed: bool,
+    /// The parent has another line to a child (a start, `some`, or the
+    /// child it was found from): the sentence says "that passes its other
+    /// tests".
+    pub(crate) others: bool,
+}
+
+/// How many `no` lines of one empty core are checked by reading
+/// ([`spared_by_no`]): at most this many extra reads per empty core, each
+/// bounded by the core's own budgets.
+pub(crate) const MOST_NO_CHECKS: usize = 3;
+
+/// The `no` lines of the core's own statements (none under a `no`), each
+/// `(the `no` statement, its parent)`, and the core's own statements.
+fn core_no_lines(root: &CoreNode) -> (Vec<(Value, Value)>, Vec<Value>) {
+    fn walk(node: &CoreNode, lines: &mut Vec<(Value, Value)>, own: &mut Vec<Value>) {
+        own.push(node.tag);
+        for line in &node.beyond {
+            if line.negated {
+                lines.push((line.node.tag, node.tag));
+            } else {
+                walk(&line.node, lines, own);
+            }
+        }
+    }
+    let (mut lines, mut own) = (Vec::new(), Vec::new());
+    walk(root, &mut lines, &mut own);
+    (lines, own)
+}
+
+/// Whether the statement tagged `tag` has a line to a child of its own in
+/// the core (not a `no` line): read outward from it, or the line toward the
+/// root, where the neighbour toward the root is its child.
+fn has_child_line(root: &CoreNode, tag: Value) -> bool {
+    root.beyond.iter().any(|line| {
+        !line.negated
+            && ((root.tag == tag && line.beyond_is_child)
+                || (line.node.tag == tag && !line.beyond_is_child)
+                || has_child_line(&line.node, tag))
+    })
+}
+
+/// WHAT EMPTIED AN EMPTY CORE BESIDE `no` (the owner's law of 2026-12-24:
+/// no notice may be a wrong sentence): for each `no` line of the core's own
+/// statements, whether some row passed every other test of the core.  The
+/// read's counts ([`NoCounts`]) are taken over the parent's own rows, which
+/// a line read after the antijoin, or the line toward the root of a parent
+/// given its rows, narrows only afterwards: they cannot tell.  So, where the
+/// core has a statement besides the parent, the core is read again without
+/// that line, for one survivor of its root ([`CoreRead::without_no_line`],
+/// as unit M4's check): a match is a row that passed every other test.
+/// Where the parent is the core's only statement, its counts tell: a row
+/// asked, none kept.  A check that stops at a budget without a match proves
+/// nothing and reads as no match.
+async fn spared_by_no(
+    ctx: &mut ExecutionContext,
+    cfg: &ControlFlowGraph,
+    statements: &[Rc<Statement>],
+    read: &CoreRead,
+    number: usize,
+) -> Result<(), pest::error::Error<Rule>> {
+    let (no_lines, own) = core_no_lines(&read.root);
+    for &(no, parent) in no_lines.iter().take(MOST_NO_CHECKS) {
+        let key = (
+            statement_key(&statements[parent - 1]),
+            statement_key(&statements[no - 1]),
+        );
+        let passed = if own.len() == 1 {
+            ctx.compiled
+                .tested
+                .get(&key)
+                .is_some_and(|c| c.asked > 0 && c.kept == 0)
+        } else {
+            let statement = &statements[parent - 1];
+            let issuer = Issuer {
+                statement: Some(statement_key(statement)),
+                step: Step::Spared(number),
+            };
+            issued_for(
+                issuer,
+                cfg.index
+                    .core_has_match(&read.without_no_line(parent, no), &ctx.eph),
+            )
+            .await
+            .map_err(|e| failed(statement, "check a compiled core without a `no` line", e))?
+        };
+        ctx.compiled.spared.insert(
+            key,
+            Spared {
+                passed,
+                others: has_child_line(&read.root, parent),
+            },
+        );
+    }
+    Ok(())
 }
 
 /// The counts of [`CompiledFacts::tested`] of one `no` line, in symbols of
@@ -1135,6 +1246,9 @@ impl Nodes<'_> {
                 .all(|c| c.is_context_line() || matches!(c.kind(), ChildKind::No)),
             // It stands for symbols, not instances (`DECISIONS.md` §4h).
             by_symbol: statement.stands_for_symbols(),
+            // Its source held a lower bound: what `no` reads of it is not
+            // every row (the read's antijoin, `Steps::antijoin`).
+            cut_source: self.cut_by_input(&[v]) || self.ctx.compiled.layers_cut.contains(&key),
             beyond,
         }
     }
@@ -1731,9 +1845,29 @@ async fn compile_core(
             );
         }
 
+        // An empty core beside `no`: whether a row reached each `no` line.
+        let empty = !kept.iter().any(|k| k.rows > 0 || k.lower_bound);
+        let mut emptied_by_no = false;
+        if empty {
+            spared_by_no(ctx, cfg, statements, &read, number).await?;
+            let (no_lines, _) = core_no_lines(&read.root);
+            emptied_by_no = no_lines.iter().any(|&(no, parent)| {
+                ctx.compiled
+                    .spared
+                    .get(&(
+                        statement_key(&statements[parent - 1]),
+                        statement_key(&statements[no - 1]),
+                    ))
+                    .is_some_and(|s| s.passed)
+            });
+        }
         // The note of an empty core, decided before the compiled rows take
-        // the place of what the statements' own reads found.
+        // the place of what the statements' own reads found.  Where a `no`
+        // line emptied it, rows did relate before that line: the note of
+        // another line would be false, and sentence 6 of
+        // `notices::not_tested` says what is true.
         let note = match ended {
+            _ if emptied_by_no => None,
             Some(note) => note,
             None => emptiness_note(ctx, statements, &lines, &read, core_facts.as_ref(), &kept),
         };

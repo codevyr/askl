@@ -1587,6 +1587,18 @@ pub(crate) const NO: &[Case] = &[
     Case { test: "no (a container and a middle hop: no_container_test.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#""mac_user2" { no refs macro { calls "mac_t" } }"#, read_cap: None, probe_cap: None },
     Case { test: "no (a container and a middle hop: no_container_test.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"func(g"mac_*") { no refs macro { refs macro { calls "mac_t" } } }"#, read_cap: Some(8), probe_cap: None },
     Case { test: "no (a container and a middle hop: no_container_test.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"func(g"mac_*") { no refs macro { refs macro { calls "mac_t" } } }"#, read_cap: None, probe_cap: None },
+    Case { test: "no (a cut source under no; an empty answer beside no)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @k func { "kfree" }; func("m2" or "m1" or "mutex_only_1") { no #k }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "no (a cut source under no; an empty answer beside no)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @k func { "kfree" }; func("m2" or "m1" or "mutex_only_1") { no #k }"#, read_cap: None, probe_cap: None },
+    Case { test: "no (a cut source under no; an empty answer beside no)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @k func(g"m*") { "kfree" }; func("m2" or "m1" or "mutex_only_1") { no #k }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "no (a cut source under no; an empty answer beside no)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @k func(g"m*") { "kfree" }; func("m2" or "m1" or "mutex_only_1") { no #k }"#, read_cap: None, probe_cap: None },
+    Case { test: "no (a cut source under no; an empty answer beside no)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @k func { "kfree" }; "m1" { no "m2" { no #k } }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "no (a cut source under no; an empty answer beside no)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @k func { "kfree" }; "m1" { no "m2" { no #k } }"#, read_cap: None, probe_cap: None },
+    Case { test: "no (a cut source under no; an empty answer beside no)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @k func { "NULL" }; file("/drivers/probes.c") { no has #k }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "no (a cut source under no; an empty answer beside no)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @k func { "NULL" }; file("/drivers/probes.c") { no has #k }"#, read_cap: None, probe_cap: None },
+    Case { test: "no (a cut source under no; an empty answer beside no)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/fs/read_write.c") { has func { "wdata_1"; no "kfree" } }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "no (a cut source under no; an empty answer beside no)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/fs/read_write.c") { has func { "wdata_1"; no "kfree" } }"#, read_cap: None, probe_cap: None },
+    Case { test: "no (a cut source under no; an empty answer beside no)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"func("vfs_write" or "rw_verify_area") { "rw_verify_area"; no "kfree" }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "no (a cut source under no; an empty answer beside no)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"func("vfs_write" or "rw_verify_area") { "rw_verify_area"; no "kfree" }"#, read_cap: None, probe_cap: None },
 ];
 
 /// The queries of the oracle's tests of the law and of what a statement

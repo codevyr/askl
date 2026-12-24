@@ -626,6 +626,11 @@ pub struct CoreNode {
     /// symbols, the union of their instances, so every row of it is a place
     /// of its symbol, thing 0, as a container's are ([`row_columns`]).
     pub by_symbol: bool,
+    /// ITS SOURCE'S VALUE IS CUT: a label it reads, a layer it was read
+    /// from (a `search` past its `limit`), a stage handed on, held a lower
+    /// bound.  Its rows are true rows but not necessarily all of them; under
+    /// `no` the absence of a row from them is unknown ([`Steps::antijoin`]).
+    pub cut_source: bool,
     /// The lines to the statements beyond it.
     pub beyond: Vec<CoreLine>,
 }
@@ -1413,6 +1418,28 @@ struct Steps<'a> {
     /// The rows the read returns of what an antijoin could not decide
     /// ([`CoreUndecided`]), each `(its row's tag, the count)`.
     undecided: Vec<(i64, String)>,
+}
+
+/// Where a CUT SOURCE ([`CoreNode::cut_source`]) lies in the subtree of a
+/// `no` child, counted in the `no` lines between: `(in its own part, beyond
+/// a further `no` line)`.  Its own part is the child and what its lines
+/// that are not `no` reach.
+fn cut_sources(node: &CoreNode) -> (bool, bool) {
+    fn any(node: &CoreNode) -> bool {
+        node.cut_source || node.beyond.iter().any(|line| any(&line.node))
+    }
+    let mut own = node.cut_source;
+    let mut deeper = false;
+    for line in &node.beyond {
+        if line.negated {
+            deeper |= any(&line.node);
+        } else {
+            let (o, d) = cut_sources(&line.node);
+            own |= o;
+            deeper |= d;
+        }
+    }
+    (own, deeper)
 }
 
 /// WHERE A STATEMENT STANDS TOWARD `no` (`DECISIONS.md` §4j, "Unknown
@@ -2567,7 +2594,7 @@ impl Steps<'_> {
         };
         // Every bounded step of the child's subtree: one past its budget
         // leaves every row the test would keep undecided.
-        let stopped: Vec<String> = self.walked[first..]
+        let mut stopped: Vec<String> = self.walked[first..]
             .iter()
             .map(|(_, arm, step)| {
                 format!(
@@ -2576,6 +2603,29 @@ impl Steps<'_> {
                 )
             })
             .collect();
+        // A CUT SOURCE in the child's subtree (`DECISIONS.md` §4j, "unknown
+        // inside `no` is never a yes"): its rows are a lower bound, so the
+        // absence of a row from them is unknown.  Each `no` line turns a
+        // lower bound into an upper one and back; a statement under an even
+        // number of `no` (this parent, `!under.odd`) must hold only what is
+        // sure, one under an odd number what is possible (the reference
+        // evaluator's two bounds).  So, for a parent under an even number:
+        // a cut source in the child's own part (no further `no` between)
+        // makes the child's survivors a lower bound, and every row the test
+        // would KEEP is undecided; one beyond a further `no` line makes them
+        // an upper bound (that line keeps what it cannot rule out), and
+        // every row the test DROPS is undecided.  Undecided rows are dropped,
+        // counted ([`Tested::Budget`]), and cut the read (a mark of tag 0).
+        // Under an odd number the bound is the one that statement holds, and
+        // nothing is undecided.
+        let (cut_own, cut_deeper) = if under.odd {
+            (false, false)
+        } else {
+            cut_sources(&line.node)
+        };
+        if cut_own {
+            stopped.push("true".to_string());
+        }
         let cut = if stopped.is_empty() {
             "false".to_string()
         } else {
@@ -2585,6 +2635,18 @@ impl Steps<'_> {
             .chain(positive.iter().map(String::as_str))
             .collect();
         let before = before.join(" AND ");
+        if cut_own {
+            self.marks.push((
+                0,
+                format!("EXISTS (SELECT 1 FROM {candidates} c WHERE {before} AND NOT {test})"),
+            ));
+        }
+        if cut_deeper {
+            self.marks.push((
+                0,
+                format!("EXISTS (SELECT 1 FROM {candidates} c WHERE {before} AND {test})"),
+            ));
+        }
         let child = line.node.tag;
         let count =
             |why: Tested, rows: &RelationName, condition: String, left_out: bool| AntijoinCount {
@@ -2607,6 +2669,14 @@ impl Steps<'_> {
                 Tested::Budget,
                 candidates,
                 format!("{before} AND NOT {test} AND {cut}"),
+                true,
+            ));
+        }
+        if cut_deeper {
+            counts.push(count(
+                Tested::Budget,
+                candidates,
+                format!("{before} AND {test} AND NOT {cut}"),
                 true,
             ));
         }
@@ -3563,6 +3633,25 @@ impl CoreRead {
         read
     }
 
+    /// The same read without the `no` line from the statement tagged
+    /// `parent` to the one tagged `child` (an antijoin, [`CoreLine::negated`]):
+    /// the core as it would be read were that line not tested.  Every other
+    /// node and line is unchanged.
+    pub fn without_no_line(&self, parent: usize, child: usize) -> CoreRead {
+        fn drop_line(node: &mut CoreNode, parent: usize, child: usize) {
+            if node.tag == parent {
+                node.beyond
+                    .retain(|line| !(line.negated && line.node.tag == child));
+            }
+            for line in &mut node.beyond {
+                drop_line(&mut line.node, parent, child);
+            }
+        }
+        let mut read = self.clone();
+        drop_line(&mut read.root, parent, child);
+        read
+    }
+
     /// WHETHER THE CORE HAS A FULL MATCH (unit M4), as SQL under `vis`: the
     /// read's own candidates and inward pass ([`Steps::inward`]), the same
     /// steps, budgets and layer conditions as [`Self::render`], and of the
@@ -3889,6 +3978,7 @@ mod tests {
             by_words: false,
             childless: beyond.iter().all(|line| !line.beyond_is_child),
             by_symbol: false,
+            cut_source: false,
             beyond,
         }
     }
