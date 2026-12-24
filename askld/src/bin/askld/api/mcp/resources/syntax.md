@@ -298,6 +298,39 @@ statements; a `{` must be on the same line as its words to attach.
   helper is a longer path, and a longer path is written one statement per
   hop: `"a" { no calls func { calls "x" } }` is "a calls no function that
   calls x".
+- **What `no` did not test is said** (in `warnings`, at the `no`
+  statement's words, of the parent's answer):
+  - "`"kfreee"` matched no symbols, so `no "kfreee"` kept every
+    `func(g"vfs_*")`" → a name under `no` (or in its braces) found
+    nothing, so nothing was tested: check the spelling (the spellings that
+    find something are offered, as for any name).
+  - "3 symbols in `func(g"ucp_tag_send*")` are left out: each relates to a
+    `func` that is only declared in this index, so `{ "malloc" }` could not
+    be asked of it." → what they relate to has no body anywhere, so whether
+    it calls malloc is unknown, and unknown is never a yes.
+  - "2 symbols in `func(g"vfs_*")` are left out: each refers to `"kfree"`
+    without stating a role, so `no calls` could not be decided for it. `no
+    refs "kfree"` asks for no reference at all." → the index does not say
+    whether those references are calls; run the form it names to leave out
+    every parent that refers to it at all.
+  - "4 symbols in `func(g"vfs_*")` are kept although they relate to what
+    `hide("printk")` (line 1) hides: `no calls func` did not test it. Write
+    `unhide` on it (`no calls func unhide`) to test everything." → said only
+    when hiding changed which parents are kept.
+  - "4 symbols in `func(g"__x64_sys_*")` are kept although they relate to
+    folded (macro-generated) symbols: `no calls func` did not test them. Add
+    `unnest` to test them (`unnest no calls func`), or name one." → a `no`
+    statement that names nothing leaves folded symbols out, as a listing
+    does; said only when that changed which parents are kept. A `no`
+    statement that names something tests folded symbols too.
+  - "every `func("kvfree")` relates to `"kfree"`, so `no "kfree"` keeps
+    none" → the empty answer is the test's: every parent asked has the line.
+  - "3 symbols in `dir` are kept although they hold files the index did not
+    read: `no "kfree"` did not test those files." → a file no compilation
+    opened has no lines to test.
+  - A parent only declared gets the sentences above for `{ }`, quoting the
+    braces (`{ no "kfree" }`); a cut read says "at least N". A call through
+    a macro or a slot under `no` gets no notice: it is not a direct line.
 - **`no "b"` is not `some … and not "b"`.** `"a" { no "b" }` keeps an a that
   relates to no b at all. `"a" { some func and not "b" }` keeps an a that
   relates to some function other than b, whether or not it also relates to

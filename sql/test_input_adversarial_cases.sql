@@ -717,6 +717,44 @@ VALUES (4011, 84, int4range(310, 318)),   -- BS_DEFINE_MUTEX's text -> bs_mutex
        (4013, 85, int4range(310, 317)),   -- bs_proto -> bs_lock
        (4011, 85, int4range(510, 518));   -- bs_plain -> bs_mutex
 
+-- ================================================================ /ucx/sys.c
+-- What `no` did not test (roadmap unit NO3), in `ucx`, the project that
+-- states roles.  Every name is new, so no other query sees them.
+--
+-- /ucx/sys.c (55)  __x64_sys_rd 2301 (23010) CALLs __se_sys_rd 2302
+--                  (23020), a FOLDED function (the shape of
+--                  `__x64_sys_read` -> `__se_sys_read`): its only callee.
+--                  mac_user 2303 (23030) names the macro MAC_T 2304
+--                  (23040), whose text CALLs mac_t 2305 (23050): it
+--                  reaches mac_t only through a macro.
+ALTER TABLE symbols          ALTER COLUMN layer SET DEFAULT 1000002;
+ALTER TABLE symbol_instances ALTER COLUMN layer SET DEFAULT 1000002;
+ALTER TABLE symbol_refs      ALTER COLUMN layer SET DEFAULT 1000002;
+ALTER TABLE objects          ALTER COLUMN layer SET DEFAULT 1000002;
+INSERT INTO objects (id, project_id, module_path, filesystem_path, filetype, content_hash)
+VALUES (55, 2, 'sys.c', '/ucx/sys.c', 'cc', 'u55');
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+VALUES (10055, '/ucx/sys.c', 2, 2, NULL);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+VALUES (10055, 10055, 55, int4range(0, 100000), int4range(0, 100000), 6);
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+VALUES (2301, '__x64_sys_rd', 2, 1, 1),
+       (2302, '__se_sys_rd',  2, 1, 1),
+       (2303, 'mac_user',     2, 1, 1),
+       (2304, 'MAC_T',        2, 7, 1),
+       (2305, 'mac_t',        2, 1, 1);
+UPDATE symbols SET folded = TRUE WHERE id = 2302;
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, content_range, instance_type)
+VALUES (23010, 2301, 55, int4range(100, 200), int4range(100, 200), 1),
+       (23020, 2302, 55, int4range(300, 400), int4range(300, 400), 1),
+       (23030, 2303, 55, int4range(500, 600), int4range(500, 600), 1),
+       (23040, 2304, 55, int4range(700, 800), int4range(700, 800), 1),
+       (23050, 2305, 55, int4range(900, 1000), int4range(900, 1000), 1);
+INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range, roles)
+VALUES (2302, 55, int4range(110, 122), 1),   -- __x64_sys_rd -> __se_sys_rd  CALL
+       (2304, 55, int4range(510, 515), 0),   -- mac_user names MAC_T
+       (2305, 55, int4range(710, 715), 1);   -- MAC_T's text -> mac_t        CALL
+
 ALTER TABLE symbols          ALTER COLUMN layer DROP DEFAULT;
 ALTER TABLE symbol_instances ALTER COLUMN layer DROP DEFAULT;
 ALTER TABLE symbol_refs      ALTER COLUMN layer DROP DEFAULT;

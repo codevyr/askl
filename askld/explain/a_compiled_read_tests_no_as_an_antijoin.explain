@@ -61,7 +61,7 @@ core %1 root=%1
 %12 = compiled %1
      kept %1 how=ids : Set<Instance, whole> 4
      antijoin %2 in=%1 how=walk
-%13 = read %1 step=compiled:%12 cached_read plain #2c84eb157173e289 nolimit
+%13 = read %1 step=compiled:%12 cached_read plain #f6200fc8f9eb7d31 nolimit
 %14 = read %1 step=rows:%12 cached_read persistent #0edaabb79fd00fa4 limit=9 rows=1 : whole
 %15 = read %1 step=rows:%12 cached_read persistent #f943556e336374ce limit=5 rows=4 : whole
 optional statements:
@@ -78,9 +78,11 @@ value %3 symbols=0 : Set<Instance, whole> 0
 value %4 symbols=9 : Set<Instance, cut> 9
 
 after the statements:
-%21 = read step=answer cached_read persistent #3ff7ece912e8cf58 nolimit
-%22 = read step=answer cached_read persistent #961c63c6663bde08 limit=9 rows=0 : whole
-%23 = read step=answer cached_read persistent #99059e42762a30eb nolimit
+%21 = read %1 step=notices cached_read plain #6b24aec12a229b4b nolimit
+%22 = read %1 step=notices cached_read plain #cb4ed148fb470185 nolimit
+%23 = read step=answer cached_read persistent #3ff7ece912e8cf58 nolimit
+%24 = read step=answer cached_read persistent #961c63c6663bde08 limit=9 rows=0 : whole
+%25 = read step=answer cached_read persistent #99059e42762a30eb nolimit
 
 answer:
      totals instances=13 symbols=13 shown=13 references=9 edges=9 containment=1

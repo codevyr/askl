@@ -307,7 +307,12 @@ fn finish_statement(
                 place.as_pest_span(),
             ));
         }
-        (None, Some((word, place))) if first_term != Some(place.start()) => {
+        // In front means before the statement's own words: its mode
+        // (`unnest`, `nested`) may stand before it, as `unnest no calls func`
+        // (`DECISIONS.md` §4j choice 11) and `unnest some calls func` are
+        // written, since the mode says which symbols take part in the line
+        // the word tests.
+        (None, Some((word, place))) if in_front(&terms, &places) != Some(place.start()) => {
             return Err(Error::new_from_span(
                 pest::error::ErrorVariant::CustomError {
                     message: format!(
@@ -443,25 +448,43 @@ pub(crate) fn is_context_line(statement: &pest::iterators::Pair<Rule>) -> bool {
 /// The first word of `statement` as written: the word of a generic verb
 /// (`some`, `context`, `func`, …) or `forced`; `None` for a name, a label,
 /// braces.
+/// Where a word written in front of its statement (`some`, `no`) stands:
+/// the first term that is not the statement's mode word (`unnest`,
+/// `nested`).
+fn in_front(terms: &[WrittenTerm], places: &[pest::Span]) -> Option<usize> {
+    terms
+        .iter()
+        .zip(places)
+        .find(|(term, _)| term.text != "unnest" && term.text != "nested")
+        .map(|(_, place)| place.start())
+}
+
+/// The first word of a statement after its mode word ([`in_front`]).
 fn first_word(statement: &pest::iterators::Pair<Rule>) -> Option<String> {
-    let atom = statement
-        .clone()
-        .into_inner()
-        .next()
-        .filter(|term| term.as_rule() == Rule::compound_filter)?
-        .into_inner()
-        .next()
-        .filter(|atom| atom.as_rule() == Rule::verb)?
-        .into_inner()
-        .next()?;
-    match atom.as_rule() {
-        Rule::forced_verb => Some("forced".to_string()),
-        Rule::generic_verb => atom
+    let word = |term: pest::iterators::Pair<Rule>| -> Option<String> {
+        let atom = Some(term)
+            .filter(|term| term.as_rule() == Rule::compound_filter)?
             .into_inner()
             .next()
-            .filter(|ident| ident.as_rule() == Rule::ident)
-            .map(|ident| ident.as_str().to_string()),
-        _ => None,
+            .filter(|atom| atom.as_rule() == Rule::verb)?
+            .into_inner()
+            .next()?;
+        match atom.as_rule() {
+            Rule::forced_verb => Some("forced".to_string()),
+            Rule::generic_verb => atom
+                .into_inner()
+                .next()
+                .filter(|ident| ident.as_rule() == Rule::ident)
+                .map(|ident| ident.as_str().to_string()),
+            _ => None,
+        }
+    };
+    let mut terms = statement.clone().into_inner();
+    loop {
+        let first = word(terms.next()?);
+        if !matches!(first.as_deref(), Some("unnest") | Some("nested")) {
+            return first;
+        }
     }
 }
 

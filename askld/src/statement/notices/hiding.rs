@@ -43,7 +43,7 @@ use crate::verb::{never_matches, Hiding, VerbClass};
 /// comes after what is hidden farther out than the block, wherever it is
 /// written among the lines of the block.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum Depth {
+pub(super) enum Depth {
     /// The statement's own word.
     Own,
     /// A `context` line of the block the statement is written in.
@@ -54,14 +54,14 @@ enum Depth {
 
 /// One hiding word in force for a statement, as written.
 #[derive(Clone, Debug)]
-struct Written {
-    hiding: Hiding,
+pub(super) struct Written {
+    pub(super) hiding: Hiding,
     place: Span,
-    depth: Depth,
+    pub(super) depth: Depth,
 }
 
 impl Written {
-    fn is_hide(&self) -> bool {
+    pub(super) fn is_hide(&self) -> bool {
         matches!(self.hiding, Hiding::Hide { .. })
     }
 
@@ -80,13 +80,13 @@ impl Written {
     }
 
     /// "`hide(package("fmt"))` (line 1)".
-    fn cited(&self) -> String {
+    pub(super) fn cited(&self) -> String {
         format!("`{}` (line {})", self.text(), self.place.line())
     }
 }
 
 /// The hiding words in force for `statement`, in the order they apply.
-fn written(statement: &Statement) -> Vec<Written> {
+pub(super) fn written(statement: &Statement) -> Vec<Written> {
     let mut words = written_as_held(statement);
     words.sort_by_key(|w| (w.hiding.level(), w.hiding.at()));
     words
@@ -125,7 +125,7 @@ fn written_as_held(statement: &Statement) -> Vec<Written> {
 }
 
 /// "a", "a and b", "a, b and c".
-fn listed(items: &[String]) -> String {
+pub(super) fn listed(items: &[String]) -> String {
     match items {
         [] => String::new(),
         [one] => one.clone(),

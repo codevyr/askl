@@ -106,7 +106,7 @@ use index::db_diesel::{
 use index::symbols::SymbolInstanceId;
 
 use super::unstated_roles::settled_rows;
-use super::{answered_nothing, names_nothing, predicate, related, spoken_of, way_to, Asked};
+use super::{answered_nothing, line_spoken_of, names_nothing, predicate, related, way_to, Asked};
 use crate::cfg::ControlFlowGraph;
 use crate::diagnostic::{counted, Diagnostic};
 use crate::execution_context::{statement_key, ExecutionContext};
@@ -158,7 +158,7 @@ pub const NOT_ASKED_READS: usize = 8;
 
 /// One read of the request's budget ([`NOT_ASKED_READS`]): `false` when it
 /// is spent, and the read is not made.
-fn spend(ctx: &ExecutionContext) -> bool {
+pub(super) fn spend(ctx: &ExecutionContext) -> bool {
     let left = ctx.not_asked_reads.get();
     if left == 0 {
         return false;
@@ -168,7 +168,7 @@ fn spend(ctx: &ExecutionContext) -> bool {
 }
 
 /// The request's visibility under the notice's read cap ([`NOT_ASKED_ROWS`]).
-fn bounded(ctx: &ExecutionContext) -> index::db_diesel::EphContext {
+pub(super) fn bounded(ctx: &ExecutionContext) -> index::db_diesel::EphContext {
     let mut eph = ctx.eph.clone();
     eph.set_read_cap(NOT_ASKED_ROWS);
     eph
@@ -223,7 +223,7 @@ pub(crate) async fn not_asked(
     }
     let children: Vec<Rc<Statement>> = parent
         .children()
-        .filter(|child| way_to(child) == Way::SelectsParent && spoken_of(child))
+        .filter(|child| way_to(child) == Way::SelectsParent && line_spoken_of(child))
         .collect();
     if children.is_empty() {
         return Ok(None);
@@ -348,6 +348,12 @@ async fn read_line(
     if !edge.has() && edge.refs().is_none() {
         return Ok(None);
     }
+    // A `no` line tests every row of its parent: what it relates to keeps
+    // it or not, and a row without a body was not asked whatever it relates
+    // to (unit NO3).
+    if matches!(child.kind(), crate::statement::ChildKind::No) {
+        return no_line(parent, ctx, cfg).await;
+    }
     let Some(children) = settled_rows(child, parent, ctx) else {
         return Ok(None);
     };
@@ -464,6 +470,74 @@ async fn read_line(
     }
 }
 
+/// WHAT A `no` LINE MET (unit NO3): every row of its parent as the
+/// parent's place in the query narrows it, the `no` test aside: under its
+/// parent, its rows read from the parent's (as [`read_line`] reads them);
+/// at the top, or found through a child, the rows of its words, whole.
+async fn no_line(
+    parent: &Rc<Statement>,
+    ctx: &ExecutionContext,
+    cfg: &ControlFlowGraph,
+) -> anyhow::Result<Option<(Line, bool)>> {
+    let eph = bounded(ctx);
+    let above = parent.parent().and_then(|p| p.upgrade());
+    let rows: Vec<SymbolInstanceId> = match above {
+        Some(above)
+            if ctx
+                .compiled
+                .read_from
+                .get(&statement_key(parent))
+                .is_none_or(|&from| from == statement_key(&above)) =>
+        {
+            let Some(theirs) = settled_rows(&above, parent, ctx) else {
+                return Ok(None);
+            };
+            if theirs.ids().len() > NOT_ASKED_NEIGHBOUR_ROWS || !spend(ctx) {
+                return Ok(None);
+            }
+            let parts = predicate(parent)
+                .map(|own| vec![own.filter().clone()])
+                .unwrap_or_default();
+            let rows = related(
+                Asked::Child,
+                parent,
+                &Operand::Whole(theirs),
+                parent.edge_expr().row_test(),
+                parts,
+                Drivers::Things {
+                    by_symbol: above.stands_for_symbols(),
+                },
+                &eph,
+                cfg,
+            )
+            .await?;
+            if rows.is_cut() {
+                return Ok(None);
+            }
+            super::bound(&rows).to_vec()
+        }
+        Some(_) => return Ok(None),
+        None => match ctx.probes.resolved(statement_key(parent)) {
+            Some(rows) => rows.ids().to_vec(),
+            None => return Ok(None),
+        },
+    };
+    if rows.len() > NOT_ASKED_NEIGHBOUR_ROWS {
+        return Ok(None);
+    }
+    if rows.is_empty() {
+        return Ok(Some((Line::Listed { met: vec![] }, false)));
+    }
+    if !spend(ctx) {
+        return Ok(None);
+    }
+    let met = cfg
+        .index
+        .bodies_of(&rows, ctx.looked_for_a_body, &eph)
+        .await?;
+    Ok(Some((Line::Listed { met }, false)))
+}
+
 /// What is said of `parent` (sentences A and B of the module doc): each
 /// sentence once, at its words.
 pub(super) async fn said(
@@ -474,11 +548,19 @@ pub(super) async fn said(
     if parent.stands_for_symbols()
         || !parent
             .children()
-            .any(|c| way_to(&c) == Way::SelectsParent && spoken_of(&c))
+            .any(|c| way_to(&c) == Way::SelectsParent && line_spoken_of(&c))
     {
         return Ok(vec![]);
     }
-    let empty = answered_nothing(parent, ctx);
+    // Under `no` alone the 12-11 sentence, which an empty answer gets of a
+    // line that found nothing related, has nothing to say (relating to
+    // nothing is what keeps the parent): A is said of an empty answer too
+    // (unit NO3).
+    let only_no = parent
+        .children()
+        .filter(|c| way_to(c) == Way::SelectsParent && !c.is_context_line())
+        .all(|c| matches!(c.kind(), crate::statement::ChildKind::No));
+    let empty = answered_nothing(parent, ctx) && !only_no;
     let states = cfg.index.what_projects_state().await?;
     // Every index says what has a body (a project of id 0 or less is no
     // upload: the canary): then only A can be said, of an answer that is
@@ -587,7 +669,7 @@ pub(crate) async fn only_declared(
 
 /// The braces of a statement as a message quotes them: its text after its
 /// words, or the whole of a statement that wrote none.
-fn braces(statement: &Statement) -> String {
+pub(super) fn braces(statement: &Statement) -> String {
     let command = statement.command();
     let whole = command.span();
     let text = match command.words() {

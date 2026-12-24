@@ -309,6 +309,56 @@ pub struct CompiledFacts {
     /// by a reference that states no role.  Read by nothing yet: the
     /// notices are unit NO3's.
     pub(crate) undecided: HashMap<usize, Undecided>,
+    /// WHAT EACH `no` LINE FOUND OF ITS PARENT'S ROWS (unit NO3), by the
+    /// identities of the parent and the `no` statement, summed over the
+    /// reads ([`index::db_diesel::Tested`]): what the notices of what `no`
+    /// did not test are said from (`notices::not_tested`).
+    pub(crate) tested: HashMap<(usize, usize), NoCounts>,
+}
+
+/// The counts of [`CompiledFacts::tested`] of one `no` line, in symbols of
+/// its parent.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct NoCounts {
+    /// Asked: they start a line and pass the parent's other lines.
+    pub(crate) asked: u64,
+    /// Kept by the `no` line.
+    pub(crate) kept: u64,
+    /// Left out undecided: a step of the `no` subtree ran past its budget.
+    pub(crate) by_budget: u64,
+    /// Left out only by a reference that states no role (choice 4).
+    pub(crate) by_unstated_role: u64,
+    /// Left out with no line to a survivor of the `no` statement whose
+    /// symbol has a body: what it relates to is only declared.
+    pub(crate) by_unknown: u64,
+}
+
+/// Record what a read's antijoins found ([`CompiledFacts::undecided`],
+/// [`CompiledFacts::tested`]).
+pub(super) fn record_antijoins(
+    ctx: &mut ExecutionContext,
+    statements: &[Rc<Statement>],
+    rows: &[index::db_diesel::CoreUndecided],
+) {
+    use index::db_diesel::Tested;
+    for u in rows {
+        let parent = statement_key(&statements[u.tag - 1]);
+        let child = statement_key(&statements[u.child - 1]);
+        let counts = ctx.compiled.tested.entry((parent, child)).or_default();
+        match u.why {
+            Tested::Asked => counts.asked += u.rows,
+            Tested::Kept => counts.kept += u.rows,
+            Tested::Budget => counts.by_budget += u.rows,
+            Tested::Unstated => counts.by_unstated_role += u.rows,
+            Tested::Unknown => counts.by_unknown += u.rows,
+        }
+        let undecided = ctx.compiled.undecided.entry(parent).or_default();
+        match u.why {
+            Tested::Budget => undecided.by_budget += u.rows,
+            Tested::Unstated => undecided.by_unstated_role += u.rows,
+            _ => {}
+        }
+    }
 }
 
 /// The counts of [`CompiledFacts::undecided`] of one statement.
@@ -1249,11 +1299,10 @@ pub(super) fn emptiness_note(
     if kept.iter().any(|k| k.rows > 0 || k.lower_bound) {
         return None;
     }
-    // A core emptied by `no` says nothing here: what `no` says is unit NO3's,
-    // and the facts are of the core's own lines.
-    if !tested_under_no(&read.root).is_empty() {
-        return None;
-    }
+    // A core with `no` in it is told by the same rule: its facts are of the
+    // core's own lines, each asked with the antijoins among a line's others
+    // (`Steps::ask_facts`), so a note said is true of it as well; what `no`
+    // itself left out is said by `notices::not_tested`.
     let facts = facts?;
     let statement = |v: Value| &statements[v - 1];
     // A statement whose words matched nothing is the cause, and says so
@@ -1642,18 +1691,7 @@ async fn compile_core(
         let core_facts = rows.facts;
         let fact_rows = rows.fact_rows;
         let walked = rows.walked;
-        for u in &rows.undecided {
-            let counts = ctx
-                .compiled
-                .undecided
-                .entry(statement_key(&statements[u.tag - 1]))
-                .or_default();
-            if u.unstated {
-                counts.by_unstated_role += u.rows;
-            } else {
-                counts.by_budget += u.rows;
-            }
-        }
+        record_antijoins(ctx, statements, &rows.undecided);
         let mut by_tag: HashMap<Value, index::db_diesel::CoreKept> =
             rows.kept.into_iter().map(|k| (k.tag, k)).collect();
         let mut kept: Vec<CompiledStatement> = Vec::new();

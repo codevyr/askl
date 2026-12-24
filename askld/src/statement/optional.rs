@@ -92,9 +92,17 @@ use index::db_diesel::{CapOutcome, ChildKeeps, CoreRead, Drivers, Index, WalkBud
 /// braces or without; one that says `symbol` and has braces (a statement in
 /// them that is not a `context` line, in the engine's parent relation)
 /// every row of each symbol it matched, so that the lines in its braces
-/// start from every instance of them.
+/// start from every instance of them.  A `no` statement in them starts
+/// nothing and keeps no row: it only removes rows of its parent
+/// (`27-chair.md`, unit NO3), so braces that hold only `no` statements keep
+/// the rows the parent's line reaches, and the antijoin asks each of their
+/// symbols as a whole from those rows (`optional::antijoin_read`).
 pub(crate) fn child_keeps(statement: &Statement) -> ChildKeeps {
-    if statement.stands_for_symbols() && statement.children().any(|c| !c.is_context_line()) {
+    if statement.stands_for_symbols()
+        && statement
+            .children()
+            .any(|c| !c.is_context_line() && !matches!(c.kind(), super::ChildKind::No))
+    {
         ChildKeeps::Symbols
     } else {
         ChildKeeps::Witnesses
@@ -542,18 +550,7 @@ pub(super) async fn read_optional_statements(
                     }
                 }
             }
-            for u in &result.undecided {
-                let counts = ctx
-                    .compiled
-                    .undecided
-                    .entry(statement_key(&statements[u.tag - 1]))
-                    .or_default();
-                if u.unstated {
-                    counts.by_unstated_role += u.rows;
-                } else {
-                    counts.by_budget += u.rows;
-                }
-            }
+            super::compiled::record_antijoins(ctx, statements, &result.undecided);
             if let Step::After(neighbour) = issuer.step {
                 ctx.compiled
                     .read_from

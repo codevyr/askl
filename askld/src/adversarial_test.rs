@@ -428,16 +428,31 @@ fn no_ranges_over_bodies_not_declarations() {
 /// notice"), read literally, would find no call and keep vfs_read.  The
 /// test asserts the case's answer.
 ///
-/// Needs A10 (`no`), with A8's undecided-pairs notice.
+/// `DECISIONS.md` §4j choice 4 settles it: a parent with a line to the
+/// target that states no role, and none that states it, is not kept under
+/// `no calls`, and is counted (the typed count of the read, one symbol
+/// undecided).  The text is the owner's of 2026-12-24 (unit NO3), one
+/// sentence for every case, also where the index states no roles at all.
 #[test]
-#[ignore = "needs A10: `no calls` over a pair whose role is unknown keeps nothing and says so"]
 fn no_calls_over_an_unknown_pair_keeps_nothing() {
-    let res = run(r#""vfs_read" { no calls "rw_verify_area" }"#);
+    let query = r#""vfs_read" { no calls "rw_verify_area" }"#;
+    let res = run(query);
     assert_eq!(symbols(&res), Vec::<i64>::new(), "{:?}", messages(&res));
-    assert!(
-        says(&res, "the `linux` index states no roles"),
-        "{:?}",
-        messages(&res)
+    let (_, ctx) = crate::test_util::run_query_with_context(FIXTURE, query, None);
+    let undecided: u64 = ctx
+        .compiled
+        .undecided
+        .values()
+        .map(|u| u.by_unstated_role)
+        .sum();
+    assert_eq!(undecided, 1);
+    assert_eq!(
+        messages(&res),
+        vec![
+            "1 symbol in `\"vfs_read\"` is left out: it refers to `\"rw_verify_area\"` without \
+             stating a role, so `no calls` could not be decided for it. `no refs \
+             \"rw_verify_area\"` asks for no reference at all."
+        ]
     );
 }
 

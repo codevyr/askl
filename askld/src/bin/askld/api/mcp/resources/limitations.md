@@ -61,6 +61,12 @@
   says "at least N"): `no` never keeps a parent on what was not read.
   `no calls "x"` is literal: no direct line; a call through a macro in
   between is two lines, written as two statements.
+  The answer says what `no` did not test: a parent left out for what could
+  not be asked ("each relates to a `func` that is only declared in this
+  index") or for an unstated role ("`no refs …` asks for no reference at
+  all"), and a parent kept although it relates to what is hidden ("write
+  `unhide` on it"), to folded symbols ("add `unnest`") or holds a file the
+  index did not read.
 - **`search()` is literal.** No regex — the query matches an exact byte sequence.
 - **A `search()` match has one place.** Text inside a macro invocation that
   generated several declarations is reported under one of them. Scope by the

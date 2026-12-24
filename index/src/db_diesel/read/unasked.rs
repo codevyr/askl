@@ -10,6 +10,7 @@
 //! request sees: what the three sentences of §4j are decided from.
 
 use super::*;
+use crate::db_diesel::INSTANCE_TYPE_SOURCE;
 
 /// Whether a symbol has an instance with a body anywhere the request sees
 /// ([`Index::bodies_of`]), as far as its read looked.
@@ -163,5 +164,69 @@ impl Index {
                 },
             )
             .collect())
+    }
+
+    /// WHICH OF THESE ROWS LIE OVER A FILE THE INDEX DID NOT READ (unit NO3;
+    /// `DECISIONS.md` §4j choice 13): the rows of `instances` (a container's
+    /// places, one over each file it holds) whose file's own row has no
+    /// body.  A place always carries a body; only the file's own row says
+    /// whether a compilation opened it.  Bounded by its input: one probe of
+    /// the file's own rows per row in hand.
+    pub async fn over_unread_files(
+        &self,
+        instances: &[SymbolInstanceId],
+        eph: &EphContext,
+    ) -> Result<Vec<SymbolInstanceId>> {
+        let instances = canonical_ids(instances.iter().copied());
+        if instances.is_empty() {
+            return Ok(vec![]);
+        }
+        let vis = EphVisibility::combined(eph);
+        let given = InstanceSet::Ids(instances);
+        let body = EphSqlFragment::<diesel::sql_types::Bool>::builder()
+            .sql("SELECT i.id FROM index.symbol_instances i WHERE ")
+            .in_set("i.id", &given)
+            .sql(" AND ")
+            .eph_visibility("i.layer", &vis)
+            .sql(format!(
+                " AND EXISTS (SELECT 1 FROM index.symbol_instances f \
+                 WHERE f.object_id = i.object_id AND f.instance_type = {INSTANCE_TYPE_SOURCE} \
+                 AND NOT {} AND ",
+                fragments::has_body("f")
+            ))
+            .eph_visibility("f.layer", &vis)
+            .sql(")")
+            .build();
+        let rows: std::sync::Arc<Vec<i64>> = self
+            .cached_load(UnreadStatement { body })
+            .await
+            .map_err(|e| anyhow::anyhow!("Failed to read which files were not read: {}", e))?;
+        Ok(rows
+            .iter()
+            .map(|&id| SymbolInstanceId::of_column(id))
+            .collect())
+    }
+}
+
+/// The outer query of [`Index::over_unread_files`]: one id column.
+struct UnreadStatement {
+    body: EphSqlFragment<diesel::sql_types::Bool>,
+}
+
+impl diesel::query_builder::QueryId for UnreadStatement {
+    type QueryId = ();
+    const HAS_STATIC_QUERY_ID: bool = false;
+}
+
+impl diesel::query_builder::Query for UnreadStatement {
+    type SqlType = diesel::sql_types::BigInt;
+}
+
+impl diesel::query_builder::QueryFragment<Pg> for UnreadStatement {
+    fn walk_ast<'b>(
+        &'b self,
+        out: diesel::query_builder::AstPass<'_, 'b, Pg>,
+    ) -> diesel::QueryResult<()> {
+        self.body.walk_ast(out)
     }
 }

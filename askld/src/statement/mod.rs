@@ -1590,6 +1590,9 @@ impl Statement {
         let statements = self.compute_nodes(ctx, cfg).await?;
 
         let mut warnings = self.gather_warnings(&statements);
+        // A name under `no` that matched nothing (unit NO3), before the
+        // spellings that find something are looked up for it.
+        warnings.extend(notices::not_tested::matched_nothing(&statements, ctx));
         let for_notices = Issuer {
             statement: None,
             step: Step::Notices,

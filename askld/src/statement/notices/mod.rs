@@ -127,6 +127,7 @@ mod hiding;
 mod no_such_rows;
 mod not_a_source;
 pub(crate) mod not_asked;
+pub(crate) mod not_tested;
 mod passed_over_relations;
 mod slots_passed_over;
 mod unstated_roles;
@@ -232,6 +233,20 @@ fn way_to(child: &Statement) -> Way {
 /// above a `no` statement, a notice stays.
 pub(crate) fn spoken_of(statement: &Statement) -> bool {
     !statement.is_under_no()
+}
+
+/// WHETHER A NOTICE OF WHAT A LINE DID NOT ASK OF ITS PARENT MAY READ THE
+/// LINE TO `child` (unit NO3): where it may speak of the child, and on the
+/// line of a `no` statement to a parent it may speak of.  What such a line
+/// did not ask is said of the parent, whose answer it is
+/// ([`not_asked`]); nothing is said of the `no` statement.
+pub(crate) fn line_spoken_of(child: &Statement) -> bool {
+    spoken_of(child)
+        || (matches!(child.kind(), crate::statement::ChildKind::No)
+            && child
+                .parent()
+                .and_then(|p| p.upgrade())
+                .is_some_and(|p| spoken_of(&p)))
 }
 
 /// What the statement itself asks for, as these notices name it
@@ -385,9 +400,16 @@ pub(super) async fn notices(
                     edges.extend(
                         parent
                             .children()
-                            .filter(|child| way_to(child) == Way::SelectsParent && spoken_of(child))
+                            .filter(|child| {
+                                way_to(child) == Way::SelectsParent && line_spoken_of(child)
+                            })
                             .map(|child| statement_key(&child)),
                     );
+                    // What was not asked is why it is empty: an optional
+                    // statement is not also said to have found nothing.
+                    if answered_nothing(parent, ctx) {
+                        edges.insert(statement_key(parent));
+                    }
                 }
                 for message in sentences {
                     if messages.insert(message.clone()) {
@@ -402,13 +424,20 @@ pub(super) async fn notices(
                 edges.extend(
                     parent
                         .children()
-                        .filter(|child| way_to(child) == Way::SelectsParent && spoken_of(child))
+                        .filter(|child| {
+                            way_to(child) == Way::SelectsParent && line_spoken_of(child)
+                        })
                         .map(|child| statement_key(&child)),
                 );
                 tracing::debug!("what a line did not ask: {}", e)
             }
         }
     }
+    // WHAT `no` DID NOT TEST (unit NO3, [`not_tested`]), at the `no`
+    // statements' words.
+    let not_tested = not_tested::said(statements, ctx, cfg).await;
+    said.extend(not_tested.said);
+    edges.extend(not_tested.explained);
     EdgeNotices { said, edges }
 }
 
