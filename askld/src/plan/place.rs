@@ -516,7 +516,9 @@ pub fn cores(ir: &Ir, tree: usize) -> Vec<(Vec<Value>, Vec<(Value, ConditionOp)>
 ///
 /// A statement's lines are to its parent and to its children, the lines of
 /// the engine's parent-child relation: a drawn statement has none to its
-/// parent (it is a core of its own).  The optional statements of a tree hang
+/// parent (it is a core of its own), and neither has a `no` statement (its
+/// line is an antijoin in its parent's read, and it keeps no rows to read
+/// from), whichever order its siblings are written in.  The optional statements of a tree hang
 /// off its cores as trees (law 8: an optional statement uses no label), so
 /// each is reached from a core by one path, and its neighbour is the
 /// statement before it on that path: its parent below the core (an echo,
@@ -530,7 +532,12 @@ pub(crate) fn toward_cores(ir: &Ir, statements: &[Value]) -> Vec<(Value, Option<
     let mut next: BTreeMap<Value, Vec<Value>> = BTreeMap::new();
     for &v in statements {
         let s = op(v);
-        if s.kind == super::Kind::Drawn {
+        // A drawn statement's line is its own core's; a `no` statement's
+        // line to its parent is an antijoin, a test in the parent's read
+        // that no read goes along: neither is a way toward a core.  (A `no`
+        // statement read nothing of its own, so a parent placed after it
+        // would be read from rows that do not exist.)
+        if matches!(s.kind, super::Kind::Drawn | super::Kind::No) {
             continue;
         }
         if let Some(p) = s.parent.filter(|p| in_tree.contains(p)) {

@@ -405,10 +405,11 @@ async fn run(
     // flight (`Progress::within`, unit N11).
     let progress = ctx.progress();
     let execute_future = ast.execute(ctx, &data.cfg);
-    match progress
-        .within(data.query_timeout, query_text, execute_future)
-        .await
-    {
+    let answered =
+        unless_it_panics(progress.within(data.query_timeout, query_text, execute_future))
+            .await
+            .map_err(QueryError::Storage)?;
+    match answered {
         Ok(Err(err)) => {
             if is_statement_timeout(&err) {
                 warn!("Query timed out (PG statement_timeout)");
@@ -426,6 +427,30 @@ async fn run(
             Err(QueryError::Timeout(err))
         }
     }
+}
+
+/// A PANIC OF THE ENGINE IS AN ERROR OF ITS REQUEST: answered with what
+/// panicked, never a dropped connection (dev, 2026-12-24: a statement read
+/// from a neighbour whose rows were never registered panicked in
+/// `SelectorRegistry::contributing_selections` and the caller got no reply).
+/// What one request built is its own, and is dropped with it.
+async fn unless_it_panics<T>(future: impl std::future::Future<Output = T>) -> Result<T, String> {
+    use futures::FutureExt;
+    std::panic::AssertUnwindSafe(future)
+        .catch_unwind()
+        .await
+        .map_err(|panic| {
+            let what = panic
+                .downcast_ref::<&str>()
+                .map(|s| s.to_string())
+                .or_else(|| panic.downcast_ref::<String>().cloned())
+                .unwrap_or_else(|| "no message".to_string());
+            warn!("The engine panicked on a query: {what}");
+            format!(
+                "the engine failed on this query, which is a fault of the engine and not of \
+                 the query: {what}"
+            )
+        })
 }
 
 /// Assemble the response graph of an executed query: the symbols the engine
@@ -916,6 +941,27 @@ fn cap_instances(
 
 #[cfg(test)]
 mod tests {
+    /// A panic in the engine is answered as an error of the request.
+    #[actix_web::test]
+    async fn a_panic_is_an_error_of_its_request() {
+        let answered = super::unless_it_panics(async {
+            if true {
+                panic!("Selector should have been added");
+            }
+            1
+        })
+        .await;
+        assert_eq!(
+            answered,
+            Err(
+                "the engine failed on this query, which is a fault of the engine and not of the \
+                 query: Selector should have been added"
+                    .to_string()
+            )
+        );
+        assert_eq!(super::unless_it_panics(async { 1 }).await, Ok(1));
+    }
+
     use super::*;
 
     /// `format=explain` is answered under the same size limit as json: 413

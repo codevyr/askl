@@ -1,0 +1,34 @@
+# golden answers of no_read_test::a_no_child_written_first_is_not_what_its_parent_is_read_from; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact no_read_test::a_no_child_written_first_is_not_what_its_parent_is_read_from ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    func { forced(calls) "vfs_read" ; no "kfree" }
+error:
+     --> 1:1
+      |
+    1 | func { forced(calls) "vfs_read" ; no "kfree" }
+      | ^--------------------------------------------^
+      |
+      = `func { forced(calls) "vfs_read" ; no "kfree" }` starts from nothing definite, so it selects nothing: no statement in it names a start (a name such as `"main"`, a glob such as `g"vfs_*"`, or a source such as `search("…")` or `#label`).  To start from every match, write `all where func { forced(calls) "vfs_read" ; no "kfree" }`
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 2
+funnel: roots=all
+query:
+    func { no "kfree" ; forced(calls) "vfs_read" }
+error:
+     --> 1:1
+      |
+    1 | func { no "kfree" ; forced(calls) "vfs_read" }
+      | ^--------------------------------------------^
+      |
+      = `func { no "kfree" ; forced(calls) "vfs_read" }` starts from nothing definite, so it selects nothing: no statement in it names a start (a name such as `"main"`, a glob such as `g"vfs_*"`, or a source such as `search("…")` or `#label`).  To start from every match, write `all where func { no "kfree" ; forced(calls) "vfs_read" }`
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

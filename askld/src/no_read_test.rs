@@ -112,3 +112,75 @@ fn what_no_tests_is_read_in_its_parents_read_only() {
     assert_eq!(ctx.compiled.cores.len(), 1, "one read, the parent's");
     assert_eq!(ctx.compiled.cores[0].antijoins.len(), 1);
 }
+
+/// A `NO` CHILD IS NO WAY TOWARD A CORE, WHEREVER IT IS WRITTEN (dev,
+/// 2026-12-24: `func { no "kfree" ; "vfs_read" }` panicked with "Selector
+/// should have been added" and dropped the connection).  A parent that
+/// names nothing is an optional statement read from the child it is found
+/// from; the placement walked from every statement of the core at once,
+/// the `no` child among them, so a `no` child written first was taken as the
+/// neighbour the parent is read from, and it keeps no rows.  Every order of
+/// the children answers what the same children in another order answer, at
+/// the read cap of the tests and uncapped (the answers are held to the
+/// oracle by `corpus::NO`).
+#[test]
+fn a_no_child_written_first_is_not_what_its_parent_is_read_from() {
+    let ids = |query: &str, cap: Option<usize>| {
+        let (res, _) = run_query_with_context(TEST_INPUT_ADVERSARIAL_CASES, query, cap);
+        let mut ids: Vec<i64> = res.nodes.as_vec().into_iter().map(Into::into).collect();
+        ids.sort();
+        ids
+    };
+    for cap in [Some(8), None] {
+        for orders in [
+            &[
+                r#"func { "vfs_read" ; no "kfree" }"#,
+                r#"func { no "kfree" ; "vfs_read" }"#,
+                r#"func { no "kfree" ; no "mutex_lock" ; "vfs_read" ; no "rw_verify_area" }"#,
+                r#"func { no "mutex_lock" ; "vfs_read" ; no "rw_verify_area" ; no "kfree" }"#,
+            ][..],
+            &[
+                r#"{ "vfs_read" ; no "kfree" }"#,
+                r#"{ no "kfree" ; "vfs_read" }"#,
+            ],
+            &[
+                r#"func { some "vfs_read" ; no "kfree" }"#,
+                r#"func { no "kfree" ; some "vfs_read" }"#,
+            ],
+            &[
+                r#"func { "vfs_read" ; no "kfree" ; "rw_verify_area" }"#,
+                r#"func { "rw_verify_area" ; no "kfree" ; "vfs_read" }"#,
+            ],
+            &[
+                r#""vfs_write" { { "rw_verify_area" ; no "kfree" } }"#,
+                r#""vfs_write" { { no "kfree" ; "rw_verify_area" } }"#,
+            ],
+            &[
+                r#"quiet @r func("vfs_read"); quiet @v func("rw_verify_area"); func { #r union #v ; no "kfree" }"#,
+                r#"quiet @r func("vfs_read"); quiet @v func("rw_verify_area"); func { no "kfree" ; #r union #v }"#,
+            ],
+            &[
+                r#"func { "vfs_read" { forced(calls) "rw_verify_area" } ; no "kfree" }"#,
+                r#"func { no "kfree" ; "vfs_read" { forced(calls) "rw_verify_area" } }"#,
+            ],
+        ] {
+            let first = ids(orders[0], cap);
+            for query in &orders[1..] {
+                assert_eq!(ids(query, cap), first, "`{query}` at {cap:?}");
+            }
+        }
+    }
+    // A drawn child starts nothing: refused alike in either order.
+    for query in [
+        r#"func { forced(calls) "vfs_read" ; no "kfree" }"#,
+        r#"func { no "kfree" ; forced(calls) "vfs_read" }"#,
+    ] {
+        let refused = crate::test_util::run_query_err(TEST_INPUT_ADVERSARIAL_CASES, query)
+            .err()
+            .map(|e| e.to_string());
+        assert!(
+            refused.is_some_and(|e| e.contains("starts from nothing definite")),
+            "`{query}`"
+        );
+    }
+}
