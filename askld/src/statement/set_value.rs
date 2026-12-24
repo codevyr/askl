@@ -410,8 +410,12 @@ impl Run<'_> {
         if let Some((l, r)) = self.top.take() {
             self.sentences(&expression, l, r).await?;
         }
-        if self.statement.stands_for_symbols() {
-            // `symbol` widens the result to every row of its symbols.
+        // `symbol` widens the result to every row of its symbols.  A value
+        // relative to the parent (`all` in braces) has no symbols before the
+        // statement's own read, which finds its rows among what the parent
+        // relates to: that read applies `symbol` as it does to any statement
+        // in braces (`optional::child_keeps`), from the rows in hand.
+        if self.statement.stands_for_symbols() && !value.relative {
             self.symbols(&mut value).await?;
             let symbols = value.symbols.clone().unwrap_or_default();
             return Ok((of_symbols(&symbols), value.sym_cut, Some(symbols.len())));

@@ -208,6 +208,24 @@ enum SetExpr {
     Or(Vec<SetExpr>),
     And(Vec<SetExpr>),
     Not(Box<SetExpr>),
+    /// A statement in parentheses, braces and all (`(func { "kfree" })`):
+    /// no operand of a word, refused with what to write
+    /// ([`statement_in_parentheses`]).  `text` as written, parentheses
+    /// included; `statement` without them.
+    Statement {
+        text: String,
+        statement: String,
+        span: Span,
+    },
+}
+
+/// A statement in parentheses anywhere but beside a set word: parentheses
+/// group the words of one statement, and hold no statement.
+pub(super) fn statement_in_parentheses(statement: &str) -> String {
+    format!(
+        "parentheses group words, and `{statement}` is a statement: write it as a statement \
+         of its own"
+    )
 }
 
 /// What an expression is, once its operands are checked.
@@ -279,7 +297,9 @@ impl SetExpr {
         };
         match self {
             SetExpr::Atom(_, span) => span.as_str().trim().to_string(),
-            SetExpr::Group { text, .. } | SetExpr::Instances { text, .. } => text.clone(),
+            SetExpr::Group { text, .. }
+            | SetExpr::Instances { text, .. }
+            | SetExpr::Statement { text, .. } => text.clone(),
             SetExpr::Set { word, parts, .. } => joined(parts, &format!(" {} ", word.word())),
             SetExpr::Or(parts) => joined(parts, " or "),
             SetExpr::And(parts) => joined(parts, " and "),
@@ -329,6 +349,12 @@ impl SetExpr {
             }),
             SetExpr::Instances { inner, span, .. } => Err(Refusal::Says(
                 instances_misplaced("#a", SetWord::Minus, &inner.text()),
+                Some(span.clone()),
+            )),
+            SetExpr::Statement {
+                statement, span, ..
+            } => Err(Refusal::Says(
+                statement_in_parentheses(statement),
                 Some(span.clone()),
             )),
             SetExpr::Not(inner) => match inner.class(around)? {
@@ -499,6 +525,26 @@ impl SetExpr {
                 }
                 part => part,
             };
+            // A statement in parentheses, as one written last before the
+            // statement's braces (below): labelled, it is an operand.
+            if let SetExpr::Statement {
+                statement, span, ..
+            } = part
+            {
+                let with_label = parts
+                    .iter()
+                    .enumerate()
+                    .map(|(j, p)| if j == i { "#k".to_string() } else { p.text() })
+                    .collect::<Vec<_>>()
+                    .join(&format!(" {w} "));
+                return Err(Refusal::Says(
+                    format!(
+                        "`{w}` joins sources, and `{statement}` is a statement: label it \
+                         (`quiet @k {statement}`) and write `{with_label}`"
+                    ),
+                    Some(span.clone()),
+                ));
+            }
             match part.class(around)? {
                 Class::Source | Class::Filtered => {}
                 Class::Test => {
@@ -567,7 +613,8 @@ impl SetExpr {
         match self {
             SetExpr::Atom(_, span)
             | SetExpr::Group { span, .. }
-            | SetExpr::Instances { span, .. } => Some(span.clone()),
+            | SetExpr::Instances { span, .. }
+            | SetExpr::Statement { span, .. } => Some(span.clone()),
             _ => None,
         }
     }
@@ -588,6 +635,7 @@ impl SetExpr {
             SetExpr::Or(parts) | SetExpr::And(parts) => {
                 parts.iter().find_map(|p| p.misplaced_all(false))
             }
+            SetExpr::Statement { .. } => None,
         }
     }
 
@@ -631,8 +679,8 @@ impl SetExpr {
             SetExpr::Atom(verb, span) => out.push((verb.clone(), span.clone())),
             SetExpr::Group { inner, .. } | SetExpr::Instances { inner, .. } => inner.sources(out),
             SetExpr::Set { parts, .. } => parts.iter().for_each(|p| p.sources(out)),
-            SetExpr::Or(_) | SetExpr::And(_) | SetExpr::Not(_) => {
-                unreachable!("a checked source expression holds no logical word")
+            SetExpr::Or(_) | SetExpr::And(_) | SetExpr::Not(_) | SetExpr::Statement { .. } => {
+                unreachable!("a checked source expression holds no logical word nor statement")
             }
         }
     }
@@ -675,8 +723,8 @@ impl SetExpr {
                 }
                 left
             }
-            SetExpr::Or(_) | SetExpr::And(_) | SetExpr::Not(_) => {
-                unreachable!("a checked source expression holds no logical word")
+            SetExpr::Or(_) | SetExpr::And(_) | SetExpr::Not(_) | SetExpr::Statement { .. } => {
+                unreachable!("a checked source expression holds no logical word nor statement")
             }
         }
     }
@@ -800,6 +848,15 @@ fn build_group(
 ) -> Result<SetExpr, Error<Rule>> {
     let text = group.as_str().trim().to_string();
     let span = Span::from_pest(crate::span::written(group.as_span()), ctx.source());
+    let inside: Vec<Pair<Rule>> = group.clone().into_inner().collect();
+    if inside.iter().any(|p| p.as_rule() == Rule::scope) {
+        // Nothing in it is built: it is refused whole, with its siblings.
+        return Ok(SetExpr::Statement {
+            text,
+            statement: text_of(&inside),
+            span,
+        });
+    }
     let mut expr: Vec<Pair<Rule>> = Vec::new();
     let mut filter: Option<Vec<WrittenTerm>> = None;
     let mut places: Vec<pest::Span> = Vec::new();
@@ -838,7 +895,7 @@ fn build_group(
     })
 }
 
-fn text_of(pairs: &[Pair<Rule>]) -> String {
+pub(super) fn text_of(pairs: &[Pair<Rule>]) -> String {
     match (pairs.first(), pairs.last()) {
         (Some(first), Some(last)) => {
             let input = first.get_input();
@@ -1046,7 +1103,10 @@ pub(crate) fn build_source_term(
     for (verb, span) in sources {
         install_verb(&ctx, verb, &span)?;
     }
-    ctx.write_set_expression(expr.record(top_level));
+    ctx.write_set_expression(
+        expr.record(top_level),
+        Span::from_pest(pest_span, ctx.source()),
+    );
     let filter = (class == Class::Filtered).then(|| expr.filter_texts());
     Ok(WrittenTerm {
         kinds: Vec::new(),

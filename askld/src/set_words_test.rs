@@ -222,6 +222,68 @@ fn a_statement_is_no_operand() {
     );
 }
 
+/// A STATEMENT IN PARENTHESES IS NO OPERAND EITHER (dev, 2026-12-24: it
+/// was a bare parse error, "expected `or`, `and`, …").  The parentheses are
+/// read with their braces, so that the refusal is the same as without them,
+/// at the parentheses, wherever the operand stands; anywhere but beside a
+/// set word, parentheses group words and hold no statement.
+#[test]
+fn a_statement_in_parentheses_is_no_operand() {
+    refused(
+        r#"#a minus (func { "kfree" })"#,
+        r#"`minus` joins sources, and `func { "kfree" }` is a statement: label it (`quiet @k func { "kfree" }`) and write `#a minus #k`"#,
+        r#"(func { "kfree" })"#,
+        r#"quiet @k func { "kfree" }; #a minus #k"#,
+    );
+    refused(
+        r#"(func { "kfree" }) minus #a"#,
+        r#"`minus` joins sources, and `func { "kfree" }` is a statement: label it (`quiet @k func { "kfree" }`) and write `#k minus #a`"#,
+        r#"(func { "kfree" })"#,
+        r#"quiet @k func { "kfree" }; #k minus #a"#,
+    );
+    refused(
+        r#"#a intersect (func { "kfree" }) intersect #b"#,
+        r#"`intersect` joins sources, and `func { "kfree" }` is a statement: label it (`quiet @k func { "kfree" }`) and write `#a intersect #k intersect #b`"#,
+        r#"(func { "kfree" })"#,
+        r#"quiet @k func { "kfree" }; #a intersect #k intersect #b"#,
+    );
+    refused(
+        r#"#a union (
+            func { "kfree" }
+        )"#,
+        r#"`union` joins sources, and `func { "kfree" }` is a statement: label it (`quiet @k func { "kfree" }`) and write `#a union #k`"#,
+        "(\n            func { \"kfree\" }\n        )",
+        r#"quiet @k func { "kfree" }; #a union #k"#,
+    );
+    for (query, statement, at) in [
+        (
+            r#""vfs_read" or (func { "kfree" })"#,
+            r#"func { "kfree" }"#,
+            r#"(func { "kfree" })"#,
+        ),
+        (
+            r#"#a where ("x" or (func { "kfree" }))"#,
+            r#"func { "kfree" }"#,
+            r#"(func { "kfree" })"#,
+        ),
+        (
+            r#"(#a where func { "kfree" })"#,
+            r#"#a where func { "kfree" }"#,
+            r#"(#a where func { "kfree" })"#,
+        ),
+    ] {
+        refused(
+            query,
+            &format!(
+                "parentheses group words, and `{statement}` is a statement: write it as a \
+                 statement of its own"
+            ),
+            at,
+            statement,
+        );
+    }
+}
+
 #[test]
 fn symbol_marks_a_whole_statement() {
     refused(

@@ -739,7 +739,16 @@ pub(super) fn build_expr<'i>(
     pratt()
         .map_primary(|primary| match primary.as_rule() {
             Rule::verb => construct_atom(ctx, primary),
-            Rule::group => build_expr(ctx, primary.into_inner()),
+            Rule::group => {
+                let inside: Vec<Pair<Rule>> = primary.clone().into_inner().collect();
+                if inside.iter().any(|p| p.as_rule() == Rule::scope) {
+                    return Err(span_err(
+                        super::source::statement_in_parentheses(&super::source::text_of(&inside)),
+                        crate::span::written(primary.as_span()),
+                    ));
+                }
+                build_expr(ctx, inside.into_iter())
+            }
             rule => Err(span_err(
                 format!("unexpected rule {:?} in an expression", rule),
                 crate::span::written(primary.as_span()),

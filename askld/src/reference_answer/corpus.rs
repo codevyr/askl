@@ -1753,6 +1753,18 @@ pub(crate) const SET: &[Case] = &[
     Case { test: "set steps (unit ST2)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @k func { "kfree" }; func(g"bd_*") { no #k }"#, read_cap: None, probe_cap: None },
     Case { test: "set steps (unit ST2)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @k func { "kfree" }; func("bd_user" or "bd_main") { no #k }"#, read_cap: Some(8), probe_cap: None },
     Case { test: "set steps (unit ST2)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @k func { "kfree" }; func("bd_user" or "bd_main") { no #k }"#, read_cap: None, probe_cap: None },
+    Case { test: "set steps (symbol on a listing in braces: set_steps_test.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet "vfs_write" { @y }; "vfs_read" { (all minus #y) symbol }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "set steps (symbol on a listing in braces: set_steps_test.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet "vfs_write" { @y }; "vfs_read" { (all minus #y) symbol }"#, read_cap: None, probe_cap: None },
+    Case { test: "set steps (symbol on a listing in braces: set_steps_test.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet "vfs_write" { @y }; "vfs_read" { all minus #y symbol }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "set steps (symbol on a listing in braces: set_steps_test.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet "vfs_write" { @y }; "vfs_read" { all minus #y symbol }"#, read_cap: None, probe_cap: None },
+    Case { test: "set steps (symbol on a listing in braces: set_steps_test.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet "vfs_write" { @y }; "vfs_read" { (all minus #y) where func symbol }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "set steps (symbol on a listing in braces: set_steps_test.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet "vfs_write" { @y }; "vfs_read" { (all minus #y) where func symbol }"#, read_cap: None, probe_cap: None },
+    Case { test: "set steps (symbol on a listing in braces: set_steps_test.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet "vfs_write" { @y }; "vfs_read" { all minus #y symbol { } }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "set steps (symbol on a listing in braces: set_steps_test.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet "vfs_write" { @y }; "vfs_read" { all minus #y symbol { } }"#, read_cap: None, probe_cap: None },
+    Case { test: "set steps (symbol on a listing in braces: set_steps_test.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet "vfs_write" { @y }; "vfs_read" { all minus instances(#y) symbol }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "set steps (symbol on a listing in braces: set_steps_test.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet "vfs_write" { @y }; "vfs_read" { all minus instances(#y) symbol }"#, read_cap: None, probe_cap: None },
+    Case { test: "set steps (symbol on a listing in braces: set_steps_test.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet "vfs_write" { @y }; "vfs_read" { (all minus #y) union #y symbol }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "set steps (symbol on a listing in braces: set_steps_test.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet "vfs_write" { @y }; "vfs_read" { (all minus #y) union #y symbol }"#, read_cap: None, probe_cap: None },
 ];
 
 /// The queries of the oracle's tests of the law and of what a statement

@@ -457,3 +457,79 @@ fn a_decided_result_names_its_symbols_once() {
         assert!(pins[0].is_some_and(|n| n <= 8), "{by}: {pins:?}");
     }
 }
+
+// ------------------------------------------------- loose ends (2026-12-24)
+
+/// A STATEMENT THAT BEGINS WITH A PARENTHESIS IS NAMED AS WRITTEN (dev: the
+/// name lost its `(`, "`all minus #w) where func` passed over 1 slot").  A
+/// message names a statement by the words it wrote; the parentheses of its
+/// set expression are part of them, though no source or test stands on
+/// them.  The offer in the same sentence parses and runs.
+#[test]
+fn a_statement_that_begins_with_a_parenthesis_is_named_as_written() {
+    let fixture = crate::test_util::TEST_INPUT_ROLE_WORDS;
+    let labels = r#"quiet @w func("stored"); "#;
+    for (written, offer) in [(
+        "(all minus #w) where func",
+        r#""via" { calls field { holds (all minus #w) where func } }"#,
+    )] {
+        let query = format!(r#"{labels}"via" {{ {written} }}"#);
+        let res = run_query(fixture, &query);
+        let slots: Vec<&str> = said(&res)
+            .into_iter()
+            .filter(|m| m.contains("calls through"))
+            .collect();
+        assert_eq!(
+            slots,
+            vec![format!(
+                "`{written}` passed over 1 slot that `\"via\"` calls through: `slot`; follow \
+                 it: `{offer}`"
+            )],
+            "{query}"
+        );
+        let offered = run_query(fixture, &format!("{labels}{offer}"));
+        assert!(
+            !offered.nodes.as_vec().is_empty(),
+            "the offer runs: {offer}"
+        );
+    }
+    // Every other message names it the same way.
+    let res = run_query(
+        fixture,
+        &format!(r#"{labels}"via" {{ (all minus #w) where data }}"#),
+    );
+    assert_eq!(
+        said(&res),
+        vec!["`(all minus #w) where data` found nothing that relates to `\"via\"`"]
+    );
+}
+
+/// `SYMBOL` ON A SET EXPRESSION IN BRACES THAT LISTS (dev: `"vfs_read" {
+/// (all minus #y) symbol }` showed `vfs_read` alone and said "none found …
+/// there may be some", where `all minus #y` lists).  `all` in braces is what
+/// the parent relates to: the value has no symbols before the statement's
+/// own read, which finds its rows among what the parent relates to and
+/// applies `symbol` as it does to any statement in braces.  Its symbols were
+/// read instead over the whole index, kept to the probe cap, and none of
+/// those related.  The answers are held to the oracle by `corpus::SET`;
+/// here, that the listing says nothing of a limit when it is whole.
+#[test]
+fn symbol_on_a_listing_in_braces_answers() {
+    let labels = r#"quiet "vfs_write" { @y }; "#;
+    for (plain, marked) in [
+        ("all minus #y", "(all minus #y) symbol"),
+        ("all minus #y", "all minus #y symbol"),
+        ("all minus instances(#y)", "all minus instances(#y) symbol"),
+        ("(all minus #y) union #y", "(all minus #y) union #y symbol"),
+    ] {
+        let plain = run_at(&format!(r#"{labels}"vfs_read" {{ {plain} }}"#), None);
+        let (res, marked) = (
+            run_at(&format!(r#"{labels}"vfs_read" {{ {marked} }}"#), None),
+            marked,
+        );
+        let (marked, res) = (res, marked);
+        assert_eq!(instances(&marked), instances(&plain), "{res}");
+        assert!(instances(&marked).len() > 2, "{res}: it lists");
+        assert!(said(&marked).is_empty(), "{res}: {:?}", said(&marked));
+    }
+}

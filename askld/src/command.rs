@@ -137,8 +137,9 @@ pub struct Command {
     inherited_env: usize,
     inherited_hiding: usize,
     /// The set expression the statement's head is, when it wrote sources
-    /// (`crate::verb::SetExpression`).  Never carried: a statement's own.
-    set_expression: Option<crate::verb::SetExpression>,
+    /// (`crate::verb::SetExpression`), and the text it is written in, its
+    /// parentheses and `where` included.  Never carried: a statement's own.
+    set_expression: Option<(crate::verb::SetExpression, Span)>,
 }
 
 /// What a statement of a block starts from of `verbs`, the terms that hold
@@ -292,6 +293,13 @@ impl Command {
     pub fn own_words(&self) -> Option<String> {
         let whole = self.span();
         let (mut start, mut end) = (usize::MAX, 0usize);
+        // A set expression is its whole text: its sources and tests are
+        // verbs, but the parentheses around them (`(all minus #w) where
+        // func`, `#a minus instances(#b)`) belong to none of them.
+        if let Some((_, written)) = &self.set_expression {
+            start = written.start();
+            end = written.end();
+        }
         for verb in self.predicate[self.inherited..]
             .iter()
             .chain(self.bindings[self.inherited_bindings..].iter())
@@ -318,10 +326,15 @@ impl Command {
     /// it (`crate::verb::SetExpression`): `None` for a statement that wrote
     /// no source.
     pub fn set_expression(&self) -> Option<&crate::verb::SetExpression> {
-        self.set_expression.as_ref()
+        self.set_expression
+            .as_ref()
+            .map(|(expression, _)| expression)
     }
 
-    pub(crate) fn set_set_expression(&mut self, expression: Option<crate::verb::SetExpression>) {
+    pub(crate) fn set_set_expression(
+        &mut self,
+        expression: Option<(crate::verb::SetExpression, Span)>,
+    ) {
         self.set_expression = expression;
     }
 

@@ -115,7 +115,12 @@ instances_of = { instances_kw ~ "(" ~ nl ~ nest_in ~ compound_expr ~ nl ~ nest_o
 // list makes its first attempt: `generic_verb` tries the same `(` as one
 // before the group gets it, and pest reports the failures furthest into the
 // text, so the refusal has to be no nearer than that attempt to be reported.
-group = { "(" ~ nl ~ nest_in ~ compound_expr ~ (nl ~ where_kw ~ (nl ~ compound_filter)*)? ~ nl ~ nest_out ~ ")" }
+//
+// A statement in parentheses (`#a minus (func { "kfree" })`) is read as one,
+// braces and all, so that the builder refuses it with what to write: the
+// braces are part of the one attempt at the group, so nothing is tried
+// twice (see "A SCOPE IS TRIED ONCE" below).
+group = { "(" ~ nl ~ nest_in ~ compound_expr ~ (nl ~ where_kw ~ (nl ~ compound_filter)*)? ~ (nl ~ scope)? ~ nl ~ nest_out ~ ")" }
 comp_atom = _{ group | instances_of | verb }
 compound_expr = _{ not_kw* ~ comp_atom ~ (nl ~ (or_kw | and_kw | set_word) ~ nl ~ not_kw* ~ comp_atom)* }
 // A single verb with no operators is the degenerate case and behaves
