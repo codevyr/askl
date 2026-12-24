@@ -64,7 +64,7 @@ S1 = read %2 stage=staged driver=walk from=%1 work=~1/500000,~1/500000 kept=? kn
      ids %3 fenced
      alternative %1 work=~1/500000,~1/500000
      alternative %3 work=~1/30000,~1/500000
-%11 = read %2 step=stage:S1 cached_read plain #2c8f0748791069d5 nolimit
+%11 = read %2 step=stage:S1 cached_read plain #c5e53553e3b9232f nolimit
      kept %2 how=walk along=%4 from=%1 : Set<Instance, whole> 1
 core %1 %2 %3 root=%1
 %12 = compiled %1
@@ -95,10 +95,10 @@ after the statements:
 %27 = read %1 step=notices cached_read persistent #ae44cc2916585358 nolimit
 %28 = read %1 step=notices cached_read plain #cb4ed148fb470185 nolimit
 %29 = read %2 step=notices cached_read persistent #7d83e50789b8d4d1 nolimit
-%30 = read %2 step=notices cached_read plain #098c7306ff30fa35 nolimit
-%31 = read %2 step=notices cached_read plain #6b24aec12a229b4b nolimit
-%32 = read %2 step=notices cached_read plain #98dfa63d8fbcbced nolimit
-%33 = read %2 step=notices cached_read plain #cb4ed148fb470185 nolimit
+%30 = read %2 step=notices cached_read plain #6b24aec12a229b4b nolimit
+%31 = read %2 step=notices cached_read plain #9bcaec4dc499a876 nolimit
+%32 = read %2 step=notices cached_read plain #cb4ed148fb470185 nolimit
+%33 = read %2 step=notices cached_read plain #d022bb8755620692 nolimit
 %34 = read %2 step=notices cached_read plain #fbc152e1c4f256ff nolimit
 %35 = read step=notices cached_read plain #cb4ed148fb470185 nolimit
 %36 = read step=answer cached_read persistent #3ff7ece912e8cf58 nolimit

@@ -38,8 +38,9 @@
 //!      symbol is a place of it, and each line of the braces may be met by
 //!      a different one;
 //!    - its symbol, when the row is a container row (instance type
-//!      `Containment`): a container is one thing by nature, in all its
-//!      places, and `symbol` on it changes nothing ([`Inst::thing`]);
+//!      `Containment`, or `Sentinel`: a directory's own row, as the C
+//!      indexer writes one): a container is one thing by nature, in all its
+//!      rows, and `symbol` on it changes nothing ([`Inst::thing`]);
 //!    - the row itself otherwise: an unmarked statement judges each
 //!      instance alone, so a declaration and a definition are two things.
 //! 3. **The edge between a statement and its parent** is decided by the

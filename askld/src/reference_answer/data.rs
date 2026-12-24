@@ -58,8 +58,10 @@ pub(crate) struct Inst {
     pub(crate) level: i32,
     #[diesel(sql_type = BigInt)]
     pub(crate) layer: i64,
-    /// `instance_type`: a container row (`InstanceType::Containment`) is
-    /// one place of its container.
+    /// `instance_type`: a container's row (`InstanceType::Containment`, a
+    /// place over a file it holds, or `InstanceType::Sentinel`, a
+    /// directory's own row on its own object, as the C indexer writes it)
+    /// is one row of its container's one thing.
     #[diesel(sql_type = Integer)]
     pub(crate) kind: i32,
     /// Whether the instance has a body: the index records a content range
@@ -72,10 +74,12 @@ pub(crate) struct Inst {
 
 impl Inst {
     /// The thing this row is a place of: its symbol, and 0 for a container
-    /// row (every row of a container is one thing) or its own id otherwise.
-    /// Instance ids are never 0.
+    /// row (every row of a container is one thing: its places and its
+    /// sentinel) or its own id otherwise.  Instance ids are never 0.
     pub(crate) fn thing(&self) -> (i64, i64) {
-        if self.kind == index::symbols::InstanceType::Containment as i32 {
+        if self.kind == index::symbols::InstanceType::Containment as i32
+            || self.kind == index::symbols::InstanceType::Sentinel as i32
+        {
             (self.symbol, 0)
         } else {
             (self.symbol, self.id)

@@ -61,7 +61,7 @@ core %1 root=%1
 %12 = compiled %1
      kept %1 how=ids : Set<Instance, whole> 4
      antijoin %2 in=%1 how=walk
-%13 = read %1 step=compiled:%12 cached_read plain #f6200fc8f9eb7d31 nolimit
+%13 = read %1 step=compiled:%12 cached_read plain #082cf11c58ad371e nolimit
 %14 = read %1 step=rows:%12 cached_read persistent #0edaabb79fd00fa4 limit=9 rows=1 : whole
 %15 = read %1 step=rows:%12 cached_read persistent #f943556e336374ce limit=5 rows=4 : whole
 optional statements:

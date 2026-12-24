@@ -44,19 +44,44 @@ fn refusal(message: String, span: pest::Span<'_>) -> Error<Rule> {
 /// parent has no rows, so in its braces only what takes part in the test
 /// does anything.
 pub(super) fn refuse_what_does_nothing(no: &Rc<Statement>) -> Result<(), Error<Rule>> {
-    let mut subtree = vec![no.clone()];
-    let _ = crate::scope::visit::<_, ()>(no.scope(), &mut |s| {
-        subtree.push(s);
-        Ok(true)
-    });
-    let subtree: Vec<Rc<Statement>> = subtree
-        .into_iter()
-        .filter(|s| !s.is_context_line())
+    // The `no` statement's component, in the order written, with each
+    // statement's parent in it.  Read off the braces as written: this runs
+    // when the `no` statement is parsed, before the statements of the query
+    // are linked to their parents (`Hierarchy::parent` answers nothing yet),
+    // so the records of `super::core_records` would have no lines at all and
+    // every statement that names nothing would look like a listing (a
+    // middle hop with a start below it among them).  The `no` statement's
+    // parent is outside the list, so the records start from it; a `no`
+    // inside it is a component of its own, cut from its parent here as
+    // there.  Label uses are not lines here: a label defined inside `no` is
+    // refused below, and a use of an earlier statement's label is a source.
+    fn collect(
+        statement: &Rc<Statement>,
+        parent: Option<usize>,
+        out: &mut Vec<(Rc<Statement>, Option<usize>)>,
+    ) {
+        let at = out.len();
+        out.push((statement.clone(), parent));
+        for child in statement.scope().statements() {
+            if child.is_context_line() {
+                continue;
+            }
+            let parent = (!matches!(child.kind(), super::ChildKind::No)).then_some(at);
+            collect(&child, parent, out);
+        }
+    }
+    let mut written = Vec::new();
+    collect(no, None, &mut written);
+    let records: Vec<super::core::CoreRecord> = written
+        .iter()
+        .map(|(statement, parent)| super::core::CoreRecord {
+            starts: statement.starts(),
+            parent: *parent,
+            uses: Vec::new(),
+        })
         .collect();
-
-    // The `no` statement's component: its parent is outside the list, so the
-    // records start from it (and a `no` inside it is a component of its own).
-    let roles = super::role::roles(&super::core_records(&subtree));
+    let subtree: Vec<Rc<Statement>> = written.into_iter().map(|(s, _)| s).collect();
+    let roles = super::role::roles(&records);
     for (statement, role) in subtree.iter().zip(roles) {
         let command = statement.command();
         for verb in command.all_verbs() {

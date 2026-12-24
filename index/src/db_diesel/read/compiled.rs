@@ -1592,8 +1592,11 @@ impl Steps<'_> {
     }
 
     /// [`row_columns`] of `q`'s rows, and their thing: one expression for
-    /// every row a read takes from the tables, the type `Containment` bound;
-    /// 0 for every row of a statement that says `symbol` (`by_symbol`).
+    /// every row a read takes from the tables: 0 for a container's row (the
+    /// types `Containment` and `Sentinel`, bound: a container is one thing
+    /// in its places and its own row, `DECISIONS.md` §4g) and for every row
+    /// of a statement that says `symbol` (`by_symbol`), the row's id
+    /// otherwise.
     fn select_rows(
         q: CurrentIdQuery<'static>,
         by_symbol: bool,
@@ -1617,11 +1620,13 @@ impl Steps<'_> {
         Box::new(
             q.select(
                 diesel::dsl::sql::<Row>(&format!(
-                    "{}, CASE WHEN symbol_instances.instance_type = ",
+                    "{}, CASE WHEN symbol_instances.instance_type IN (",
                     row_columns()
                 ))
                 .bind::<diesel::sql_types::Integer, _>(InstanceType::Containment as i32)
-                .sql(" THEN 0 ELSE symbol_instances.id END AS thing"),
+                .sql(", ")
+                .bind::<diesel::sql_types::Integer, _>(InstanceType::Sentinel as i32)
+                .sql(") THEN 0 ELSE symbol_instances.id END AS thing"),
             ),
         )
     }
@@ -4015,9 +4020,9 @@ mod tests {
         for step in [
             // Every row read from the tables has its thing, the type bound.
             "symbol_instances.nesting_level AS nesting_level, symbol_instances.",
-            " IS NOT NULL AS body, CASE WHEN symbol_instances.instance_type = $",
+            " IS NOT NULL AS body, CASE WHEN symbol_instances.instance_type IN ($",
             ", core_2_walk_referred AS MATERIALIZED (SELECT pd.id AS near, \
-               pd.symbol AS near_symbol, CASE WHEN pd.instance_type = $",
+               pd.symbol AS near_symbol, CASE WHEN pd.instance_type IN ($",
             " THEN 0 ELSE pd.id END AS near_thing, sr.to_symbol AS symbol ",
             // Each statement walked to is driven from its walk, the drive a
             // step of its own, bounded by the extent budget (unit U2).
@@ -4179,14 +4184,14 @@ mod tests {
             "core_4_walk_points AS MATERIALIZED (SELECT sr.to_symbol AS near_symbol, ",
             " LIMIT 30001) ",
             "core_5_walk_referring AS MATERIALIZED (SELECT pt.near_symbol AS near_symbol, \
-               pd.symbol AS symbol, pd.id AS id, CASE WHEN pd.instance_type = $",
+               pd.symbol AS symbol, pd.id AS id, CASE WHEN pd.instance_type IN ($",
             " THEN 0 ELSE pd.id END AS thing FROM core_4_walk_points pt ",
             // Containment walked up from the root's own rows (`DECISIONS.md`
             // §4h: a containment row reaches the held instance), from the
             // step's own columns (A4d); the far thing in the middle's sense.
             "core_6_walk_holding AS MATERIALIZED (SELECT c.id AS near, c.symbol AS near_symbol, \
                c.thing AS near_thing, o.symbol AS symbol, o.id AS id, \
-               CASE WHEN o.instance_type = $",
+               CASE WHEN o.instance_type IN ($",
             " THEN 0 ELSE o.id END AS thing FROM core_3_candidates c JOIN index.symbol_instances o \
                ON o.object_id = c.object_id AND ",
             // A parent walked to from its child is every place of each

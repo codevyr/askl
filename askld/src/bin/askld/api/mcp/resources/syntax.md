@@ -216,7 +216,8 @@ statements; a `{` must be on the same line as its words to attach.
     ask about `{ "size_t" }`." → the empty answer is about the index: no
     instance of that statement has a body to ask (said of
     `func("printf") symbol` too). Nothing in the braces can change it;
-    list what its declaration names with `{ }` instead.
+    list what its declaration names, if anything, with `{ }` instead
+    (`func("malloc") { }` lists `size_t` on ucx).
   - "the `linux` index states no bodies, so `type("file")` could not be
     asked about `{ has field("f_op") }`: index the project again with a
     current indexer." → the index is older than the rule: its instances

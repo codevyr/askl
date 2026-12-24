@@ -532,13 +532,16 @@ impl<ST> EphSqlBuilder<ST> {
 
     /// THE THING of the instance row `instance` (an alias of
     /// `symbol_instances`), with its symbol the key of one thing (`DECISIONS.md` §4g): a row of type
-    /// `Containment` is one place of its container, whose thing is 0 (the
-    /// container is its symbol); every other row is its own thing, its id.
-    /// Instance ids are never 0.
+    /// `Containment` (a place over a file it holds) or `Sentinel` (a
+    /// directory's own row, as the C indexer writes one) is a row of its
+    /// container, whose thing is 0 (the container is its symbol); every
+    /// other row is its own thing, its id.  Instance ids are never 0.
     pub(crate) fn thing(self, instance: &str) -> Self {
-        self.sql(format!("CASE WHEN {instance}.instance_type = "))
+        self.sql(format!("CASE WHEN {instance}.instance_type IN ("))
             .instance_type(crate::symbols::InstanceType::Containment)
-            .sql(format!(" THEN 0 ELSE {instance}.id END"))
+            .sql(", ")
+            .instance_type(crate::symbols::InstanceType::Sentinel)
+            .sql(format!(") THEN 0 ELSE {instance}.id END"))
     }
 
     /// THE THING of the instance row `instance` in a statement that stands
