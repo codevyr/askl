@@ -74,8 +74,17 @@
 - **`search`/`loc`/layer literals and labels are sources:** they cannot
   appear inside `or`/`and`/`not`; join them with `union`
   (`search("a") union search("b")`) and filter them with `where`
-  (`search("a") where project("linux")`). `intersect` and `minus` are not
-  supported yet.
+  (`search("a") where project("linux")`); `minus` and `intersect` compare
+  them by symbol (`#a minus instances(#b)` by instance; see Sources).
+- **Set steps compare symbols, not names**: the same function in two
+  projects is two symbols, so `intersect` across projects keeps none.
+- **A cut right side of `minus` decides nothing yet**: when the right side's
+  statement was cut at the read cap, the rows the step would keep are
+  undecided and not kept, and the answer says it is incomplete. Narrow the
+  right side until it is whole.
+- **Not run yet**: a set step that compares two `search` / `loc` / `layer
+  { }` sources of one statement (label one of them first), or the symbols
+  of `all` in braces.
 - **Result caps.** Results are capped per statement (default 100 distinct
   symbols). The `limit` argument raises the default for the whole request;
   `limits(symbols=N, listing=M)` written on a statement raises it for that

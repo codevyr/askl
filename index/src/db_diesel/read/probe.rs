@@ -72,7 +72,7 @@ impl Index {
     /// of [`SymbolCap`]): the distinct symbols of the rows `filter` selects,
     /// at most `cap + 1`, and whether symbols are missing
     /// ([`Self::symbols_of`]).
-    pub(super) async fn kept_symbols(
+    pub async fn kept_symbols(
         &self,
         filter: &NodePredicate,
         cap: SymbolCap,

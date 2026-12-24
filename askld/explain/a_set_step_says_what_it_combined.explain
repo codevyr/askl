@@ -1,0 +1,154 @@
+askl explain
+query:
+   1 | quiet @x func("hyperv_cleanup") { "hv_set_msr" };
+   2 | quiet @y func("hyperv_cleanup") { "__weak" };
+   3 | #x minus instances(#y)
+
+== IR ==
+%1 = statement `quiet @x func("hyperv_cleanup") { … }` line=1 : Set<Instance>
+     in       top
+     quiet
+     role     required why=start
+     own      `func("hyperv_cleanup")` `@x`
+     relates  none
+     context  none
+%2 = statement `"hv_set_msr"` line=1 : Set<Instance>
+     in       %1
+     role     required why=start
+     own      `"hv_set_msr"`
+     relates  has|refs|declares|holds bare
+     context  none
+%3 = statement `quiet @y func("hyperv_cleanup") { … }` line=2 : Set<Instance>
+     in       top
+     quiet
+     role     required why=start
+     own      `func("hyperv_cleanup")` `@y`
+     relates  none
+     context  none
+%4 = statement `"__weak"` line=2 : Set<Instance>
+     in       %3
+     role     required why=start
+     own      `"__weak"`
+     relates  has|refs|declares|holds bare
+     context  none
+%5 = statement `#x minus instances(#y)` line=3 : Set<Instance>
+     in       top
+     role     required why=start
+     own      `#x` `#y`
+     relates  none
+     context  none
+%6 = condition %2 in=%1 edge=has|refs|declares|holds visits=Reference,Instance bodies : Set<Instance>
+%7 = condition %4 in=%3 edge=has|refs|declares|holds visits=Reference,Instance bodies : Set<Instance>
+%8 = operand %5 source=label text=`#x` from=%1 : Set<Symbol>
+%9 = operand %5 source=label text=`#y` from=%3 : Set<Symbol>
+%10 = minus %8 %9 by=rows : Set<Instance>
+core %1 %2 lines=%6
+core %3 %4 lines=%7
+core %5
+
+== execution ==
+limits: read=1000 keeps=10000 probe=1000 edge=0 symbols=0
+budgets: target=30000 extent=500000 all=10000 tests=48 depth=8
+
+preparation:
+%11 = read cached_read plain #bfc7f4e051b644ca nolimit
+
+start of %1:
+probes:
+%12 = probe %1 : Set<Instance, whole> 3
+%13 = read %1 step=probe:%12 cached_read plain #8ec75b542cafd7e8 nolimit
+%14 = probe %2 : Set<Instance, whole> 1
+%15 = read %2 step=probe:%14 cached_read plain #229e6c2cee5a5603 nolimit
+placement:
+core %1 %2 root=%2 why=cheapest rows=1
+     alternative %1 work=3/500000
+     alternative %2 work=1/500000
+R1 = read %2 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
+R2 = read %1 driver=own work=3/500000 kept=3 known=measured,measured actual=1 : whole
+R3 = read %6 driver=walk from=%2 work=~1/30000,~1/500000 kept=? known=guess,unknown actual=1 : runtime
+     arm refs kind=target budget=30000 visits=Reference fenced
+     arm has kind=extent budget=500000 visits=Instance
+     ids %1 fenced
+
+reads of %1:
+compiled:
+core %1 %2 root=%2
+%16 = compiled %2
+     kept %2 how=ids : Set<Instance, whole> 1
+     kept %1 how=ids along=%6 from=%2 : Set<Instance, whole> 1
+%17 = read %2 step=compiled:%16 cached_read plain #4c03ade88dcb6725 nolimit
+%18 = read %1 step=rows:%16 cached_read persistent #17adc25f033687c1 limit=1001 rows=1 : whole
+%19 = read %1 step=rows:%16 cached_read persistent #7094a47168d73c64 limit=1001 rows=0 : whole
+%20 = read %1 step=rows:%16 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole
+%21 = read %1 step=rows:%16 cached_read plain #455f43fc0dc60017 nolimit
+%22 = read %2 step=rows:%16 cached_read persistent #6dd7c0d42956573b limit=1001 rows=1 : whole
+%23 = read %2 step=rows:%16 cached_read persistent #6e27c34ff7f4f9ac limit=1001 rows=0 : whole
+%24 = read %2 step=rows:%16 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole
+
+start of %3:
+probes:
+%25 = probe %3 : Set<Instance, whole> 3
+%26 = read %3 step=probe:%25 cached_read plain #8ec75b542cafd7e8 nolimit
+%27 = probe %4 : Set<Instance, whole> 1
+%28 = read %4 step=probe:%27 cached_read plain #229e6c2cee5a5603 nolimit
+placement:
+core %3 %4 root=%4 why=cheapest rows=1
+     alternative %3 work=3/500000
+     alternative %4 work=1/500000
+R4 = read %4 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
+R5 = read %3 driver=own work=3/500000 kept=3 known=measured,measured actual=1 : whole
+R6 = read %7 driver=walk from=%4 work=~1/30000,~1/500000 kept=? known=guess,unknown actual=1 : runtime
+     arm refs kind=target budget=30000 visits=Reference fenced
+     arm has kind=extent budget=500000 visits=Instance
+     ids %3 fenced
+
+reads of %3:
+compiled:
+core %3 %4 root=%4
+%29 = compiled %4
+     kept %4 how=ids : Set<Instance, whole> 1
+     kept %3 how=ids along=%7 from=%4 : Set<Instance, whole> 1
+%30 = read %4 step=compiled:%29 cached_read plain #b4ed47c3bebc6dbc nolimit
+%31 = read %3 step=rows:%29 cached_read persistent #17adc25f033687c1 limit=1001 rows=1 : whole
+%32 = read %3 step=rows:%29 cached_read persistent #7094a47168d73c64 limit=1001 rows=0 : whole
+%33 = read %3 step=rows:%29 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole
+%34 = read %3 step=rows:%29 cached_read plain #455f43fc0dc60017 nolimit
+%35 = read %4 step=rows:%29 cached_read persistent #6dd7c0d42956573b limit=1001 rows=1 : whole
+%36 = read %4 step=rows:%29 cached_read persistent #6e27c34ff7f4f9ac limit=1001 rows=0 : whole
+%37 = read %4 step=rows:%29 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole
+
+start of %5:
+placement:
+core %5 root=%5 why=first
+R7 = read %5 driver=ids from=%8,%9 work=?/500000 kept=? known=unknown,unknown actual=1 : runtime
+     test %8 depth=1
+     test %9 depth=1
+
+reads of %5:
+given:
+%38 = read %5 step=given cached_read persistent #e35f4094ebc513dd limit=10001 rows=1 : whole
+%39 = read %5 step=given cached_read plain #d87c41e1723d9228 nolimit
+
+results:
+value %1 symbols=1 : Set<Instance, whole> 1
+value %2 symbols=1 : Set<Instance, whole> 1
+value %3 symbols=1 : Set<Instance, whole> 1
+value %4 symbols=1 : Set<Instance, whole> 1
+value %5 symbols=1 : Set<Instance, whole> 1
+step %10 left=1 right=1 out=? : whole
+
+after the statements:
+%40 = read %1 step=notices cached_read persistent #0c85eeaccd016b70 nolimit
+%41 = read %1 step=notices cached_read persistent #8e624d72bb0e0239 nolimit
+%42 = read %1 step=notices cached_read plain #cb4ed148fb470185 nolimit
+%43 = read %3 step=notices cached_read persistent #0c85eeaccd016b70 nolimit
+%44 = read %3 step=notices cached_read persistent #8e624d72bb0e0239 nolimit
+%45 = read %3 step=notices cached_read plain #cb4ed148fb470185 nolimit
+%46 = read step=answer cached_read persistent #3ff7ece912e8cf58 nolimit
+%47 = read step=answer cached_read persistent #961c63c6663bde08 limit=1001 rows=0 : whole
+%48 = read step=answer cached_read persistent #99059e42762a30eb nolimit
+
+answer:
+     totals instances=1 symbols=1 shown=1 references=0 edges=0 containment=0
+warnings:
+     none

@@ -136,7 +136,7 @@ pub(crate) fn uses_labels_only(statement: &Statement) -> bool {
 
 /// The statements whose labels give `statement` its rows: its label uses'
 /// providers, each once, in the order of its dependencies.
-fn providers(statement: &Statement) -> Vec<Rc<Statement>> {
+pub(super) fn providers(statement: &Statement) -> Vec<Rc<Statement>> {
     let mut out: Vec<Rc<Statement>> = Vec::new();
     for d in statement
         .get_state()
@@ -166,10 +166,16 @@ enum Taken {
     /// `all`, alone or under `union` with other sources: a union with `all`
     /// is `all`, read with the statement's words as its predicate (unit E2).
     All,
+    /// A set expression that compares (unit ST1b): given the rows that pass
+    /// its words and its source test ([`give_set`]).
+    Set,
 }
 
 fn taken(ir: &Ir, v: crate::plan::Value, statement: &Statement) -> Option<Taken> {
     let op = ir.statement(v)?;
+    if super::set_value::is_set_statement(statement) {
+        return Some(Taken::Set);
+    }
     let sources: Vec<Source> = op
         .operands
         .iter()
@@ -242,7 +248,10 @@ fn in_cores_taken(
                 .iter()
                 .zip(how)
                 .filter(|(_, how)| {
-                    matches!(how, Taken::Labels | Taken::Materialised | Taken::Union)
+                    matches!(
+                        how,
+                        Taken::Labels | Taken::Materialised | Taken::Union | Taken::Set
+                    )
                 })
                 .map(|(&v, how)| (v, how)),
         );
@@ -273,6 +282,7 @@ pub(super) async fn give_before_placement(
         match how {
             Taken::Materialised => give_layer(ctx, cfg, statement).await?,
             Taken::Union => give_union(ctx, cfg, statement).await?,
+            Taken::Set => give_set(ctx, cfg, statement).await?,
             _ => give_labels(ctx, cfg, statement).await?,
         }
     }
@@ -486,6 +496,87 @@ async fn give_union(
     Ok(())
 }
 
+/// A SET STATEMENT IS GIVEN THE ROWS OF ITS SOURCE TEST (unit ST1b,
+/// [`super::set_value`]): the rows that pass its words and the test its
+/// steps combined, read to the probe cap as a label use's are
+/// ([`source_rows`]): within it, the ids; past it, that predicate in the
+/// core's read ([`Layered`]).  A cut value makes every statement of the core
+/// cut, as a cut label does.
+async fn give_set(
+    ctx: &mut ExecutionContext,
+    cfg: &ControlFlowGraph,
+    statement: &Rc<Statement>,
+) -> Result<(), pest::error::Error<Rule>> {
+    let key = statement_key(statement);
+    let value = ctx
+        .compiled
+        .set_values
+        .get(&key)
+        .cloned()
+        .expect("a set statement's value is computed before its tree is placed");
+    let rows = source_rows(ctx, cfg, statement, value.test, "a set step's rows").await?;
+    give(ctx, key, rows, value.cut);
+    Ok(())
+}
+
+/// A LONE SET STATEMENT (in no compiled core) is read once, by its words
+/// and its source test, with the scopes, family demands and bound of its own
+/// read; its rows are every selector's (they are one source).  A cut value
+/// makes it cut, and it says so.
+async fn give_set_lone(
+    ctx: &mut ExecutionContext,
+    cfg: &ControlFlowGraph,
+    statement: &Rc<Statement>,
+) -> Result<(), pest::error::Error<Rule>> {
+    let key = statement_key(statement);
+    let Some(value) = ctx.compiled.set_values.get(&key).cloned() else {
+        return Ok(());
+    };
+    let mut parts = statement.predicate().filter_parts().to_vec();
+    parts.push(value.test);
+    let filter = NodePredicate::and(parts);
+    let issuer = Issuer {
+        statement: Some(key),
+        step: Step::Given,
+    };
+    let mut selection = issued_for(
+        issuer,
+        cfg.index.find_symbol(
+            &filter,
+            build_parent_scope(statement, ctx),
+            build_children_scope(statement, ctx),
+            build_family_demands(statement),
+            ReadBound::of(&ctx.eph),
+            &ctx.eph,
+        ),
+    )
+    .await
+    .map_err(|e| failed_to_read(statement, "a set step's rows", e))?
+    .into_inner();
+    if value.cut {
+        selection.mark_cut();
+    }
+    let command = statement.command();
+    if selection.cut() {
+        statement
+            .get_state_mut()
+            .warnings
+            .push(Diagnostic::cut_read(
+                command.place().clone(),
+                &command.name(),
+                &selection,
+                Diagnostic::NARROW,
+            ));
+    }
+    for selector in command.selectors() {
+        let selection = selection.clone();
+        selector_state_with(&mut ctx.registry, selector, |state| {
+            state.set_selection_reporting_change(Some(selection))
+        });
+    }
+    Ok(())
+}
+
 /// THE LONE LABEL USES OF A TREE (`statements`, its members), given their
 /// rows after its compiled cores: every statement that uses a label and is
 /// in no compiled core (every core of two or more statements is compiled,
@@ -501,6 +592,16 @@ pub(super) async fn give_lone(
 ) -> Result<(), pest::error::Error<Rule>> {
     for statement in statements {
         let key = statement_key(statement);
+        if super::set_value::is_set_statement(statement) {
+            // An optional one is read from its neighbour (`optional`).
+            if !ctx.compiled.is_final(key)
+                && !statement.is_under_no()
+                && statement.get_state().role != Role::Optional
+            {
+                give_set_lone(ctx, cfg, statement).await?;
+            }
+            continue;
+        }
         let providers = providers(statement);
         // A label use under `no` is part of its parent's read (unit NO2).
         if providers.is_empty() || ctx.compiled.is_final(key) || statement.is_under_no() {

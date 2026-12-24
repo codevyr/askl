@@ -737,7 +737,6 @@ fn some_makes_an_optional_statement_required() {
 /// the x86 hyperv_cleanup, instance 201 alone (roadmap, case 23).  The
 /// oracle's answers: `reference_answer/set_cases.rs`.
 #[test]
-#[ignore = "needs ST1b: the engine runs `minus`"]
 fn a_label_subtraction_subtracts_bodies() {
     let labels = r#"quiet @x func("hyperv_cleanup") { "hv_set_msr" }; quiet @y func("hyperv_cleanup") { "__weak" }; "#;
     let res = run(&format!("{labels}#x minus #y"));
@@ -755,9 +754,9 @@ fn a_label_subtraction_subtracts_bodies() {
 /// `intersect` is empty with a note that the two labels come from
 /// different projects and share no symbol.
 ///
-/// Needs ST1b (the read; the sentence on `intersect` is decided, 2026-12-24).
+/// On from unit ST1b (the read; the sentence on `intersect` is decided,
+/// 2026-12-24).
 #[test]
-#[ignore = "needs ST1b: `minus`, `intersect` over labels of two projects"]
 fn labels_of_two_projects_share_no_symbol() {
     let res = run(
         r#"quiet @x project("linux") func("main"); quiet @y project("ucx") func("main"); #x minus #y"#,
@@ -787,13 +786,24 @@ fn labels_of_two_projects_share_no_symbol() {
 /// (80104..80110), cut or whole as the row budget has it (roadmap, case 25:
 /// its cut half is ST2's).  The oracle's whole answers:
 /// `reference_answer/set_cases.rs`.
+///
+/// Its whole half is on from unit ST1b; its cut half (the exact form, whose
+/// labels the row budget cuts) is ST2's:
+/// [`a_cut_label_of_bodies_on_the_left_of_minus_instances_is_a_lower_bound`].
 #[test]
-#[ignore = "needs ST1b (and ST2 for its cut half): the engine runs `minus`"]
 fn a_cut_label_of_bodies_on_the_left_of_minus_is_a_lower_bound() {
     let labels = r#"quiet @m func("init_module"); quiet file(g"/drivers/char/*") { has @n func("init_module") }; "#;
     let res = run_capped(&format!("{labels}#m minus #n"));
     assert_eq!(instances(&res), Vec::<i64>::new(), "{:?}", messages(&res));
     assert!(!says_incomplete(&res), "{:?}", messages(&res));
+}
+
+/// Case 25, its cut half: `#m minus instances(#n)` (ST2: a cut right side
+/// of `minus` tested per row).
+#[test]
+#[ignore = "needs ST2: a cut right side of `minus` tested per row"]
+fn a_cut_label_of_bodies_on_the_left_of_minus_instances_is_a_lower_bound() {
+    let labels = r#"quiet @m func("init_module"); quiet file(g"/drivers/char/*") { has @n func("init_module") }; "#;
     let res = run_capped(&format!("{labels}#m minus instances(#n)"));
     let drawn = instances(&res);
     assert!(!drawn.is_empty(), "{:?}", messages(&res));

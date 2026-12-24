@@ -415,6 +415,25 @@ fn a_plan_reads_each_operand_before_its_union() {
     );
 }
 
+/// A set step as it ran (unit ST1b): what each of its values held and its
+/// result, whole; and a cut right side of `minus`, whose step leaves the rows
+/// it would keep undecided.
+#[test]
+fn a_set_step_says_what_it_combined() {
+    explained(
+        "a_set_step_says_what_it_combined",
+        TEST_INPUT_ADVERSARIAL_CASES,
+        "quiet @x func(\"hyperv_cleanup\") { \"hv_set_msr\" };\nquiet @y func(\"hyperv_cleanup\") { \"__weak\" };\n#x minus instances(#y)",
+        None,
+    );
+    explained(
+        "a_cut_right_side_of_minus_leaves_rows_undecided",
+        TEST_INPUT_ADVERSARIAL_CASES,
+        "quiet @k func { \"kfree\" };\nquiet @m func(\"m2\" or \"m1\" or \"mutex_only_1\");\n#m minus #k",
+        Some(8),
+    );
+}
+
 /// [`explained`], two runs compared, then the snapshot.
 fn explained_compiled(name: &str, fixture: &str, query: &str, read_cap: Option<usize>) {
     explained_compiled_within(name, fixture, query, read_cap, None);

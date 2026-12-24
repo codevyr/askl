@@ -1,0 +1,106 @@
+askl explain
+query:
+   1 | quiet @k func { "kfree" };
+   2 | quiet @m func("m2" or "m1" or "mutex_only_1");
+   3 | #m minus #k
+
+== IR ==
+%1 = statement `quiet @k func { … }` line=1 : Set<Instance>
+     in       top
+     quiet
+     role     optional
+     own      `func` `@k`
+     relates  none
+     context  none
+%2 = statement `"kfree"` line=1 : Set<Instance>
+     in       %1
+     role     required why=start
+     own      `"kfree"`
+     relates  has|refs|declares|holds bare
+     context  none
+%3 = statement `quiet @m func("m2" or "m1" or "mutex_only_1")` line=2 : Set<Instance>
+     in       top
+     quiet
+     role     required why=start
+     own      `func` `("m2" or "m1" or "mutex_only_1")` `@m`
+     relates  none
+     context  none
+%4 = statement `#m minus #k` line=3 : Set<Instance>
+     in       top
+     role     required why=start
+     own      `#m` `#k`
+     relates  none
+     context  none
+%5 = operand %4 source=label text=`#m` from=%3 : Set<Symbol>
+%6 = operand %4 source=label text=`#k` from=%1 : Set<Symbol>
+%7 = minus %5 %6 by=symbols : Set<Instance>
+core %2
+core %3
+core %4
+
+== execution ==
+limits: read=8 keeps=80 probe=8 edge=0 symbols=0
+budgets: target=30000 extent=500000 all=10000 tests=48 depth=8
+
+preparation:
+%8 = read cached_read plain #bfc7f4e051b644ca nolimit
+
+start of %1:
+probes:
+%9 = probe %2 : Set<Instance, whole> 1
+%10 = read %2 step=probe:%9 cached_read plain #a79d9086557a578c nolimit
+placement:
+core %2 root=%2 why=cheapest rows=1
+R1 = read %2 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
+R2 = read %1 stage=after driver=kept from=%2 bodies : runtime
+own reads:
+%11 = read %2 step=own cached_read persistent #40fcba63cf0eafc8 limit=2 rows=1 : whole
+
+reads of %1:
+optional statements:
+%12 = read %1 step=after:%2 cached_read persistent #17adc25f033687c1 limit=9 rows=9 unordered : cut
+%13 = read %1 step=after:%2 cached_read persistent #7094a47168d73c64 limit=9 rows=0 : whole
+%14 = read %1 step=after:%2 cached_read persistent #9574ffec1edc5736 nolimit
+%15 = read %1 step=after:%2 cached_read persistent #cdf024ee0a87498e nolimit
+%16 = read %1 step=after:%2 cached_read persistent #ec6c7243fd91ff48 limit=10 rows=9 : whole
+%17 = read %1 step=after:%2 cached_read plain #455f43fc0dc60017 nolimit
+
+start of %3:
+probes:
+%18 = probe %3 : Set<Instance, whole> 3
+%19 = read %3 step=probe:%18 cached_read plain #116c5af6f36ed0d2 nolimit
+placement:
+core %3 root=%3 why=cheapest rows=3
+R3 = read %3 driver=own work=3/500000 kept=3 known=measured,measured actual=3 : whole
+own reads:
+%20 = read %3 step=own cached_read persistent #19fc846f193c5ff9 limit=4 rows=3 : whole
+
+start of %4:
+placement:
+core %4 root=%4 why=first
+R4 = read %4 driver=ids from=%5,%6 work=?/500000 kept=? known=unknown,unknown actual=0 : runtime
+     test %5 depth=1
+     test %6 depth=1
+
+reads of %4:
+given:
+%21 = read %4 step=given cached_read plain #45e74ba13766cd2a nolimit
+%22 = read %4 step=given cached_read plain #d4d68589ed2b8840 nolimit
+
+results:
+value %1 symbols=9 : Set<Instance, cut> 9
+value %2 symbols=1 : Set<Instance, whole> 1
+value %3 symbols=3 : Set<Instance, whole> 3
+value %4 symbols=0 : Set<Instance, cut> 0
+step %7 left=3 right=9 out=0 undecided=3 : cut
+
+after the statements:
+%23 = read %1 step=notices cached_read persistent #412557e003ded81e nolimit
+%24 = read %1 step=notices cached_read persistent #6014d17f03820340 nolimit
+%25 = read %1 step=notices cached_read plain #cb4ed148fb470185 nolimit
+
+answer:
+     totals instances=0 symbols=0 shown=0 references=0 edges=0 containment=0
+warnings:
+     Truncation line 1 `quiet @k func`: at least 9 symbols in `quiet @k func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops
+     Truncation line 3 `#m minus #k`: none found in `#m minus #k` within the read's limit; there may be some. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops

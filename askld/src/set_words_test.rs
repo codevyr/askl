@@ -8,7 +8,7 @@
 //! it runs, at the word.
 
 use crate::parser::parse;
-use crate::test_util::{run_query, run_query_err, TEST_INPUT_ADVERSARIAL_CASES};
+use crate::test_util::{run_query_err, TEST_INPUT_ADVERSARIAL_CASES};
 
 /// Labels the queries below use.
 const LABELS: &str = r#"@a "vfs_read"; @b "vfs_write"; "#;
@@ -273,47 +273,23 @@ fn union_with_nothing_before_it_offers_two_sources() {
     );
 }
 
-/// The refusal of `query` when it runs, and the text it stands at.
-fn refused_when_run(query: &str) -> (String, String) {
-    parse(query).unwrap_or_else(|e| panic!("`{query}` parses: {e}"));
-    match run_query_err(TEST_INPUT_ADVERSARIAL_CASES, query) {
-        Ok(_) => panic!("`{query}` must be refused when it runs"),
-        Err(e) => match e.downcast::<pest::error::Error<crate::parser::Rule>>() {
-            Ok(e) => place_of(query, e),
-            Err(e) => panic!("`{query}`: a refusal without a place: {e}"),
-        },
-    }
-}
-
-/// THE ENGINE REFUSES WHAT IT CANNOT RUN YET (until unit ST1b), at the
-/// word; `union` of whole sources runs as it did.
+/// THE ENGINE RUNS EVERY SET STEP THE LANGUAGE ACCEPTS (unit ST1b), over
+/// the labels of `LABELS`, but for the residue `set_steps_test` pins.
 #[test]
-fn the_engine_refuses_a_set_step_until_it_can_run_it() {
-    for (query, word) in [
-        ("#a minus #b", "minus"),
-        ("#a minus instances(#b)", "minus"),
-        ("#a intersect #b", "intersect"),
-        (r#""vfs_read" { all minus #a }"#, "minus"),
-        ("(#a minus #b) where func", "minus"),
+fn the_engine_runs_the_set_steps() {
+    for query in [
+        "#a minus #b",
+        "#a minus instances(#b)",
+        "#a intersect #b",
+        r#""vfs_read" { all minus #a }"#,
+        "(#a minus #b) where func",
+        "#a union (#b where func)",
+        "#a union #b",
     ] {
-        let (message, at) = refused_when_run(&format!("{LABELS}{query}"));
-        assert_eq!(
-            message,
-            format!("`{word}` is not supported yet: the engine cannot run it"),
-            "`{query}`"
-        );
-        assert_eq!(at, word, "`{query}`");
+        let query = format!("{LABELS}{query}");
+        parse(&query).unwrap_or_else(|e| panic!("`{query}` parses: {e}"));
+        if let Err(e) = run_query_err(TEST_INPUT_ADVERSARIAL_CASES, &query) {
+            panic!("`{query}` runs: {e}");
+        }
     }
-    let (message, at) = refused_when_run(&format!("{LABELS}#a union (#b where func)"));
-    assert_eq!(
-        message,
-        "`union` of a source filtered in its own parentheses is not supported yet: the engine \
-         cannot run it"
-    );
-    assert_eq!(at, "union");
-    let res = run_query(
-        TEST_INPUT_ADVERSARIAL_CASES,
-        &format!("{LABELS}#a union #b"),
-    );
-    assert!(!res.nodes.0.is_empty());
 }

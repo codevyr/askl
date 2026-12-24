@@ -281,6 +281,10 @@ pub struct CompiledFacts {
     /// them by their layers ([`super::given::Layered`]).  Those within the
     /// probe cap are in [`Self::given`].
     pub(crate) layered: HashMap<usize, super::given::Layered>,
+    /// The set statements of the request, by identity (unit ST1b): the
+    /// source test each is given its rows by, whether it is cut, and what
+    /// each of its steps combined ([`super::set_value`]).
+    pub set_values: HashMap<usize, super::set_value::SetValue>,
     /// Whether a materialised source's layers hold rows that pass its own
     /// words, from the read that gave them (unit C3): what its own read
     /// would have said "matched no symbols" from.

@@ -29,8 +29,8 @@
 //! [`NO`] is the queries of `no` (unit NO2), by hand.
 //!
 //! [`SET`] is the queries of the oracle's set steps (`set_cases.rs`, unit
-//! ST1a), by hand: those the engine does not run until ST1b are not
-//! compared until then (`agreement.rs`, one condition).
+//! ST1a; the engine runs them from unit ST1b), by hand, with the cases of
+//! unit ST1b (cut sides, chains, children, `symbol`, `where`, `no`).
 //!
 //! [`ADVERSARIAL`] is the thirty adversarial cases (`adversarial_test.rs`),
 //! each at the read cap of its tests (8) and uncapped, whether its unit has
@@ -1648,7 +1648,42 @@ pub(crate) const SET: &[Case] = &[
     Case { test: "set steps (unit ST1a: set_cases.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @a "vfs_read" or "vfs_write" or "kfree"; quiet @b "vfs_write"; (#a minus #b) where func"#, read_cap: Some(8), probe_cap: None },
     Case { test: "set steps (unit ST1a: set_cases.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @a "vfs_read" or "vfs_write" or "kfree"; quiet @b "vfs_write"; (#a minus #b) where func"#, read_cap: None, probe_cap: None },
     Case { test: "set steps (unit ST1a: set_cases.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @a "vfs_read" or "vfs_write" or "kfree"; quiet @b "vfs_write"; #a union (#b where func)"#, read_cap: Some(8), probe_cap: None },
-    Case { test: "set steps (unit ST1a: set_cases.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @a "vfs_read" or "vfs_write" or "kfree"; quiet @b "vfs_write"; #a union (#b where func)"#, read_cap: None, probe_cap: None },
+    Case { test: "set steps (unit ST1a: set_cases.rs)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @a "vfs_read" or "vfs_write" or "kfree"; quiet @b "vfs_write"; #a union (#b where func)"#, read_cap: None, probe_cap: None },    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @k func { "kfree" }; quiet @m func(g"m*"); #m minus #k"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @k func { "kfree" }; quiet @m func(g"m*"); #m minus #k"#, read_cap: None, probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @k func { "kfree" }; quiet @m func("m2" or "m1" or "mutex_only_1"); #m minus #k"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @k func { "kfree" }; quiet @m func("m2" or "m1" or "mutex_only_1"); #m minus #k"#, read_cap: None, probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @k func { "kfree" }; quiet @m func(g"m*"); #m minus instances(#k)"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @k func { "kfree" }; quiet @m func(g"m*"); #m minus instances(#k)"#, read_cap: None, probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @k func { "kfree" }; quiet @m func("m3"); #k minus #m"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @k func { "kfree" }; quiet @m func("m3"); #k minus #m"#, read_cap: None, probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @k func { "kfree" }; quiet @m func(g"m*"); #m intersect #k"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @k func { "kfree" }; quiet @m func(g"m*"); #m intersect #k"#, read_cap: None, probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @k func { "kfree" }; quiet @m func(g"m*"); #k intersect #m"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @k func { "kfree" }; quiet @m func(g"m*"); #k intersect #m"#, read_cap: None, probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @k func { "kfree" }; quiet @m func(g"m*"); func("m1" or "m2") { #m minus #k }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @k func { "kfree" }; quiet @m func(g"m*"); func("m1" or "m2") { #m minus #k }"#, read_cap: None, probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @k func { "kfree" }; quiet @m func(g"m*"); func("m2" or "m1" or "mutex_only_1") { no (#m minus #k) }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @k func { "kfree" }; quiet @m func(g"m*"); func("m2" or "m1" or "mutex_only_1") { no (#m minus #k) }"#, read_cap: None, probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @k func { "kfree" }; quiet @m func(g"m*"); func("m2" or "m1" or "mutex_only_1") { no (#m intersect #k) }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @k func { "kfree" }; quiet @m func(g"m*"); func("m2" or "m1" or "mutex_only_1") { no (#m intersect #k) }"#, read_cap: None, probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @x func("hyperv_cleanup") { "hv_set_msr" }; quiet @y func("hyperv_cleanup") { "__weak" }; (#x minus #y) symbol"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @x func("hyperv_cleanup") { "hv_set_msr" }; quiet @y func("hyperv_cleanup") { "__weak" }; (#x minus #y) symbol"#, read_cap: None, probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @x func("hyperv_cleanup") { "hv_set_msr" }; quiet @y func("hyperv_cleanup") { "__weak" }; (#x intersect #y) symbol"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @x func("hyperv_cleanup") { "hv_set_msr" }; quiet @y func("hyperv_cleanup") { "__weak" }; (#x intersect #y) symbol"#, read_cap: None, probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @x func("hyperv_cleanup") { "hv_set_msr" }; quiet @y func("hyperv_cleanup") { "__weak" }; (#x minus instances(#y)) where func"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @x func("hyperv_cleanup") { "hv_set_msr" }; quiet @y func("hyperv_cleanup") { "__weak" }; (#x minus instances(#y)) where func"#, read_cap: None, probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @x func("hyperv_cleanup") { "hv_set_msr" }; quiet @y func("hyperv_cleanup") { "__weak" }; (#x union #y) minus instances(#y)"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @x func("hyperv_cleanup") { "hv_set_msr" }; quiet @y func("hyperv_cleanup") { "__weak" }; (#x union #y) minus instances(#y)"#, read_cap: None, probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @x func("hyperv_cleanup") { "hv_set_msr" }; quiet @y func("hyperv_cleanup") { "__weak" }; #x minus (#y where func)"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @x func("hyperv_cleanup") { "hv_set_msr" }; quiet @y func("hyperv_cleanup") { "__weak" }; #x minus (#y where func)"#, read_cap: None, probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet "vfs_write" { @w func }; "vfs_read" { (all minus #w) where func }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet "vfs_write" { @w func }; "vfs_read" { (all minus #w) where func }"#, read_cap: None, probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet "vfs_write" { @w func }; quiet @r "vfs_read"; "vfs_read" { all minus #w minus #r }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet "vfs_write" { @w func }; quiet @r "vfs_read"; "vfs_read" { all minus #w minus #r }"#, read_cap: None, probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet "vfs_write" { @w func }; "vfs_read" { #w intersect #w { } }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet "vfs_write" { @w func }; "vfs_read" { #w intersect #w { } }"#, read_cap: None, probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @a func(g"vfs_*"); quiet @b func("vfs_read"); quiet @c func("vfs_write"); #a minus (#b union #c)"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "set steps (unit ST1b)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"quiet @a func(g"vfs_*"); quiet @b func("vfs_read"); quiet @c func("vfs_write"); #a minus (#b union #c)"#, read_cap: None, probe_cap: None },
 ];
 
 /// The queries of the oracle's tests of the law and of what a statement

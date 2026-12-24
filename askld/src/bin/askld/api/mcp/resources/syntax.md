@@ -41,7 +41,7 @@ statements; a `{` must be on the same line as its words to attach.
   Inside a scope `or` versus `;` is the contrast: `X { A or B }` disjoins,
   `X { A ; B }` conjoins. See Scopes.
 
-## Sources — `where`, `union`, `all`, `quiet`
+## Sources — `where`, `union`, `minus`, `intersect`, `all`, `quiet`
 - A **source** is a set fixed before any candidate is looked at: a label use
   `#x` (what the statement labelled `@x` selected, also `use("x")`),
   `search("…")`, `loc("file", line)`, `layer { }`, and `all` (the whole
@@ -68,6 +68,56 @@ statements; a `{` must be on the same line as its words to attach.
 - **Parentheses where `union` meets `where`**: `(#x union #y) where func`;
   `#x union #y where func` is an error. A filtered source in parentheses is
   that source: `(#x where func)`.
+- **The set steps `union`, `minus`, `intersect`** combine sources by their
+  rows; a set expression is the head of its statement, so its other words
+  (`where`, `symbol`, a relationship word, `some`, `no`) and its braces act
+  on the result: `quiet @all func(g"vfs_*"); quiet @k func { "kfree" };
+  #all minus #k`.
+  - `#a minus #b`: the rows of `a` whose symbol is not among `b`'s.
+    `#a intersect #b`: the rows of `a` and of `b` whose symbol is among the
+    other's (either order gives the same). They compare **symbols**: a row
+    stays or goes with every row of its symbol.
+  - `#a minus instances(#b)`, `#a intersect instances(#b)` compare exact
+    instances: the rows of `a` that are not rows of `b`, the rows in both.
+    `instances( )` stands on the right side only.
+  - Two different set words need parentheses: `(#a minus #b) union #c` or
+    `#a minus (#b union #c)`; one word chains, `#a minus #b minus #c` read
+    left to right. An operand filtered in its own parentheses is filtered
+    alone: `#a union (#b where func)`.
+  - In braces, `all` is what the parent relates to, and is written only left
+    of `minus`: `"vfs_read" { all minus #w }` lists what vfs_read relates to
+    outside `w`. A set expression in braces is a statement like any other,
+    required when it holds a start (`minus` by its left side, `union` by
+    every operand, `intersect` by either): `"a" { #x minus #y }` keeps `a`
+    only when one of its relations is in the result.
+  - By symbol is not by name: the same function in two projects is two
+    symbols, and a `search` match is a symbol of its own. Sides that can
+    share no symbol say so: "`#x` and `#y` come from different projects
+    (`linux`, `ucx`) and share no symbol, so `intersect` keeps none" (or
+    "…, so `minus` removed nothing").
+  - An empty `minus` whose exact form keeps rows says so: "every symbol in
+    `#x` is also in `#y`, so `minus` keeps none. `#y` holds other instances
+    of them: write `#x minus instances(#y)` to remove only the same
+    instances."
+  - A set step asks nothing of its rows, which `no` does: `#all minus #k`
+    keeps a function that is only declared (its symbol is not in `k`),
+    while `func(g"vfs_*") { no "kfree" }` does not keep it (it cannot be
+    asked). An operand whose own statement left something out keeps its
+    own notice; the step adds none.
+  - A cut operand: a cut left side of `minus`, or a cut operand of `union`
+    or `intersect`, gives a lower bound ("at least"). A cut RIGHT side of
+    `minus` cannot say what is absent from it: the rows it would keep are
+    undecided, none is kept, and the answer says it is incomplete. Narrow
+    the right side's statement so that it is read whole.
+  - The refusals, each with what to write: two set words without
+    parentheses; `{ minus #x }` (write `all minus #x`); `all` in braces
+    elsewhere (write its tests alone, `{ func }`); a test as an operand
+    (`#x minus func` → `#x where not func`); a statement as an operand
+    (label it: `quiet @k func { "kfree" }`, then `#a minus #k`); `symbol` on
+    one operand (`(#x union #y) symbol`); `instances( )` on the left. Not
+    run yet: two `search` / `loc` / `layer { }` operands in one expression
+    that compares (label one first), and a step that would compare the
+    symbols of `all` in braces.
 - A match of `search` is a symbol of its own, never a function:
   `search("a") where func` is an error; the functions holding a match are
   `func { has search("a") }`.

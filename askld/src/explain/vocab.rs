@@ -249,6 +249,7 @@ tokens! {
         Unplaced => "unplaced", "the instructions the placement left unplaced because their core stopped";
         Stop => "stop", "a statement the placement cannot read, and why";
         Value => "value", "a statement's value: the instances it selected in the end";
+        Step => "step", "a set step as it ran: how many symbols its two values held (left=, right=) and its result (out=), ? where they were not read, and whether the result is whole or cut";
         Totals => "totals", "the size of the engine's answer: its instances and symbols before the request's symbol cap, how many symbols it shows, and the references, edges and containment read among those; before the listing cap";
         Edgecapped => "edgecapped", "how many shown symbols have more out-edges to shown symbols than the edge cap";
         Request => "request", "the request's wall time, and what its statements took summed (they may overlap)";
@@ -497,6 +498,10 @@ tokens! {
         In => "in", "the statement it is reached from";
         Edge => "edge", "on a condition, the relationship words its test admits; under limits:, the edge cap per symbol (0: none)";
         Visits => "visits", "the row types its read visits";
+        Left => "left", "on a set step, how many symbols its first value held";
+        Right => "right", "on a set step, how many symbols its second value held";
+        Out => "out", "on a set step, how many symbols its result held";
+        Undecided => "undecided", "on a set step, how many symbols of its first value it left undecided and did not keep (n+: at least n): its second value is the right side of minus and was cut, so absence from it is unknown; the result is cut";
         Source => "source", "where its rows come from";
         Text => "text", "the source as written";
         By => "by", "what a set step compares a row by";

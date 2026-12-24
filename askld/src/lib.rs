@@ -103,6 +103,8 @@ mod removed_words_test;
 #[cfg(test)]
 mod required_test;
 #[cfg(test)]
+mod set_steps_test;
+#[cfg(test)]
 mod set_words_test;
 #[cfg(test)]
 mod sources_test;

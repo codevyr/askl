@@ -212,7 +212,7 @@ pub(crate) use labels::Held;
 mod set_expression;
 mod source;
 pub(crate) mod words;
-pub use self::set_expression::{SetExpression, SetWord};
+pub use self::set_expression::{unparenthesised, SetExpression, SetWord};
 #[cfg(test)]
 pub(crate) use self::words::{words, WordKind};
 
@@ -1070,7 +1070,36 @@ pub(crate) async fn find_symbol_by_instance_id(
     bound: ReadBound,
     eph: &EphContext,
 ) -> Result<Selection> {
+    find_symbol_by_instance_id_and(
+        index,
+        predicate,
+        None,
+        instances,
+        parent_scope,
+        children_scope,
+        demands,
+        bound,
+        eph,
+    )
+    .await
+}
+
+/// [`find_symbol_by_instance_id`], the rows also passing `source`: a set
+/// statement's source test (unit ST1b), which a derive renders wider.
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn find_symbol_by_instance_id_and(
+    index: &Index,
+    predicate: &StatementPredicate,
+    source: Option<&CompositeFilter>,
+    instances: &Vec<SymbolInstanceId>,
+    parent_scope: ScopeContext,
+    children_scope: ScopeContext,
+    demands: FamilyDemands,
+    bound: ReadBound,
+    eph: &EphContext,
+) -> Result<Selection> {
     let mut parts: Vec<CompositeFilter> = predicate.filter_parts().to_vec();
+    parts.extend(source.cloned());
     parts.push(CompositeFilter::leaf(SymbolInstanceIdMixin::new(instances)));
     let filter = NodePredicate::and(parts);
     // The ids are what a read kept to the read cap chose (unit U2): their

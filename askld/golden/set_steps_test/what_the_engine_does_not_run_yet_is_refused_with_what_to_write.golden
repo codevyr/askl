@@ -1,0 +1,34 @@
+# golden answers of set_steps_test::what_the_engine_does_not_run_yet_is_refused_with_what_to_write; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact set_steps_test::what_the_engine_does_not_run_yet_is_refused_with_what_to_write ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    search("vfs") minus search("kfree")
+error:
+     --> 1:1
+      |
+    1 | search("vfs") minus search("kfree")
+      | ^---------------------------------^
+      |
+      = `search("vfs") minus search("kfree")` compares two materialised sources, whose rows are not told apart yet: label one of them first (`quiet @s search("…")`) and write `#s`
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 2
+funnel: roots=all
+query:
+    quiet @a func("vfs_write"); quiet @b func("kfree"); "vfs_read" { #a intersect (all minus #b) }
+error:
+     --> 1:69
+      |
+    1 | quiet @a func("vfs_write"); quiet @b func("kfree"); "vfs_read" { #a intersect (all minus #b) }
+      |                                                                     ^-------^
+      |
+      = `intersect` compares the symbols of `all minus #b`, what the parent relates to, which are not read by themselves yet: write `all` only as the left side of `minus` here
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

@@ -82,7 +82,7 @@ use crate::execution_context::selector_state_with;
 use crate::plan::place::{Driver, Stage};
 use crate::plan::{Ir, Placed, Value};
 use crate::statement::compiled::{at_least, symbols_shown};
-use crate::verb::{find_symbol_by_instance_id, LeftOut};
+use crate::verb::{find_symbol_by_instance_id_and, LeftOut};
 use index::db_diesel::Traversal;
 use index::db_diesel::{CapOutcome, ChildKeeps, CoreRead, Drivers, Index, WalkBudgets};
 
@@ -233,11 +233,21 @@ pub(crate) async fn read(
     statement: &Statement,
     from: &FromNeighbour,
     antijoin: Option<&CoreRead>,
+    set: Option<&super::set_value::SetValue>,
     index: &Index,
     eph: &EphContext,
 ) -> Result<ReadFrom, pest::error::Error<Rule>> {
     let predicate = statement.predicate();
+    // A set statement's rows are those of its source test (unit ST1b): `{
+    // all minus #x }` lists what the parent relates to outside x.
     let test = predicate.fused().unwrap_or(predicate.conjunction());
+    let with_set = set.map(|set| {
+        NodePredicate::and(vec![
+            predicate.conjunction().filter().clone(),
+            set.test.clone(),
+        ])
+    });
+    let test = with_set.as_ref().unwrap_or(test);
     let derived = match from.at {
         Neighbour::Parent => {
             let traversal = match from.mode {
@@ -306,9 +316,10 @@ pub(crate) async fn read(
         ids = kept.ids.ids().to_vec();
         undecided = rows.undecided;
     }
-    let mut selection = find_symbol_by_instance_id(
+    let mut selection = find_symbol_by_instance_id_and(
         index,
         predicate,
+        set.map(|set| &set.test),
         &ids,
         from.parent_scope.clone(),
         from.children_scope.clone(),
@@ -323,7 +334,7 @@ pub(crate) async fn read(
     // from it whatever the read found (a neighbour with not every instance read too).  Of
     // a whole neighbour, the read says what it found missing (unit D1):
     // symbols, or, every symbol found, rows of some of them.
-    if from.rows.is_cut() || outcome == CapOutcome::Cut {
+    if from.rows.is_cut() || outcome == CapOutcome::Cut || set.is_some_and(|set| set.cut) {
         selection.mark_cut();
     } else if outcome == CapOutcome::InPart {
         selection.mark_not_every_instance_read();
@@ -509,13 +520,19 @@ pub(super) async fn read_optional_statements(
             .iter()
             .position(|r| r.2 != level)
             .map_or(reads.len(), |n| at + n);
-        let mut prepared: Vec<(Rc<Statement>, Issuer, FromNeighbour, Option<CoreRead>)> =
-            Vec::new();
+        #[allow(clippy::type_complexity)]
+        let mut prepared: Vec<(
+            Rc<Statement>,
+            Issuer,
+            FromNeighbour,
+            Option<CoreRead>,
+            Option<super::set_value::SetValue>,
+        )> = Vec::new();
         for &(v, n, _) in &reads[at..end] {
             let statement = &statements[v - 1];
             let neighbour = &statements[n - 1];
             debug_assert!(
-                statement.command().is_unit(),
+                statement.command().is_unit() || super::set_value::is_set_statement(statement),
                 "an optional statement has unit selectors only: `{}`",
                 statement.command().span().as_str()
             );
@@ -525,20 +542,34 @@ pub(super) async fn read_optional_statements(
                     step: Step::After(statement_key(neighbour)),
                 };
                 let antijoin = antijoin_read(plan, statements, v, ctx);
-                prepared.push((statement.clone(), issuer, from, antijoin));
+                let set = ctx
+                    .compiled
+                    .set_values
+                    .get(&statement_key(statement))
+                    .cloned();
+                prepared.push((statement.clone(), issuer, from, antijoin, set));
             }
         }
         let eph = ctx.eph.clone();
-        let futs = prepared.iter().map(|(statement, issuer, from, antijoin)| {
-            Box::pin(issued_for(
-                *issuer,
-                read(statement, from, antijoin.as_ref(), &cfg.index, &eph),
-            ))
-        });
+        let futs = prepared
+            .iter()
+            .map(|(statement, issuer, from, antijoin, set)| {
+                Box::pin(issued_for(
+                    *issuer,
+                    read(
+                        statement,
+                        from,
+                        antijoin.as_ref(),
+                        set.as_ref(),
+                        &cfg.index,
+                        &eph,
+                    ),
+                ))
+            });
         let results = futures::future::join_all(futs).await;
         // Check every result before applying any: no partial state on error.
         let results = results.into_iter().collect::<Result<Vec<_>, _>>()?;
-        for ((statement, issuer, _, antijoin), result) in prepared.iter().zip(results) {
+        for ((statement, issuer, _, antijoin, _), result) in prepared.iter().zip(results) {
             // What its `no` children tested is not shown (choice 7).
             if let Some(antijoin) = antijoin {
                 for t in super::compiled::tested_under_no(&antijoin.root) {

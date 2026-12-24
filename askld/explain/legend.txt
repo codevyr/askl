@@ -19,6 +19,7 @@ legend:
      op    request              the request's wall time, and what its statements took summed (they may overlap)
      op    slow                 one of the SQL statements that took longest
      op    statement            a statement of the query, numbered in pre-order: its own words, the line they start on, its row type
+     op    step                 a set step as it ran: how many symbols its two values held (left=, right=) and its result (out=), ? where they were not read, and whether the result is whole or cut
      op    stop                 a statement the placement cannot read, and why
      op    test                 an instruction fused into the read above as a test, nested depth= levels down
      op    totals               the size of the engine's answer: its instances and symbols before the request's symbol cap, how many symbols it shows, and the references, edges and containment read among those; before the listing cap
@@ -89,15 +90,18 @@ legend:
      key   known=guess          only a guess: no upper end and no lower end above zero; never checked
      key   known=measured       exactly: counted, or read whole
      key   known=unknown        nothing is known of it
+     key   left=                on a set step, how many symbols its first value held
      key   limit=               the limit its rows are compared with: as many rows as the limit means it was cut
      key   line=                the line of the query it is written on, as numbered under query:
      key   lines=               the conditions that join the statements of the core
      key   neighbour=           the statement the fact names
+     key   out=                 on a set step, how many symbols its result held
      key   per=                 how many rows one row may read per arm
      key   probe=               the probe cap, in symbols: a probe resolves a statement of at most this many symbols whose rows fit 10 × this
      key   read=                the read cap, in symbols: every read that keeps a statement's rows (its own read, a compiled core's, a derive's) keeps the rows of at most this many symbols, every row of each, within keeps= rows; past the cap in symbols it is cut, past keeps= with every symbol found not every instance of them is read (a derive, which counts its symbols over rows read to keeps=, is cut)
      key   receiver=            the statement the fact is said on
      key   references=          how many references
+     key   right=               on a set step, how many symbols its second value held
      key   root=                the statement the core is read from
      key   rows=                how many rows: on a placed core, its root's; on a read, how many it returned (?: it never returned)
      key   shown=               how many of the answer's symbols it shows under the symbol cap
@@ -133,6 +137,7 @@ legend:
      key   text=                the source as written
      key   took=                how long it took
      key   total=               how many rows all rows together may read per arm
+     key   undecided=           on a set step, how many symbols of its first value it left undecided and did not keep (n+: at least n): its second value is the right side of minus and was cut, so absence from it is unknown; the result is cut
      key   unfinished=          how many never finished
      key   visits=              the row types its read visits
      key   walked=              on a placed read, how many rows each arm of the executed read walked, in the form of work= (per arm, in order, rows/budget): n exactly, l.. at least l when the walk stopped at its budget (l is the budget plus one), ? where the read walked nothing to a budget on that arm (a statement given by id, a leaf tested per row); printed only when some arm walked

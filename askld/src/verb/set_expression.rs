@@ -23,12 +23,12 @@
 //! right (`#a minus #b minus #c` is `(#a minus #b) minus #c`; `union` and
 //! `intersect` give one result under either grouping).
 //!
-//! THE ENGINE RUNS `union` OF UNFILTERED SOURCES ONLY, until unit ST1b reads
-//! the others ([`SetExpression::not_run_yet`]): every source of a union is
-//! a selector of the statement and the statement's filter is every
-//! source's, which is what a union of whole sources means.  A `minus`, an
-//! `intersect`, and a source filtered in its own parentheses as an operand
-//! (`#x union (#y where func)`) need a value per operand.
+//! THE ENGINE RUNS THEM (unit ST1b, `crate::statement::set_value`): a
+//! `union` of unfiltered sources as before, every source a selector of the
+//! statement under the statement's filter; a `minus`, an `intersect`, and a
+//! source filtered in its own parentheses as an operand (`#x union (#y where
+//! func)`) need a value per operand ([`SetExpression::needs_values`]), each
+//! read first, then combined, the result the statement's source.
 
 use crate::span::Span;
 use index::db_diesel::CompositeFilter;
@@ -89,46 +89,59 @@ pub enum SetExpression {
 }
 
 impl SetExpression {
-    /// The first step, in the order written, that the engine cannot run yet,
-    /// and what it says of it.  `None`: a union of unfiltered sources, or a
-    /// single source.
-    pub fn not_run_yet(&self) -> Option<(Span, String)> {
+    /// Whether the statement needs a value per operand (unit ST1b): a step
+    /// that compares (`minus`, `intersect`), or an operand filtered in its
+    /// own parentheses.  A `union` of unfiltered sources does not: every
+    /// source of it is a selector of the statement, read under the
+    /// statement's filter, which is what a union of whole sources means.
+    pub fn needs_values(&self) -> bool {
         match self {
-            SetExpression::Operand { .. } => None,
-            SetExpression::Filtered { inner, .. } => inner.not_run_yet(),
+            SetExpression::Operand { .. } => false,
+            SetExpression::Filtered { .. } => true,
+            SetExpression::Step {
+                word, left, right, ..
+            } => *word != SetWord::Union || left.needs_values() || right.needs_values(),
+        }
+    }
+
+    /// Whether it compares (`minus` or `intersect` somewhere).
+    pub fn compares(&self) -> bool {
+        match self {
+            SetExpression::Operand { .. } => false,
+            SetExpression::Filtered { inner, .. } => inner.compares(),
+            SetExpression::Step {
+                word, left, right, ..
+            } => *word != SetWord::Union || left.compares() || right.compares(),
+        }
+    }
+
+    /// The expression as written (a step's operands as written, a nested
+    /// step in parentheses).
+    pub fn text(&self) -> String {
+        match self {
+            SetExpression::Operand { text, .. } | SetExpression::Filtered { text, .. } => {
+                text.clone()
+            }
             SetExpression::Step {
                 word,
-                at,
                 left,
                 right,
+                instances,
                 ..
             } => {
-                if let Some(found) = left.not_run_yet() {
-                    return Some(found);
-                }
-                if *word != SetWord::Union {
-                    return Some((
-                        at.clone(),
-                        format!(
-                            "`{}` is not supported yet: the engine cannot run it",
-                            word.word()
-                        ),
-                    ));
-                }
-                if let Some(found) = right.not_run_yet() {
-                    return Some(found);
-                }
-                [left, right]
-                    .into_iter()
-                    .any(|side| matches!(**side, SetExpression::Filtered { .. }))
-                    .then(|| {
-                        (
-                            at.clone(),
-                            "`union` of a source filtered in its own parentheses is not \
-                             supported yet: the engine cannot run it"
-                                .to_string(),
-                        )
-                    })
+                let side = |e: &SetExpression, chain: bool| match e {
+                    SetExpression::Step { word: w, .. } if !(chain && w == word) => {
+                        format!("({})", e.text())
+                    }
+                    _ => e.text(),
+                };
+                let right = side(right, false);
+                let right = if *instances {
+                    format!("instances({})", unparenthesised(&right))
+                } else {
+                    right
+                };
+                format!("{} {} {right}", side(left, true), word.word())
             }
         }
     }
@@ -159,5 +172,30 @@ impl SetExpression {
     /// Whether it is one step at least (not a single source).
     pub fn is_step(&self) -> bool {
         matches!(self, SetExpression::Step { .. })
+    }
+}
+
+/// `text` without the parentheses around the whole of it, if it has them.
+pub fn unparenthesised(text: &str) -> &str {
+    let inner = text.strip_prefix('(').and_then(|t| t.strip_suffix(')'));
+    match inner {
+        // The two parentheses must be a pair: `(a) union (b)` keeps its own.
+        Some(inner) => {
+            let mut depth = 0i32;
+            for c in inner.chars() {
+                match c {
+                    '(' => depth += 1,
+                    ')' => {
+                        depth -= 1;
+                        if depth < 0 {
+                            return text;
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            inner
+        }
+        None => text,
     }
 }

@@ -252,6 +252,13 @@ impl Held {
         self.cut || (!marked && self.not_every_instance_read)
     }
 
+    /// The symbols of all it holds, each once: what a set step compares it
+    /// by (unit ST1b).  Every symbol unless it is cut in symbols
+    /// ([`Self::cut`] with `marked`).
+    pub(crate) fn symbols(&self) -> Vec<SymbolId> {
+        index::db_diesel::canonical_ids(self.symbols.iter().copied())
+    }
+
     /// Whether it holds nothing.
     pub(crate) fn is_empty(&self) -> bool {
         self.symbols.is_empty()

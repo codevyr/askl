@@ -45,6 +45,7 @@ pub(crate) mod predicate;
 pub(crate) mod probe;
 pub(crate) mod role;
 mod scope_helpers;
+pub(crate) mod set_value;
 pub mod shown;
 pub(crate) mod staged;
 mod under_no;
@@ -995,6 +996,12 @@ impl Statement {
                 ctx.eph.push_materialisation(&tree_materialisation);
             }
 
+            // ---- The set steps (unit ST1b): each set statement's operands
+            // are read and combined into its source test, before its tree is
+            // probed and placed: its labels are earlier trees', answered
+            // whole, and its layers are made. ----
+            set_value::compute_tree(ctx, cfg, &tree).await?;
+
             // ---- Phase P: cardinality probes, concurrent, under
             // tree-complete visibility (see `probe`). ----
             let statements: Vec<Rc<Statement>> =
@@ -1037,6 +1044,13 @@ impl Statement {
             let mut pending: Vec<PendingRead<'_>> = Vec::new();
             for m in staged {
                 let (layer_ids, warnings) = (m.layer_ids, m.warnings);
+                // A set statement is given its rows by its source test
+                // ([`set_value`], [`given`]): no own read.  What its layers
+                // said (a `search` cut at its limit) is its own.
+                if set_value::is_set_statement(&m.statement) {
+                    m.statement.get_state_mut().warnings.extend(warnings);
+                    continue;
+                }
                 // A statement of a compiled core: the compiled read gives its
                 // rows, and what its own read would have said is said from
                 // wave 0 ([`compiled::own_words_matched`]).  Its own read is
@@ -1230,10 +1244,10 @@ impl Statement {
         // records.
         let (statements, ir, _) = crate::plan::build::of_query(self)?;
         ctx.ir = Some(ir);
-        // NOT RUN UNTIL UNIT ST1b: `minus`, `intersect` and an operand
-        // filtered in its own parentheses have no read yet.  A query that
-        // passed every refusal of the language is refused here, after the IR
-        // is built (so `explain` prints it), at the word.
+        // NOT RUN YET (the residue of unit ST1a's refusal; unit ST1b runs
+        // the rest, [`set_value`]): a query that passed every refusal of the
+        // language is refused here, after the IR is built (so `explain`
+        // prints it), at the words it is about.
         if let Some((at, message)) = not_run_yet(&statements) {
             return Err(pest::error::Error::new_from_span(
                 pest::error::ErrorVariant::CustomError { message },
@@ -1862,16 +1876,10 @@ fn implicit_reference(
     })
 }
 
-/// The first set step, in the order written, that the engine cannot run
-/// until unit ST1b, and what it says of it
-/// ([`crate::verb::SetExpression::not_run_yet`]).  The agreement test does
-/// not compare such a query, by this one condition.
+/// The first set step, in the order written, that the engine does not run
+/// yet, and what it says of it ([`set_value::not_run_yet`]).
 pub(crate) fn not_run_yet(statements: &[Rc<Statement>]) -> Option<(crate::span::Span, String)> {
-    statements.iter().find_map(|s| {
-        s.command()
-            .set_expression()
-            .and_then(|expression| expression.not_run_yet())
-    })
+    set_value::not_run_yet(statements)
 }
 
 /// What law 8 reads of each statement ([`core::CoreRecord`]), in the order

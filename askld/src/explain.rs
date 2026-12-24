@@ -1620,6 +1620,44 @@ impl Execution<'_> {
                 kv(Key::Symbols, symbols.len()),
                 set_value("Instance", cut, len)
             );
+            // What each of its set steps combined (unit ST1b), in the order
+            // the IR numbers them.
+            if let Some(value) = ctx
+                .compiled
+                .set_values
+                .get(&crate::execution_context::statement_key(statement))
+            {
+                let numbers = ir.ir.instructions().iter().filter_map(|n| match &n.op {
+                    crate::plan::Op::SetStep(step) if step.statement == i + 1 => Some(n.value),
+                    _ => None,
+                });
+                let count = |n: Option<usize>| n.map_or("?".to_string(), |n| n.to_string());
+                for (number, step) in numbers.zip(&value.steps) {
+                    use crate::statement::set_value::StepState;
+                    let (undecided, mode) = match step.state {
+                        StepState::Whole => (String::new(), Mode::Whole),
+                        StepState::Cut => (String::new(), Mode::Cut),
+                        StepState::Undecided { symbols, at_least } => (
+                            format!(
+                                " {}",
+                                kv(
+                                    Key::Undecided,
+                                    format!("{symbols}{}", if at_least { "+" } else { "" })
+                                )
+                            ),
+                            Mode::Cut,
+                        ),
+                    };
+                    let _ = writeln!(
+                        results,
+                        "{} %{number} {} {} {}{undecided} : {mode}",
+                        Op::Step,
+                        kv(Key::Left, count(step.left)),
+                        kv(Key::Right, count(step.right)),
+                        kv(Key::Out, count(step.out)),
+                    );
+                }
+            }
         }
         if !results.is_empty() {
             let _ = write!(out, "\nresults:\n{results}");

@@ -265,10 +265,9 @@
 //! and a query the engine refuses when it parses it.  The forms the parser
 //! still refuses (`and` / `not` on relationship words) never reach it; nor
 //! does `or` across a type and a relationship word.  `minus` and
-//! `intersect` are answered (point 10), although the engine refuses them
-//! when it runs until unit ST1b; a set step other than `union` over a
+//! `intersect` are answered (point 10); a set step other than `union` over a
 //! layer's rows is not (the rows of one statement's layers are not told
-//! apart by operand).
+//! apart by operand, and the engine runs one only beside other sources).
 //!
 //! Two statements can share the span the answer names them by (`{ { } }`,
 //! braces that hold only a `context` line); a comparison by span then
