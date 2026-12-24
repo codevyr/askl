@@ -34,13 +34,12 @@
 //!   statement seeds a neighbour with no rows and never narrows one that has
 //!   them.
 //!
-//! OPEN (L4): `all` inside braces would be the default written out (what
-//! the parent relates to), so it would be optional (`reference-draft-4.md`
-//! §5: "A child that is a source is a condition, except `all`"); it is
-//! refused in braces today (`verb/generic/mod.rs`, OPEN (L1b)), so every
-//! source that can stand in braces names a start, and this module does not
-//! yet need the exception.  The unit that lets `all` into braces (A11, as
-//! the left side of `minus`) adds it here.
+//! A SET EXPRESSION HOLDS A START (`28-lens-d.md` L5, unit ST1a): `union`
+//! when every operand does, `minus` when its left side does, `intersect`
+//! when either does ([`crate::verb::SetExpression::holds_a_start`]).  `all`
+//! in braces is what the parent relates to and holds none, so `{ all minus
+//! #x }` is a listing (`DECISIONS.md` §4j working choice 9); every other
+//! source names a start.
 
 use super::core::{core_roles, CoreRecord, Role};
 use super::ChildKind;
@@ -53,11 +52,18 @@ pub(crate) fn word_names_a_start(verb: &dyn Verb) -> bool {
     verb.is_source() || verb.anchor_kind() == Some(AnchorKind::Name) || verb.has_name_constraint()
 }
 
-/// Whether the statement's words name a start: a name, a glob or a source.
+/// Whether the statement's words name a start: a name, a glob, or a source
+/// expression that holds one.
 pub(crate) fn names_a_start(command: &Command) -> bool {
-    command
-        .all_verbs()
-        .any(|verb| word_names_a_start(verb.as_ref()))
+    let Some(expression) = command.set_expression() else {
+        return command
+            .all_verbs()
+            .any(|verb| word_names_a_start(verb.as_ref()));
+    };
+    expression.holds_a_start(&|_| true)
+        || command
+            .all_verbs()
+            .any(|verb| !verb.is_source() && word_names_a_start(verb.as_ref()))
 }
 
 /// Whether a statement starts something: it names a start, or it is

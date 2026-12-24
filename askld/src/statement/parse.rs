@@ -6,7 +6,7 @@ use crate::parser_context::ParserContext;
 use crate::scope::{build_scope, EmptyScope, Scope};
 use crate::span::Span;
 use crate::verb::{
-    build_compound_filter, never_matches, two_of_a_kind, union_meets_where, where_needs_a_source,
+    build_compound_filter, never_matches, set_meets_where, two_of_a_kind, where_needs_a_source,
     where_takes_tests, Place, WrittenTerm,
 };
 use index::db_diesel::CompositeFilter;
@@ -755,6 +755,27 @@ fn refuse_what_sources_refuse(
     let sources: Vec<usize> = (0..terms.len())
         .filter(|&i| terms[i].source.is_some())
         .collect();
+    // A statement's word as one side of a set word (`#x symbol union #y`),
+    // said with the source terms beside it.
+    for &i in &sources {
+        let Some(word) = terms[i]
+            .source
+            .as_ref()
+            .and_then(|s| s.operand_word.as_ref())
+        else {
+            continue;
+        };
+        let source_at = |j: Option<usize>| {
+            j.and_then(|j| terms.get(j))
+                .filter(|t| t.source.as_ref().is_some_and(|s| s.operand_word.is_none()))
+                .map(|t| t.text.trim().to_string())
+        };
+        let before = source_at(i.checked_sub(1));
+        let after = source_at(Some(i + 1));
+        let (from, to) = word.place;
+        let at = pest::Span::new(places[i].get_input(), from, to).unwrap_or(places[i]);
+        return refuse(word.refusal(before.as_deref(), after.as_deref()), at);
+    }
     if sources.len() > 1 {
         let quoted: Vec<String> = sources
             .iter()
@@ -797,7 +818,7 @@ fn refuse_what_sources_refuse(
         .chain(tests.iter().map(|&i| terms[i].text.clone()))
         .collect();
     let joined = all_tests.join(" ");
-    let written_source = if source.bare_union {
+    let written_source = if source.bare.is_some() {
         format!("({})", source.text)
     } else {
         source.text.clone()
@@ -845,9 +866,12 @@ fn refuse_what_sources_refuse(
         }
         return Ok(());
     };
-    if source.bare_union {
+    if let Some(word) = source.bare {
         let filter_terms: Vec<WrittenTerm> = filter.iter().map(|&i| terms[i].clone()).collect();
-        return refuse(union_meets_where(&source.text, &filter_terms), first_where);
+        return refuse(
+            set_meets_where(word, &source.text, &filter_terms),
+            first_where,
+        );
     }
     if let Some(&outside) = tests.iter().find(|&&i| placed[i] != Placed::Filter) {
         return refuse(

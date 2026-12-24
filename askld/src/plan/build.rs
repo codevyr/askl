@@ -10,8 +10,8 @@
 //! `askl explain` prints them (pre-order of the query, `scope::visit`), so a
 //! statement's instruction has the number of its statement value.  Then, for
 //! each statement in the same order, its condition (the line to its parent,
-//! when both are in a core and the statement is not drawn) and its
-//! operands, in the order written.
+//! when both are in a core and the statement is not drawn), its
+//! operands, in the order written, and the set steps over them.
 //!
 //! A `context` line, which the explanation prints among the statements, is
 //! no instruction.
@@ -32,8 +32,8 @@ use std::collections::{BTreeSet, HashMap};
 use std::rc::Rc;
 
 use super::{
-    ConditionOp, Count, Counts, Instruction, Ir, Kind, Op, OperandOp, Source, StageCount,
-    StatementOp, Value, Words,
+    ConditionOp, Count, Counts, Instruction, Ir, Kind, Op, OperandOp, SetStepOp, Source,
+    StageCount, StatementOp, Value, Words,
 };
 use crate::command::LabeledStatements;
 use crate::execution_context::{statement_key, ExecutionContext};
@@ -42,7 +42,7 @@ use crate::parser::Rule;
 use crate::statement::hidden::hidden_set;
 use crate::statement::role::word_names_a_start;
 use crate::statement::{ChildKind, Role, Statement};
-use crate::verb::Verb;
+use crate::verb::{SetExpression, Verb};
 
 /// A statement as `askl explain` prints it: its words, with `{ … }` for
 /// braces that hold statements, else its text as written (`"g" { }`).  Not
@@ -143,6 +143,8 @@ pub(crate) fn of_statements_under(
 
         // The operands.
         let mut operands = Vec::new();
+        // Each operand's value by where its source is written.
+        let mut operand_at: HashMap<usize, Value> = HashMap::new();
         // Its sources as the estimator compares them ([`Words::sources`]).
         let mut sources = Some(BTreeSet::new());
         for verb in command.all_verbs().filter(|v| v.is_source()) {
@@ -165,6 +167,7 @@ pub(crate) fn of_statements_under(
                 }
             };
             operands.push(next);
+            operand_at.insert(verb.span().start(), next);
             later.push(Instruction {
                 value: next,
                 op: Op::Operand(OperandOp {
@@ -174,6 +177,12 @@ pub(crate) fn of_statements_under(
                 }),
             });
             next += 1;
+        }
+
+        // The set steps of its head, over its operands, in the order written
+        // (`crate::verb::SetExpression`).
+        if let Some(expression) = command.set_expression().filter(|e| e.is_step()) {
+            set_steps(expression, value, &operand_at, &mut next, &mut later);
         }
 
         statement_ops.push(Instruction {
@@ -198,6 +207,43 @@ pub(crate) fn of_statements_under(
     // Statements first; the rest were numbered after them in order.
     statement_ops.extend(later);
     (Ir::new(statement_ops), numbers)
+}
+
+/// The value of `expression`, a statement's head: an operand's value, or a
+/// set step numbered from `next`, after the steps it is over.
+fn set_steps(
+    expression: &SetExpression,
+    statement: Value,
+    operands: &HashMap<usize, Value>,
+    next: &mut Value,
+    later: &mut Vec<Instruction>,
+) -> Value {
+    match expression {
+        SetExpression::Operand { at, .. } => operands[at],
+        SetExpression::Filtered { inner, .. } => set_steps(inner, statement, operands, next, later),
+        SetExpression::Step {
+            word,
+            left,
+            right,
+            instances,
+            ..
+        } => {
+            let left = set_steps(left, statement, operands, next, later);
+            let right = set_steps(right, statement, operands, next, later);
+            later.push(Instruction {
+                value: *next,
+                op: Op::SetStep(SetStepOp {
+                    statement,
+                    word: *word,
+                    left,
+                    right,
+                    by_rows: *instances,
+                }),
+            });
+            *next += 1;
+            *next - 1
+        }
+    }
 }
 
 /// The conditions a row of the statement's own read meets, as written

@@ -126,6 +126,14 @@ fn the_ir_is_built_from_the_parsed_query_alone() {
                 "%{} operand {} of %{} {:?}",
                 i.value, o.text, o.statement, o.source
             ),
+            Op::SetStep(o) => format!(
+                "%{} {} %{} %{} of %{}",
+                i.value,
+                o.word.word(),
+                o.left,
+                o.right,
+                o.statement
+            ),
         })
         .collect();
     assert_eq!(
@@ -207,7 +215,7 @@ fn a_no_child_is_an_antijoin_of_its_own_component() {
                     "%{} antijoin %{} on %{}",
                     i.value, c.child, c.parent
                 )),
-                Op::Operand(_) => None,
+                Op::Operand(_) | Op::SetStep(_) => None,
             })
             .collect()
     };
@@ -232,8 +240,8 @@ fn a_no_child_is_an_antijoin_of_its_own_component() {
     );
 }
 
-/// One instruction per statement, per condition (a line of a core) and per
-/// set operand; an optional statement's line is no condition; the statements
+/// One instruction per statement, per condition (a line of a core), per
+/// set operand and per set step; an optional statement's line is no condition; the statements
 /// keep the numbers `askl explain` gives them, the rest come after.
 #[test]
 fn the_ir_has_one_instruction_per_statement_condition_and_operand() {
@@ -253,6 +261,14 @@ fn the_ir_has_one_instruction_per_statement_condition_and_operand() {
                 "%{} operand {} of %{} {:?}",
                 i.value, o.text, o.statement, o.source
             ),
+            Op::SetStep(o) => format!(
+                "%{} {} %{} %{} of %{}",
+                i.value,
+                o.word.word(),
+                o.left,
+                o.right,
+                o.statement
+            ),
         })
         .collect();
     assert_eq!(
@@ -268,6 +284,7 @@ fn the_ir_has_one_instruction_per_statement_condition_and_operand() {
             "%8 condition %6 on %3",
             "%9 operand #x of %6 Label { provider: Some(1) }",
             "%10 operand #y of %6 Label { provider: Some(2) }",
+            "%11 union %9 %10 of %6",
         ],
         "{ir:#?}"
     );

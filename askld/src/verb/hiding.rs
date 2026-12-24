@@ -197,7 +197,14 @@ fn tests_of(
         })
     };
     for part in flat() {
-        if part.as_rule() == Rule::union_kw || part.as_rule() == Rule::where_kw {
+        if matches!(
+            part.as_rule(),
+            Rule::union_kw
+                | Rule::minus_kw
+                | Rule::intersect_kw
+                | Rule::instances_of
+                | Rule::where_kw
+        ) {
             return Err(takes_tests(word, part.as_str(), pest_span));
         }
     }

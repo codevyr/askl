@@ -183,6 +183,41 @@
 //!    which always have a body, so one that holds a file nothing read is
 //!    kept when no line runs from it (choice 13).
 //!
+//! 10. **A set expression is the head of its statement** (`DECISIONS.md`
+//!    "The set steps", 2026-12-24; [`set_steps`]).  `union`, `minus` and
+//!    `intersect` work on rows and never test a parent: the expression's
+//!    value is the statement's candidates `D(s)` (point 1), and the
+//!    statement's other words (`where`, a relationship word, `some`, `no`,
+//!    `forced`) and its braces act on it, as on any statement's.  An
+//!    operand's rows are the visible rows of its source (a label use the
+//!    instances its label holds; `all`, every row, which the statement's
+//!    line narrows in braces to what the parent relates to, so `{ all
+//!    minus #x }` lists), filtered by the tests of its own parentheses.
+//!    `A union B` is the rows of either; `A minus B` the rows of A whose
+//!    symbol is not among B's symbols, with `instances(B)` the rows of A
+//!    that are not rows of B; `A intersect B` the rows of A and of B whose
+//!    symbol is among the other's symbols, with `instances(B)` the rows in
+//!    both.  A chain of one word is read left to right.  `symbol` on the
+//!    statement widens the value to every visible instance of its symbols.
+//!    The statement is required exactly when the expression holds a start
+//!    (`minus` by its left side, `union` by every operand, `intersect` by
+//!    either; `all` in braces holds none), by point 4 through
+//!    `Statement::names_a_start`.
+//!
+//!    **The sign law** ([`set_steps::bound`]) is point 9's law of what is
+//!    unknown, stated for values: count the `no` words above a value and
+//!    the times it stands on the right side of `minus`; at an even sign a
+//!    value is used as true and must be a lower bound, at an odd sign its
+//!    absences are used as false and it must be an upper bound.  A cut
+//!    value is a lower bound: at an even sign it is used as it is (a cut
+//!    left side of `minus`, an operand of `union` or `intersect`); at an odd
+//!    sign (a cut right side of `minus`, a cut source under one `no`, unit
+//!    NO5) absence from it is unknown, and every row whose decision rests
+//!    on that absence is undecided, not kept.  The oracle's operands are
+//!    whole, so its bound is the value; the law is what an engine answer
+//!    built from cut operands may hold, and the agreement test holds a cut
+//!    answer to being within the oracle's.
+//!
 //! A statement written with `forced` is a component of its own, selected by
 //! itself (`statement/drawn.rs`); a `quiet` statement is computed like any
 //! other and marked not drawn.
@@ -228,10 +263,12 @@
 //! inside the top-level statement that defines it (the engine refuses it
 //! when it runs; here it would be a cycle), a test leaf it does not know,
 //! and a query the engine refuses when it parses it.  The forms the parser
-//! still refuses (`and` / `not` on relationship words, set steps) never
-//! reach it; nor does `or` across a type and a relationship word.  `no` is
-//! answered (point 9), although the engine refuses it when it runs until
-//! unit NO2.
+//! still refuses (`and` / `not` on relationship words) never reach it; nor
+//! does `or` across a type and a relationship word.  `minus` and
+//! `intersect` are answered (point 10), although the engine refuses them
+//! when it runs until unit ST1b; a set step other than `union` over a
+//! layer's rows is not (the rows of one statement's layers are not told
+//! apart by operand).
 //!
 //! Two statements can share the span the answer names them by (`{ { } }`,
 //! braces that hold only a `context` line); a comparison by span then
@@ -261,6 +298,7 @@
 //!   instances judged as one): such a query is not answered.
 
 mod data;
+mod set_steps;
 mod test_of;
 
 #[cfg(test)]
@@ -285,6 +323,8 @@ mod layer_cores;
 mod layered;
 #[cfg(test)]
 mod no;
+#[cfg(test)]
+mod set_cases;
 #[cfg(test)]
 mod some_leaf;
 #[cfg(test)]
@@ -599,6 +639,9 @@ enum Branch {
 struct Shape {
     filters: Vec<Test>,
     branches: Vec<Branch>,
+    /// Where each branch's selector is written (its span's start): a set
+    /// expression names its operands so ([`crate::verb::SetExpression`]).
+    branch_at: Vec<usize>,
     labels: Vec<String>,
 }
 
@@ -1152,6 +1195,40 @@ impl<'a> Evaluation<'a> {
             }
         }
         let data = self.data;
+        // A set expression's result (point 10), widened by `symbol`.
+        let headed: Option<HashSet<usize>> =
+            match statement.command().set_expression().filter(|e| e.is_step()) {
+                Some(expression) => {
+                    let operands = StepOperands {
+                        e: self,
+                        s,
+                        labelled,
+                    };
+                    if set_steps::compares(expression)
+                        && shape.branches.iter().any(|b| matches!(b, Branch::Layer))
+                    {
+                        return Err(NotSupported(format!(
+                            "`{}`: a set step over a layer's rows",
+                            statement.command().name()
+                        )));
+                    }
+                    let rows = set_steps::bound(expression, self.odd[s], &operands)?
+                        .expect("whole operands bound every value");
+                    Some(if self.marked[s] {
+                        let symbols: HashSet<i64> =
+                            rows.iter().map(|&r| data.instances[r].symbol).collect();
+                        (0..data.instances.len())
+                            .filter(|&r| {
+                                let x = &data.instances[r];
+                                symbols.contains(&x.symbol) && self.sees(s, x.layer)
+                            })
+                            .collect()
+                    } else {
+                        rows.into_iter().collect()
+                    })
+                }
+                None => None,
+            };
         Ok((0..data.instances.len())
             .filter(|&at| {
                 let x = &data.instances[at];
@@ -1164,6 +1241,9 @@ impl<'a> Evaluation<'a> {
                 if !shape.filters.iter().all(|t| t.holds(data, x)) {
                     return false;
                 }
+                if let Some(headed) = &headed {
+                    return headed.contains(&at);
+                }
                 let mut labels = label_values.iter();
                 shape.branches.iter().any(|b| match b {
                     Branch::All => true,
@@ -1174,6 +1254,50 @@ impl<'a> Evaluation<'a> {
                         .as_ref()
                         .is_some_and(|l| l.own[s].contains(&x.layer)),
                 })
+            })
+            .collect())
+    }
+
+    /// The rows of the source of statement `s` written at `at`, before the
+    /// statement's own filters: what an operand of its set expression holds
+    /// (point 10).  A label use stands for the instances its label holds,
+    /// `all` for every row (in braces the statement's line narrows it to
+    /// what the parent relates to).
+    fn operand_rows(
+        &self,
+        s: usize,
+        at: usize,
+        labelled: &HashMap<String, Label>,
+    ) -> Result<Rows, NotSupported> {
+        let shape = &self.shapes[s];
+        let Some(i) = shape.branch_at.iter().position(|&b| b == at) else {
+            return Err(NotSupported(format!(
+                "`{}`: an operand that is no selector",
+                self.statements[s].command().name()
+            )));
+        };
+        let label = match &shape.branches[i] {
+            Branch::Label(label) => Some(labelled.get(label).ok_or_else(|| {
+                NotSupported(format!(
+                    "`#{label}` is not defined by an earlier top-level statement"
+                ))
+            })?),
+            _ => None,
+        };
+        let data = self.data;
+        Ok((0..data.instances.len())
+            .filter(|&r| {
+                let x = &data.instances[r];
+                self.sees(s, x.layer)
+                    && match &shape.branches[i] {
+                        Branch::All => true,
+                        Branch::Test(t) => t.holds(data, x),
+                        Branch::Label(_) => label.is_some_and(|l| l.holds(x, false)),
+                        Branch::Layer => self
+                            .layers
+                            .as_ref()
+                            .is_some_and(|l| l.own[s].contains(&x.layer)),
+                    }
             })
             .collect())
     }
@@ -1514,6 +1638,37 @@ impl Reached {
     }
 }
 
+/// A statement's operands, as the set steps read them (point 10): whole,
+/// as every value of the oracle is.
+struct StepOperands<'e, 'a> {
+    e: &'e Evaluation<'a>,
+    s: usize,
+    labelled: &'e HashMap<String, Label>,
+}
+
+impl set_steps::Operands for StepOperands<'_, '_> {
+    fn leaf(&self, at: usize) -> Result<(Rows, bool), NotSupported> {
+        Ok((self.e.operand_rows(self.s, at, self.labelled)?, false))
+    }
+
+    fn filter(
+        &self,
+        rows: Rows,
+        filter: &[index::db_diesel::CompositeFilter],
+    ) -> Result<Rows, NotSupported> {
+        let tests = filter.iter().map(Test::of).collect::<Result<Vec<_>, _>>()?;
+        let data = self.e.data;
+        Ok(rows
+            .into_iter()
+            .filter(|&r| tests.iter().all(|t| t.holds(data, &data.instances[r])))
+            .collect())
+    }
+
+    fn symbol(&self, row: usize) -> i64 {
+        self.e.data.instances[row].symbol
+    }
+}
+
 /// What a statement's words say it selects, read once.  `layered`: the
 /// layers the query made are known, so a source that makes one is read from
 /// them ([`Branch::Layer`]).
@@ -1539,7 +1694,9 @@ fn shape(statement: &Statement, layered: bool) -> Result<Shape, NotSupported> {
         .map(Test::of)
         .collect::<Result<Vec<_>, _>>()?;
     let mut branches = Vec::new();
+    let mut branch_at = Vec::new();
     for selector in command.selectors() {
+        branch_at.push(selector.span().start());
         if layered && selector.has_layer_spec() {
             branches.push(Branch::Layer);
             continue;
@@ -1582,6 +1739,7 @@ fn shape(statement: &Statement, layered: bool) -> Result<Shape, NotSupported> {
     Ok(Shape {
         filters,
         branches,
+        branch_at,
         labels: command.get_labels(),
     })
 }

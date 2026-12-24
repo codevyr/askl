@@ -247,7 +247,10 @@ fn name_rules_for_humans(mut err: Error<Rule>) -> Error<Rule> {
             Rule::integer => "an integer".to_string(),
             Rule::boolean => "a boolean (true or false)".to_string(),
             Rule::ident => "a word".to_string(),
-            Rule::verb | Rule::compound_filter => "a word or a name".to_string(),
+            // `instances` is a word, read by its own rule.
+            Rule::verb | Rule::compound_filter | Rule::instances_kw => {
+                "a word or a name".to_string()
+            }
             Rule::group => "a group (`( … )`)".to_string(),
             Rule::scope => "braces (`{ … }`)".to_string(),
             Rule::forced_word => "a relationship word".to_string(),
@@ -258,6 +261,9 @@ fn name_rules_for_humans(mut err: Error<Rule>) -> Error<Rule> {
             Rule::or_kw => "`or`".to_string(),
             Rule::and_kw => "`and`".to_string(),
             Rule::union_kw => "`union`".to_string(),
+            Rule::minus_kw => "`minus`".to_string(),
+            Rule::intersect_kw => "`intersect`".to_string(),
+            Rule::instances_of => "`instances( … )`".to_string(),
             Rule::where_kw => "`where`".to_string(),
             Rule::EOI => "the end of the query".to_string(),
             other => format!("{:?}", other),
@@ -411,6 +417,30 @@ pub(crate) fn refuse_too_many_terms(
         }
     }
     Ok(())
+}
+
+/// The braces that follow position `end` of `input`, as written, when
+/// braces follow there on the same line: a statement's braces after its last
+/// term.  Read by the grammar's own rule, so a brace in a string or a
+/// comment is told from one as the parse told it.
+pub(crate) fn braces_after(input: &str, end: usize) -> Option<String> {
+    let rest = input.get(end..)?.trim_start_matches([' ', '\t']);
+    if !rest.starts_with('{') {
+        return None;
+    }
+    let braces = AsklParser::parse(Rule::scope, rest).ok()?.next()?;
+    Some(braces.as_str().to_string())
+}
+
+/// The term that follows position `end` of `input`, as written, when one
+/// follows on the same line: what a word in front of it is about.  Read by
+/// the grammar's own rule.
+pub(crate) fn term_after(input: &str, end: usize) -> Option<String> {
+    let rest = input.get(end..)?.trim_start_matches([' ', '\t']);
+    let term = AsklParser::parse(Rule::compound_filter, rest)
+        .ok()?
+        .next()?;
+    Some(term.as_str().trim().to_string()).filter(|t| !t.is_empty())
 }
 
 pub fn parse(ask_code: &str) -> Result<Rc<Statement>, pest::error::Error<Rule>> {

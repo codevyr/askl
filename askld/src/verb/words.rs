@@ -47,8 +47,10 @@ pub(crate) enum WordKind {
     Statement,
     /// A logical word, over tests: `or`, `and`, `not`.
     Logical,
-    /// The set word `union`, over sources, and `where`, which puts the tests
-    /// of a source after it.
+    /// The set words `union`, `minus`, `intersect`, over sources;
+    /// `instances`, which makes the right side of `minus` or `intersect`
+    /// compare exact instances; and `where`, which puts the tests of a
+    /// source after it.
     SetWord,
     /// A literal of a `layer { }` block: `ephemeral_symbol`, ….
     LayerLiteral,
@@ -101,6 +103,9 @@ pub(crate) enum Means {
     And,
     Not,
     Union,
+    Minus,
+    Intersect,
+    Instances,
     Where,
     EphemeralSymbol,
     EphemeralInstance,
@@ -128,7 +133,9 @@ impl Means {
             | Means::No
             | Means::Symbol => WordKind::Statement,
             Means::Or | Means::And | Means::Not => WordKind::Logical,
-            Means::Union | Means::Where => WordKind::SetWord,
+            Means::Union | Means::Minus | Means::Intersect | Means::Instances | Means::Where => {
+                WordKind::SetWord
+            }
             Means::EphemeralSymbol | Means::EphemeralInstance | Means::EphemeralRef => {
                 WordKind::LayerLiteral
             }
@@ -150,6 +157,9 @@ impl Means {
             Means::And => Some(Rule::and_kw),
             Means::Not => Some(Rule::not_kw),
             Means::Union => Some(Rule::union_kw),
+            Means::Minus => Some(Rule::minus_kw),
+            Means::Intersect => Some(Rule::intersect_kw),
+            Means::Instances => Some(Rule::instances_kw),
             Means::Where => Some(Rule::where_kw),
             _ => None,
         }
@@ -230,6 +240,9 @@ static WORDS: LazyLock<Vec<LanguageWord>> = LazyLock::new(|| {
         word("and", Means::And),
         word("not", Means::Not),
         word("union", Means::Union),
+        word("minus", Means::Minus),
+        word("intersect", Means::Intersect),
+        word("instances", Means::Instances),
         word("where", Means::Where),
         word(EphemeralSymbolVerb::NAME, Means::EphemeralSymbol),
         word(EphemeralInstanceVerb::NAME, Means::EphemeralInstance),

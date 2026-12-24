@@ -302,8 +302,12 @@ fn all_replaces_the_top_level_select() {
     );
     accepted(r#""e" { some }"#);
     accepted(r#"all { some ; "g" }"#);
-    // `all` stands at top level only.
-    refused_saying(r#""e" { all where func }"#, "`all` stands at top level");
+    // In braces `all` is what the parent relates to, written only left of
+    // `minus` (unit ST1a).
+    refused_saying(
+        r#""e" { all where func }"#,
+        "`all` in braces is what the parent relates to, and is written only left of `minus`",
+    );
     // A statement that selects nothing offers `all where`.
     let err = format!(
         "{}",

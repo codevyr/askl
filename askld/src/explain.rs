@@ -532,11 +532,11 @@ use crate::plan::Ir;
 use crate::span::Span;
 use crate::statement::context::InForce;
 use crate::statement::{ExecutionResult, Role, Statement};
-use crate::verb::{Dimension, Hiding};
+use crate::verb::{Dimension, Hiding, SetWord};
 use vocab::{
-    Branch, Cache, Driver as DriverWord, Entry, Field, Flag, KeptHow, Key, Known as KnownWord,
-    Mode, Op, Path, Relation, Role as RoleWord, RoleWhy, RootWhy as RootWord, Source as SourceWord,
-    Stage as StageWord, Step as StepWord, WalkKind as WalkWord,
+    Branch, Cache, ComparedBy, Driver as DriverWord, Entry, Field, Flag, KeptHow, Key,
+    Known as KnownWord, Mode, Op, Path, Relation, Role as RoleWord, RoleWhy, RootWhy as RootWord,
+    Source as SourceWord, Stage as StageWord, Step as StepWord, WalkKind as WalkWord,
 };
 
 /// What is printed of what may differ between two runs of one query.
@@ -835,6 +835,24 @@ impl IrPart {
                         instruction.value,
                         Op::Operand,
                         o.statement
+                    );
+                }
+                IrOp::SetStep(step) => {
+                    let op = match step.word {
+                        SetWord::Union => Op::Union,
+                        SetWord::Minus => Op::Minus,
+                        SetWord::Intersect => Op::Intersect,
+                    };
+                    // `union` compares nothing.
+                    let by = match (step.word, step.by_rows) {
+                        (SetWord::Union, _) => String::new(),
+                        (_, false) => format!(" {}", kv(Key::By, ComparedBy::Symbols)),
+                        (_, true) => format!(" {}", kv(Key::By, ComparedBy::Rows)),
+                    };
+                    let _ = writeln!(
+                        out,
+                        "%{} = {op} %{} %{}{by} : Set<{row}>",
+                        instruction.value, step.left, step.right
                     );
                 }
                 IrOp::Statement(_) => {}
@@ -2022,10 +2040,12 @@ fn placement(
             bodies,
         );
     }
-    // What was placed nowhere (a core that stopped).
+    // What was placed nowhere (a core that stopped).  A set step is no read:
+    // the engine combines it from its operands, which are placed.
     let unplaced: Vec<usize> = ir
         .instructions()
         .iter()
+        .filter(|i| !matches!(i.op, crate::plan::Op::SetStep(_)))
         .map(|i| i.value)
         .filter(|v| ir.tree_of(*v) == Some(tree))
         .filter(|v| !placed.placement.contains_key(v))

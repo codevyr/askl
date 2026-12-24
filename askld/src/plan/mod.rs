@@ -189,6 +189,20 @@ pub struct OperandOp {
     pub text: String,
 }
 
+/// One set step of a statement's head (`DECISIONS.md` "The set steps"):
+/// `union`, `minus` or `intersect` over two values, each an operand or an
+/// earlier step of the same statement.  `minus` and `intersect` compare a
+/// row by its symbol, or, with `instances( … )` on the right side
+/// (`by_rows`), by the row itself.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SetStepOp {
+    pub statement: Value,
+    pub word: crate::verb::SetWord,
+    pub left: Value,
+    pub right: Value,
+    pub by_rows: bool,
+}
+
 /// What an instruction computes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Op {
@@ -200,6 +214,7 @@ pub enum Op {
     /// test removes rows of the parent and adds none.
     Antijoin(ConditionOp),
     Operand(OperandOp),
+    SetStep(SetStepOp),
 }
 
 impl Op {
@@ -213,7 +228,7 @@ impl Op {
                 source: Source::Label { .. },
                 ..
             }) => RowType::Symbol,
-            Op::Operand(_) => RowType::Instance,
+            Op::Operand(_) | Op::SetStep(_) => RowType::Instance,
         }
     }
 }
@@ -321,6 +336,7 @@ impl Ir {
             Op::Statement(s) => return Some(s.tree),
             Op::Condition(c) | Op::Antijoin(c) => c.child,
             Op::Operand(o) => o.statement,
+            Op::SetStep(o) => o.statement,
         };
         self.statement(statement).map(|s| s.tree)
     }

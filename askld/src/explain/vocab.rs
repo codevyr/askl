@@ -232,6 +232,9 @@ tokens! {
         Condition => "condition", "the link by which a statement is reached from its parent (in=) when both are statements of one core, as a read of its own";
         Antijoin => "antijoin", "the test by which a statement written with no removes from its parent (in=) every row from which a line runs to what the statement ended with; the statement is resolved by itself first, and nothing it finds is drawn; under a compiled read, the antijoin that read tested of its parent's rows, driven from them, and how the statement was read (how=ids: whole by itself, a test from the smaller side; how=walk: walked to from the parent's rows), nothing of it kept";
         Operand => "operand", "a source of a statement: a label's value, a materialised layer, or every row";
+        Union => "union", "a set step of a statement's head: the rows of either value";
+        Minus => "minus", "a set step of a statement's head: the rows of the first value whose key (by=) is not among the second's";
+        Intersect => "intersect", "a set step of a statement's head: the rows of each value whose key (by=) is among the other's";
         Core => "core", "a core: the required statements of one top-level statement, read together, joined by their conditions (lines=)";
         Read => "read", "a read: named Rk, a read the placement planned; named Sk, a stage read the placement planned for a core read in stages; named %n, one SQL statement the engine issued";
         Populate => "populate", "one SQL statement of a layer's populate transaction";
@@ -309,6 +312,14 @@ tokens! {
         Undefined => "undefined", "a label that no statement defines";
         Materialised => "materialised", "the rows a source materialised into an ephemeral layer";
         All => "all", "every row";
+    }
+}
+
+tokens! {
+    /// What a set step compares a row by (`by=`).
+    ComparedBy (At::After(Key::By)) {
+        Symbols => "symbols", "its symbol: a row stays or goes with every row of its symbol";
+        Rows => "rows", "the row itself: the right side is written instances( … ), its exact instances";
     }
 }
 
@@ -488,6 +499,7 @@ tokens! {
         Visits => "visits", "the row types its read visits";
         Source => "source", "where its rows come from";
         Text => "text", "the source as written";
+        By => "by", "what a set step compares a row by";
         From => "from", "the value it is read from";
         Lines => "lines", "the conditions that join the statements of the core";
         Root => "root", "the statement the core is read from";
@@ -587,6 +599,7 @@ pub fn every_token() -> BTreeSet<Token> {
         of(RoleWhy::ALL, RoleWhy::token),
         of(Entry::ALL, Entry::token),
         of(Source::ALL, Source::token),
+        of(ComparedBy::ALL, ComparedBy::token),
         of(RootWhy::ALL, RootWhy::token),
         of(Stage::ALL, Stage::token),
         of(Driver::ALL, Driver::token),
@@ -628,6 +641,10 @@ pub fn families() -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
         ),
         ("entry", of(Entry::ALL, Entry::word, Entry::meaning)),
         ("source", of(Source::ALL, Source::word, Source::meaning)),
+        (
+            "compared by",
+            of(ComparedBy::ALL, ComparedBy::word, ComparedBy::meaning),
+        ),
         (
             "root why",
             of(RootWhy::ALL, RootWhy::word, RootWhy::meaning),
@@ -763,6 +780,13 @@ mod tests {
             "a `context` line, the record a `context` line writes",
         ),
         ("some", "the word `some`"),
+        ("union", "the set word `union`"),
+        ("minus", "the set word `minus`"),
+        ("intersect", "the set word `intersect`"),
+        (
+            "instances",
+            "the instances of the answer, which `instances( … )` makes a set step compare",
+        ),
         ("no", "the word `no`"),
         ("quiet", "the word `quiet`"),
         ("project", "the setting `project(…)` writes"),

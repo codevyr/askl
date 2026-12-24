@@ -82,6 +82,9 @@ pub struct ParserContext {
     /// `symbol` was written on THIS statement, and where: it stands for
     /// symbols, not instances (`DECISIONS.md` §4h).  Never carried.
     symbol: RefCell<Option<Span>>,
+    /// The set expression this statement's head is, once its source term is
+    /// built (`crate::verb::source`).  Never carried.
+    set_expression: RefCell<Option<crate::verb::SetExpression>>,
     /// Shared ephemeral ops vec for the current layer block.
     /// Set by LayerVerb::update_context(), inherited by derive() so child
     /// contexts push ops to the same vec.
@@ -130,6 +133,7 @@ impl ParserContext {
             quiet: RefCell::new(None),
             selects: RefCell::new(None),
             symbol: RefCell::new(None),
+            set_expression: RefCell::new(None),
             eph_ops: RefCell::new(None),
             context_line: Cell::new(false),
             open_line: RefCell::new(None),
@@ -174,6 +178,7 @@ impl ParserContext {
             quiet: RefCell::new(None),
             selects: RefCell::new(None),
             symbol: RefCell::new(None),
+            set_expression: RefCell::new(None),
             eph_ops: RefCell::new(from.get_eph_ops()),
             context_line: Cell::new(false),
             open_line: RefCell::new(None),
@@ -450,6 +455,7 @@ impl ParserContext {
         if command.selectors().count() == 0 {
             command.extend(UnitVerb::new(span.clone()));
         }
+        command.set_set_expression(self.set_expression.take());
         (command, context)
     }
 
@@ -615,6 +621,11 @@ impl ParserContext {
         }
         *symbol = Some(place);
         Ok(())
+    }
+
+    /// The set expression this statement's head is (`crate::verb::source`).
+    pub(crate) fn write_set_expression(&self, expression: crate::verb::SetExpression) {
+        *self.set_expression.borrow_mut() = Some(expression);
     }
 
     /// The `symbol` this statement wrote, if it did, and where.

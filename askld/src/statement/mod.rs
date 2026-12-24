@@ -1230,6 +1230,16 @@ impl Statement {
         // records.
         let (statements, ir, _) = crate::plan::build::of_query(self)?;
         ctx.ir = Some(ir);
+        // NOT RUN UNTIL UNIT ST1b: `minus`, `intersect` and an operand
+        // filtered in its own parentheses have no read yet.  A query that
+        // passed every refusal of the language is refused here, after the IR
+        // is built (so `explain` prints it), at the word.
+        if let Some((at, message)) = not_run_yet(&statements) {
+            return Err(pest::error::Error::new_from_span(
+                pest::error::ErrorVariant::CustomError { message },
+                at.as_pest_span(),
+            ));
+        }
         // The statements the reads in flight name (unit N11).
         ctx.progress().know(&statements);
 
@@ -1849,6 +1859,18 @@ fn implicit_reference(
             offset_range: range_bounds_to_offsets(&edge.from_offset_range).unwrap(),
         },
         stated: Stated::of(edge.roles, edge.relation),
+    })
+}
+
+/// The first set step, in the order written, that the engine cannot run
+/// until unit ST1b, and what it says of it
+/// ([`crate::verb::SetExpression::not_run_yet`]).  The agreement test does
+/// not compare such a query, by this one condition.
+pub(crate) fn not_run_yet(statements: &[Rc<Statement>]) -> Option<(crate::span::Span, String)> {
+    statements.iter().find_map(|s| {
+        s.command()
+            .set_expression()
+            .and_then(|expression| expression.not_run_yet())
     })
 }
 

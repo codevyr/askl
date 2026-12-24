@@ -93,15 +93,9 @@ pub(crate) fn build_generic_verb(
     }
 
     let res = match word.means {
-        // `all` is the whole index at top level.  In braces it would be what
-        // the parent relates to, and is written only as the left side of
-        // `minus` (`6-selections.md` §3.5), which this unit does not have.
-        // OPEN (L1b): what `{ all where func }` means is not decided; it is
-        // refused until it is.
-        Means::All if !ctx.statement_is_top_level() => Err(anyhow::anyhow!(
-            "`all` stands at top level: a statement in braces already starts from what its \
-             parent relates to, so write its tests alone (`{{ func }}`)"
-        )),
+        // `all` is the whole index at top level, and in braces what the
+        // parent relates to; where it may stand in braces (the left side of
+        // `minus` only) is the set expression's question (`verb/source.rs`).
         Means::All => GenericSelector::all(verb_span, &args),
         Means::Quiet => QuietWord::new(verb_span, &args),
         Means::Some => SelectsWord::new(Selects::Some, verb_span, &args),
@@ -145,9 +139,10 @@ pub(crate) fn build_generic_verb(
         // another operator (`func or or`).  When it begins a line after
         // another, that is why: the grammar continues an expression across a
         // newline only after a TRAILING operator.
-        Means::Or | Means::And | Means::Union => {
+        Means::Or | Means::And | Means::Union | Means::Minus | Means::Intersect => {
             let op = word.text;
-            let before = &span.get_input()[..span.start()];
+            let input = span.get_input();
+            let before = &input[..span.start()];
             let starts_a_line = before
                 .rfind('\n')
                 .is_some_and(|newline| before[newline..].chars().all(char::is_whitespace));
@@ -158,10 +153,45 @@ pub(crate) fn build_generic_verb(
                      the end of the previous line"
                 )
             } else {
-                format!("`{op}` stands between two terms, and no term comes before it here: `\"a\" {op} \"b\"`")
+                let after = crate::parser::term_after(input, span.end());
+                match (word.means, after) {
+                    (Means::Minus, Some(removed)) => {
+                        let said = format!(
+                            "`minus` removes `{removed}` from what stands on its left, and \
+                             nothing stands there"
+                        );
+                        if ctx.statement_is_top_level() {
+                            format!(
+                                "{said}: write `all minus {removed}` (everything outside \
+                                 `{removed}`)"
+                            )
+                        } else {
+                            format!(
+                                "{said}: write `all minus {removed}` (what the parent relates \
+                                 to, outside `{removed}`)"
+                            )
+                        }
+                    }
+                    (Means::Union | Means::Intersect, Some(_)) => format!(
+                        "`{op}` stands between two sources, and no source comes before it \
+                         here: `#a {op} #b`"
+                    ),
+                    (Means::Union | Means::Intersect | Means::Minus, None) => {
+                        format!("`{op}` stands between two sources: `#a {op} #b`")
+                    }
+                    _ => format!(
+                        "`{op}` stands between two terms, and no term comes before it here: \
+                         `\"a\" {op} \"b\"`"
+                    ),
+                }
             };
             return Err(Error::new_from_span(CustomError { message }, span));
         }
+        // `instances` with no parentheses after it.
+        Means::Instances => Err(anyhow::anyhow!(
+            "`instances( )` makes `minus` or `intersect` compare exact instances, and stands on \
+             their right side only: write `#a minus instances(#b)`"
+        )),
         // `where` where a test stands: `"a" (where)`, `func or where`.
         Means::Where => Err(anyhow::anyhow!(super::where_needs_a_source())),
         // The grammar reads these words by their own rules, before a verb is

@@ -209,8 +209,10 @@ mod hiding;
 mod kind;
 mod labels;
 pub(crate) use labels::Held;
+mod set_expression;
 mod source;
 pub(crate) mod words;
+pub use self::set_expression::{SetExpression, SetWord};
 #[cfg(test)]
 pub(crate) use self::words::{words, WordKind};
 
@@ -224,7 +226,7 @@ pub use self::generic::{GenericSelector, NameSelector, UnitVerb};
 pub use self::hiding::Hiding;
 pub use self::kind::Kind;
 pub(crate) use self::kind::{never_matches, only_of_types, two_of_a_kind, WrittenTerm};
-pub(crate) use self::source::{union_meets_where, where_needs_a_source, where_takes_tests};
+pub(crate) use self::source::{set_meets_where, where_needs_a_source, where_takes_tests};
 
 use self::generic::{build_generic_verb, ForcedWord};
 use self::labels::{LabelVerb, UserVerb};

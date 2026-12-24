@@ -9,7 +9,9 @@ legend:
      op    edgecapped           how many shown symbols have more out-edges to shown symbols than the edge cap
      op    emptied              the condition that emptied a compiled core which kept nothing, with the statement the fact is said on and the statement it names
      op    ids                  a statement read whole whose ids are bound into the read above without driving it
+     op    intersect            a set step of a statement's head: the rows of each value whose key (by=) is among the other's
      op    kept                 what the compiled read kept of a statement, and how the statement was read
+     op    minus                a set step of a statement's head: the rows of the first value whose key (by=) is not among the second's
      op    operand              a source of a statement: a label's value, a materialised layer, or every row
      op    populate             one SQL statement of a layer's populate transaction
      op    probe                a probe of a statement: a read kept to the probe cap as a statement's read is to the read cap (its symbols, then their rows) that finds the instances the statement selects: whole when it has at most the probe cap in symbols and their rows fit 10 × the probe cap
@@ -20,6 +22,7 @@ legend:
      op    stop                 a statement the placement cannot read, and why
      op    test                 an instruction fused into the read above as a test, nested depth= levels down
      op    totals               the size of the engine's answer: its instances and symbols before the request's symbol cap, how many symbols it shows, and the references, edges and containment read among those; before the listing cap
+     op    union                a set step of a statement's head: the rows of either value
      op    unplaced             the instructions the placement left unplaced because their core stopped
      op    value                a statement's value: the instances it selected in the end
      field context              the record of its block: what the context lines of the blocks around it hold for it
@@ -47,6 +50,9 @@ legend:
      key   all=                 the budget of a core nothing names a start of: the most rows its driver and each walk from it read
      key   along=               the condition it was read along
      key   budget=              the budget it is held to: an arm's in the rows it visits, a stop's in tests or levels
+     key   by=                  what a set step compares a row by
+     key   by=rows              the row itself: the right side is written instances( … ), its exact instances
+     key   by=symbols           its symbol: a row stays or goes with every row of its symbol
      key   containment=         how many containment edges
      key   count=               how many rows a count read counted for the arm (n+: more than n)
      key   depth=               how many levels down tests nest: a test's level; under budgets:, the most one read may nest; on a stop, how deep a read would nest

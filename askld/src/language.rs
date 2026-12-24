@@ -367,7 +367,7 @@ mod tests {
             .map(|word| (word.text.to_string(), word.kind().name().to_string()))
             .collect();
         assert_eq!(got, want);
-        assert_eq!(got.len(), 45, "the list has 45 words today");
+        assert_eq!(got.len(), 48, "the list has 48 words today");
     }
 
     #[test]

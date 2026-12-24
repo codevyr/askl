@@ -74,8 +74,8 @@
 - **`search`/`loc`/layer literals and labels are sources:** they cannot
   appear inside `or`/`and`/`not`; join them with `union`
   (`search("a") union search("b")`) and filter them with `where`
-  (`search("a") where project("linux")`). `intersect` and `minus` do not
-  exist yet.
+  (`search("a") where project("linux")`). `intersect` and `minus` are not
+  supported yet.
 - **Result caps.** Results are capped per statement (default 100 distinct
   symbols). The `limit` argument raises the default for the whole request;
   `limits(symbols=N, listing=M)` written on a statement raises it for that

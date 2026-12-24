@@ -136,6 +136,9 @@ pub struct Command {
     inherited_bindings: usize,
     inherited_env: usize,
     inherited_hiding: usize,
+    /// The set expression the statement's head is, when it wrote sources
+    /// (`crate::verb::SetExpression`).  Never carried: a statement's own.
+    set_expression: Option<crate::verb::SetExpression>,
 }
 
 /// What a statement of a block starts from of `verbs`, the terms that hold
@@ -191,6 +194,7 @@ impl Command {
             span: Some(span),
             words: None,
             holds_statements: false,
+            set_expression: None,
         }
     }
 
@@ -308,6 +312,17 @@ impl Command {
     pub fn set_shape(&mut self, words: Option<Span>, holds_statements: bool) {
         self.words = words;
         self.holds_statements = holds_statements;
+    }
+
+    /// The set expression this statement's head is, as the parser checked
+    /// it (`crate::verb::SetExpression`): `None` for a statement that wrote
+    /// no source.
+    pub fn set_expression(&self) -> Option<&crate::verb::SetExpression> {
+        self.set_expression.as_ref()
+    }
+
+    pub(crate) fn set_set_expression(&mut self, expression: Option<crate::verb::SetExpression>) {
+        self.set_expression = expression;
     }
 
     /// The statement's words: its text up to its braces.  `None` for a

@@ -103,6 +103,8 @@ mod removed_words_test;
 #[cfg(test)]
 mod required_test;
 #[cfg(test)]
+mod set_words_test;
+#[cfg(test)]
 mod sources_test;
 #[cfg(test)]
 mod sql_trace_test;

@@ -131,13 +131,16 @@ const PLACES: [&str; 10] = [
 
 /// A query each of these words is accepted in, for the words that no place
 /// of [`PLACES`] accepts (they take arguments of their own, or operands).
-const ACCEPTED: [(&str, &str); 10] = [
+const ACCEPTED: [(&str, &str); 13] = [
     ("search", r#"search("abc")"#),
     ("loc", r#"loc("a.c", 1)"#),
     ("limits", r#"func limits(symbols=200)"#),
     ("or", r#""a" or "b""#),
     ("and", r#"func and "a""#),
     ("union", r#"@x "e"; @y "a"; #x union #y"#),
+    ("minus", r#"@x "e"; @y "a"; #x minus #y"#),
+    ("intersect", r#"@x "e"; @y "a"; #x intersect #y"#),
+    ("instances", r#"@x "e"; @y "a"; #x minus instances(#y)"#),
     ("where", r#"all where func"#),
     (
         "ephemeral_symbol",
@@ -289,7 +292,10 @@ fn the_kinds_of_the_words() {
         ]
     );
     assert_eq!(of(WordKind::Logical), ["or", "and", "not"]);
-    assert_eq!(of(WordKind::SetWord), ["union", "where"]);
+    assert_eq!(
+        of(WordKind::SetWord),
+        ["union", "minus", "intersect", "instances", "where"]
+    );
     assert_eq!(
         of(WordKind::LayerLiteral),
         ["ephemeral_symbol", "ephemeral_instance", "ephemeral_ref"]

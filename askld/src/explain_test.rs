@@ -2461,3 +2461,34 @@ fn a_no_child_is_explained_as_an_antijoin() {
     let ir = ir_block(&text).unwrap_or_else(|| panic!("the IR is printed:\n{text}"));
     assert!(ir.contains("role     required why=no"), "{ir}");
 }
+
+/// A set step (unit ST1a): one instruction per word, over the operands of
+/// its statement (or an earlier step of it), saying what `minus` and
+/// `intersect` compare a row by; the engine's refusal (until ST1b) is
+/// printed after the IR.
+#[test]
+fn a_set_step_is_explained_over_its_operands() {
+    let ir = |query: &str| {
+        let text = explain(crate::test_util::TEST_INPUT_ADVERSARIAL_CASES, query, None);
+        ir_block(&text)
+            .unwrap_or_else(|| panic!("the IR is printed:\n{text}"))
+            .to_string()
+    };
+    let text = ir(r#"@a "vfs_read"; @b "vfs_write"; #a minus instances(#b)"#);
+    assert!(
+        text.lines()
+            .any(|l| l == "%6 = minus %4 %5 by=rows : Set<Instance>"),
+        "{text}"
+    );
+    let text = ir(r#"@a "vfs_read"; @b "vfs_write"; (#a intersect #b) union #a"#);
+    assert!(
+        text.lines()
+            .any(|l| l == "%7 = intersect %4 %5 by=symbols : Set<Instance>"),
+        "{text}"
+    );
+    assert!(
+        text.lines()
+            .any(|l| l == "%8 = union %7 %6 : Set<Instance>"),
+        "{text}"
+    );
+}

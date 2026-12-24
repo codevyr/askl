@@ -730,19 +730,19 @@ fn some_makes_an_optional_statement_required() {
 /// Case 23.  `@x func("hyperv_cleanup") { "hv_set_msr" }; @y
 /// func("hyperv_cleanup") { "__weak" }; #x and not #y`.
 ///
-/// Decided spelling: `quiet @x …; quiet @y …; #x minus #y`.  Over bodies, x
-/// is the hv_init.c body (201) and y the hv_common.c body (200): the answer
-/// is the x86 hyperv_cleanup, instance 201 alone.  Subtracting symbols
-/// gives nothing.
-///
-/// Needs B2 (labels keyed by body) for the reading and A11 for `minus` and
-/// `quiet`: the roadmap marks B2, but the decided spelling needs A11.
+/// Decided spelling: `quiet @x …; quiet @y …; #x minus #y`.  x is the
+/// hv_init.c body (201) and y the hv_common.c body (200), one symbol.  THE
+/// SET STEPS COMPARE BY SYMBOL (`DECISIONS.md` §4j, 2026-12-22): `#x minus
+/// #y` is EMPTY; `#x minus instances(#y)` compares exact instances and is
+/// the x86 hyperv_cleanup, instance 201 alone (roadmap, case 23).  The
+/// oracle's answers: `reference_answer/set_cases.rs`.
 #[test]
-#[ignore = "needs A11 (and B2): `minus`, and labels that hold bodies"]
+#[ignore = "needs ST1b: the engine runs `minus`"]
 fn a_label_subtraction_subtracts_bodies() {
-    let res = run(
-        r#"quiet @x func("hyperv_cleanup") { "hv_set_msr" }; quiet @y func("hyperv_cleanup") { "__weak" }; #x minus #y"#,
-    );
+    let labels = r#"quiet @x func("hyperv_cleanup") { "hv_set_msr" }; quiet @y func("hyperv_cleanup") { "__weak" }; "#;
+    let res = run(&format!("{labels}#x minus #y"));
+    assert_eq!(instances(&res), Vec::<i64>::new(), "{:?}", messages(&res));
+    let res = run(&format!("{labels}#x minus instances(#y)"));
     assert_eq!(instances(&res), vec![201], "{:?}", messages(&res));
 }
 
@@ -755,9 +755,9 @@ fn a_label_subtraction_subtracts_bodies() {
 /// `intersect` is empty with a note that the two labels come from
 /// different projects and share no symbol.
 ///
-/// Needs A11.
+/// Needs ST1b (the read; the sentence on `intersect` is decided, 2026-12-24).
 #[test]
-#[ignore = "needs A11: `minus`, `intersect` over labels of two projects"]
+#[ignore = "needs ST1b: `minus`, `intersect` over labels of two projects"]
 fn labels_of_two_projects_share_no_symbol() {
     let res = run(
         r#"quiet @x project("linux") func("main"); quiet @y project("ucx") func("main"); #x minus #y"#,
@@ -780,23 +780,21 @@ fn labels_of_two_projects_share_no_symbol() {
 /// from functions; the question it asks is about init_module, so the label
 /// stands on the inner statement here.
 ///
-/// init_module is one symbol with ten declarations and no definition, more
-/// than the cap of 8.  At symbol granularity `#m` is one row and whole; at
-/// body granularity (its bodies are its declarations) it is cut.  THE
-/// DECIDED LANGUAGE CHANGES THE ANSWER: the case asked for a refusal at
-/// body granularity; `DECISIONS.md` §1 makes `minus` with a cut left side a
-/// lower bound.  So, at body granularity: not refused; only init_module's
-/// bodies outside /drivers/char (instances 80104..80110), and the answer
-/// says it is incomplete.  Which granularity holds is decision 13 (a node
-/// is a body), taken after B1 reports its cost: this test assumes bodies.
-///
-/// Needs B2 (bodies) and A11 (`minus`); the roadmap marks B2.
+/// init_module is one symbol with ten declarations and no definition.  THE
+/// SET STEPS COMPARE BY SYMBOL (`DECISIONS.md` §4j, 2026-12-22): `#m minus
+/// #n` is EMPTY, and whole (the cap counts symbols since askl #240).  `#m
+/// minus instances(#n)` is the declarations outside /drivers/char
+/// (80104..80110), cut or whole as the row budget has it (roadmap, case 25:
+/// its cut half is ST2's).  The oracle's whole answers:
+/// `reference_answer/set_cases.rs`.
 #[test]
-#[ignore = "needs A11 (and B2, decision 13): `minus` with a cut left side of bodies is a lower bound"]
+#[ignore = "needs ST1b (and ST2 for its cut half): the engine runs `minus`"]
 fn a_cut_label_of_bodies_on_the_left_of_minus_is_a_lower_bound() {
-    let res = run_capped(
-        r#"quiet @m func("init_module"); quiet file(g"/drivers/char/*") { has @n func("init_module") }; #m minus #n"#,
-    );
+    let labels = r#"quiet @m func("init_module"); quiet file(g"/drivers/char/*") { has @n func("init_module") }; "#;
+    let res = run_capped(&format!("{labels}#m minus #n"));
+    assert_eq!(instances(&res), Vec::<i64>::new(), "{:?}", messages(&res));
+    assert!(!says_incomplete(&res), "{:?}", messages(&res));
+    let res = run_capped(&format!("{labels}#m minus instances(#n)"));
     let drawn = instances(&res);
     assert!(!drawn.is_empty(), "{:?}", messages(&res));
     assert!(
@@ -804,7 +802,6 @@ fn a_cut_label_of_bodies_on_the_left_of_minus_is_a_lower_bound() {
         "only declarations outside /drivers/char: {drawn:?}"
     );
     assert_eq!(symbols(&res), vec![INIT_MODULE]);
-    assert!(says_incomplete(&res), "{:?}", messages(&res));
 }
 
 /// Case 26.  `macro("DRV_NAME") { "KBUILD_MODNAME" ; "PCI_VENDOR_ID_INTEL" }`:
