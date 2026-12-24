@@ -13,6 +13,8 @@ probes:
     resolved=Some(3) "quiet file(g\"/drivers/char/*\") { has @n func(\"init_module\") }"
     resolved=Some(10) "has @n func(\"init_module\")"
 sql:
+    1x cached/Persistent #179d29a628bc5120 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[80101,80102,80103,80104,80105,80106,80107,80108,80109,80110]; int8[] ARRAY[800]; int8[] ARRAY[800]; int8 81
     1x cached/Persistent #594117710bd70a82 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; text 'init_module'; int8[] ARRAY[80101,80102,80103,80104,80105,80106,80107,80108,80109,80110]; int8 11
     1x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
@@ -27,8 +29,6 @@ sql:
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[80101,80102,80103]; int8 4
     2x cached/Plain #1a9279658945d6e5 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; text 'init_module'; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; text 'init_module'
-    1x cached/Plain #45e74ba13766cd2a "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
-        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[80101,80102,80103,80104,80105,80106,80107,80108,80109,80110]; int8[] ARRAY[800]; int8[] ARRAY[800]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[80101,80102,80103,80104,80105,80106,80107,80108,80109,80110]; int8[] ARRAY[800]; int8[] ARRAY[800]
     1x cached/Plain #6a1c90c142d3e75a "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int4 5; int4 4; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10101,10102,10103]; int4 5; int4 4; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 2; text '/drivers/char/%'; int4 5; int4 5; int4 4; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 5; int4 4; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; text 'init_module'; int4 5; int4 4; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; text 'init_module'; int4 5; int4 5; int4 4; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[80101,80102,80103,80104,80105,80106,80107,80108,80109,80110]; int4 5; int4 4; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; text 'init_module'; int4 5; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #af93b7400da0aa9f "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"

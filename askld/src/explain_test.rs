@@ -416,8 +416,9 @@ fn a_plan_reads_each_operand_before_its_union() {
 }
 
 /// A set step as it ran (unit ST1b): what each of its values held and its
-/// result, whole; and a cut right side of `minus`, whose step leaves the rows
-/// it would keep undecided.
+/// result, whole; and a cut right side of `minus`, whose step asks each row
+/// of its left side in hand of the right side's statement (unit ST2): what
+/// it tested, found and did not find.
 #[test]
 fn a_set_step_says_what_it_combined() {
     explained(
@@ -427,7 +428,7 @@ fn a_set_step_says_what_it_combined() {
         None,
     );
     explained(
-        "a_cut_right_side_of_minus_leaves_rows_undecided",
+        "a_cut_right_side_of_minus_is_tested_per_row",
         TEST_INPUT_ADVERSARIAL_CASES,
         "quiet @k func { \"kfree\" };\nquiet @m func(\"m2\" or \"m1\" or \"mutex_only_1\");\n#m minus #k",
         Some(8),

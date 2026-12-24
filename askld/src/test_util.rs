@@ -687,6 +687,23 @@ pub fn run_query_with_caps(
     run_on_fixture(askl_input, askl_query, knobs).0
 }
 
+/// A read cap and a per-statement symbol cap together, not checked against
+/// a golden answer: what a statement cut by neither says beside one that is.
+pub fn run_query_with_read_and_symbol_caps(
+    askl_input: &str,
+    askl_query: &str,
+    read_cap: usize,
+    symbols: usize,
+) -> ExecutionResult {
+    let knobs = Knobs {
+        read_cap: Some(read_cap),
+        symbols: Some(symbols),
+        unrecorded: true,
+        ..Knobs::default()
+    };
+    run_on_fixture(askl_input, askl_query, knobs).0
+}
+
 /// [`run_query_with_caps`], not checked against a golden answer
 /// (`Knobs::unrecorded`): for a sweep over many caps.
 pub fn run_query_with_caps_unrecorded(

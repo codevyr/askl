@@ -38,6 +38,7 @@ mod core;
 mod drawn;
 pub(crate) mod given;
 pub(crate) mod hidden;
+pub(crate) mod members;
 pub(crate) mod notices;
 pub(crate) mod optional;
 mod parse;
@@ -1698,16 +1699,33 @@ impl Statement {
         let shown = Shown::of(node_map.values(), ctx.symbol_cap);
         // Each statement the cap cut says so at its words, with its own
         // counts ([`Diagnostic::budget`]); its count is a lower bound when a
-        // limit cut a read of the statements.
-        let at_least = warnings
+        // limit cut a read of the statements of ITS top-level statement.  An
+        // earlier statement's cut (a `quiet` label's, whose notice stays in
+        // the answer) reaches it only through what it was given, which says
+        // so in its own rows (unit ST2: a step that decided every row it
+        // holds is whole beside a cut label).
+        let truncations: Vec<(usize, usize)> = warnings
             .iter()
-            .any(|w| w.kind == DiagnosticKind::Truncation);
+            .filter(|w| w.kind == DiagnosticKind::Truncation)
+            .map(|w| (w.span.start(), w.span.end()))
+            .collect();
         for cut in shown.cuts() {
             let statement = statements.iter().filter(|s| s.is_drawn()).find(|s| {
                 let span = s.command.place();
                 (span.start(), span.end()) == (cut.start, cut.end)
             });
             if let Some(statement) = statement {
+                let mut top = statement.clone();
+                while let Some(p) = top.written_parent() {
+                    top = p;
+                }
+                let tree = top.command().span();
+                let at_least = statement
+                    .get_selection(ctx)
+                    .is_some_and(|s| s.cut() || s.not_every_instance_read())
+                    || truncations
+                        .iter()
+                        .any(|&(a, b)| tree.start() <= a && b <= tree.end());
                 warnings.push(Diagnostic::budget(
                     statement.command.place().clone(),
                     &statement.command.name(),

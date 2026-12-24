@@ -631,6 +631,14 @@ pub struct CoreNode {
     /// bound.  Its rows are true rows but not necessarily all of them; under
     /// `no` the absence of a row from them is unknown ([`Steps::antijoin`]).
     pub cut_source: bool,
+    /// ITS ROWS ARE A VALUE (unit ST2): a label's statement read in place of
+    /// a use of it under `no` (`askld::statement::members::graft`).  A label
+    /// holds what its statement FOUND, so the statement and its subtree are
+    /// read as at the top level, whatever number of `no` they lie under:
+    /// what its lines could not ask is not found, and a reference that
+    /// states no role is not counted ([`Under::value`]).  Where a read is
+    /// placed never changes an answer (`DECISIONS.md` §4e).
+    pub value: bool,
     /// The lines to the statements beyond it.
     pub beyond: Vec<CoreLine>,
 }
@@ -838,6 +846,68 @@ pub struct CoreRows {
     /// What each antijoin of the read found of its parent's rows
     /// ([`CoreUndecided`]).
     pub undecided: Vec<CoreUndecided>,
+}
+
+/// WHAT A MEMBERSHIP TEST FOUND (unit ST2, [`Index::core_members`]): the
+/// root's rows that lie on a full match of the core, and their symbols.
+/// `cut`: a step of the read stopped at its budget, a source it was bound
+/// by was cut, or an antijoin left a row undecided: a row of the root's
+/// candidates that is not here may still be one, so the caller holds every
+/// row it asked about and did not get back as UNDECIDED.  Not cut, a row
+/// asked about and not here is NOT FOUND: the statement would not have
+/// found it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CoreMembers {
+    pub ids: Vec<SymbolInstanceId>,
+    pub symbols: Vec<SymbolId>,
+    pub cut: bool,
+}
+
+/// The tags of a membership test's rows ([`CoreRead::render_members`]): a
+/// survivor's id, and a survivor's symbol.  Positive and small, below
+/// every [`BELOW_TAG`], [`UNDECIDED_TAG`] and [`WALKED_TAG`] row; the marks
+/// tag 0.
+const MEMBER_ROW: i64 = 1;
+const MEMBER_SYMBOL: i64 = 2;
+
+impl CoreMembers {
+    fn of(read: &CoreRead, rows: &[(i64, i64)]) -> Self {
+        fn any_cut_source(node: &CoreNode, root: bool) -> bool {
+            // A source bound into the read that is a lower bound: its
+            // missing rows may hold a match.  Beyond a `no` line its own
+            // antijoin leaves the rows it cannot decide undecided, counted.
+            (!root && node.cut_source)
+                || node
+                    .beyond
+                    .iter()
+                    .any(|l| !l.negated && any_cut_source(&l.node, false))
+        }
+        let mut cut = any_cut_source(&read.root, true);
+        let mut ids = Vec::new();
+        let mut symbols = Vec::new();
+        for &(tag, value) in rows {
+            if tag >= WALKED_TAG {
+                let code = tag - WALKED_TAG;
+                let arm = WalkedArm::of_code(code % ARMS);
+                cut |= u64::try_from(value).unwrap_or(0) > arm.budget(&read.budgets);
+            } else if tag >= UNDECIDED_TAG {
+                cut |= Tested::of_tag(tag - UNDECIDED_TAG)
+                    .is_some_and(|(_, _, why)| why == Tested::Budget)
+                    && value > 0;
+            } else if tag == 0 {
+                cut = true;
+            } else if tag == MEMBER_ROW {
+                ids.push(value);
+            } else if tag == MEMBER_SYMBOL {
+                symbols.push(SymbolId(value));
+            }
+        }
+        CoreMembers {
+            ids: canonical_ids(SymbolInstanceId::all(ids)),
+            symbols: canonical_ids(symbols),
+            cut,
+        }
+    }
 }
 
 /// WHAT AN ANTIJOIN FOUND OF ITS PARENT'S ROWS (`no`, roadmap units NO2 and
@@ -1462,6 +1532,16 @@ impl Under {
         Under {
             no: self.no || negated,
             odd: self.odd != negated,
+        }
+    }
+
+    /// Where the statement of a VALUE stands ([`CoreNode::value`]): as at
+    /// the top level, under the `no` lines it lies under (it is still part
+    /// of a test, so nothing of it is kept or asked for facts).
+    fn value(self) -> Under {
+        Under {
+            no: self.no,
+            odd: false,
         }
     }
 
@@ -2290,6 +2370,7 @@ impl Steps<'_> {
         given: Option<RelationName>,
         under: Under,
     ) -> Inward {
+        let under = if node.value { under.value() } else { under };
         let candidates = self.asked_as_symbols(node, candidates);
         let mut tests: Vec<String> = Vec::new();
         let mut antijoins: Vec<String> = Vec::new();
@@ -3652,6 +3733,129 @@ impl CoreRead {
         read
     }
 
+    /// THE SAME CORE READ FROM THE STATEMENT TAGGED `tag` (unit ST2): every
+    /// line kept, each on the path from the old root flipped (its far end
+    /// becomes its near one: `beyond_is_child` turned round), so that the
+    /// read starts from that statement's rows.  A core is a tree, and its
+    /// meaning (the full reduction) does not depend on where its read
+    /// starts: the survivors of a statement are the same from any root (the
+    /// argument of this module holds for whichever root the read starts
+    /// from).  The leaves tested per row (unit A4f) are a spelling of one
+    /// line for one root, so none is kept: every line is walked or tested
+    /// by [`relates`].  `None` when the statement lies beyond a `no` line
+    /// (an antijoin is read from its parent only) or is not in the read.
+    pub fn rooted_at(&self, tag: usize) -> Option<CoreRead> {
+        fn holds(node: &CoreNode, tag: usize) -> bool {
+            node.tag == tag || node.beyond.iter().any(|l| holds(&l.node, tag))
+        }
+        fn untested(node: &mut CoreNode) {
+            for line in &mut node.beyond {
+                line.tested = None;
+                untested(&mut line.node);
+            }
+        }
+        fn reroot(mut node: CoreNode, tag: usize) -> Option<CoreNode> {
+            if node.tag == tag {
+                return Some(node);
+            }
+            let at = node.beyond.iter().position(|l| holds(&l.node, tag))?;
+            if node.beyond[at].negated {
+                return None;
+            }
+            let line = node.beyond.remove(at);
+            let mut far = line.node;
+            far.beyond.push(CoreLine {
+                edge: line.edge,
+                beyond_is_child: !line.beyond_is_child,
+                node,
+                tested: None,
+                negated: false,
+            });
+            reroot(far, tag)
+        }
+        let mut root = self.root.clone();
+        untested(&mut root);
+        Some(CoreRead {
+            root: reroot(root, tag)?,
+            budgets: self.budgets,
+        })
+    }
+
+    /// THE MEMBERSHIP TEST OF A STATEMENT (unit ST2), as SQL under `vis`:
+    /// the read's own candidates and inward pass ([`Steps::inward`]), the
+    /// same steps, budgets and layer conditions as [`Self::render`], and
+    /// every survivor of the root, with its symbol: the root's rows that lie
+    /// on a full match of the core.  Survivors are true whether or not a step
+    /// was cut (each walk only drops pairs), so a survivor is FOUND; a row
+    /// of the root's candidates that is not one is NOT FOUND only when no
+    /// step stopped: the read returns every bounded step's count, its marks
+    /// and the counts of its antijoins, and [`Index::core_members`] says
+    /// cut when any of them says a row may be missing.  Neither the pass
+    /// back out nor the read cap (the survivors of the root are at most its
+    /// candidates, which the caller bounds) nor the facts are read.
+    fn render_members(&self, vis: &EphVisibility, limit: ReadLimit) -> With<CoreOut> {
+        let mut steps = Steps {
+            vis,
+            side: GivenSide::Decided,
+            budgets: self.budgets,
+            cap: SymbolCap::of_limit(limit),
+            relations: Vec::new(),
+            next: 0,
+            marks: Vec::new(),
+            not_every_instance_read: Vec::new(),
+            facts: Vec::new(),
+            root: self.root.tag,
+            below: Vec::new(),
+            walked: Vec::new(),
+            undecided: Vec::new(),
+        };
+        let (candidates, given) = steps.own_candidates(&self.root);
+        let root = steps.inward(&self.root, candidates, given, Under::default());
+        let sql = [
+            format!(
+                "(SELECT {MEMBER_ROW}::bigint, c.id FROM {} c)",
+                root.survivors
+            ),
+            format!(
+                "(SELECT DISTINCT {MEMBER_SYMBOL}::bigint, c.symbol FROM {} c)",
+                root.survivors
+            ),
+        ]
+        .into_iter()
+        .chain(
+            steps
+                .marks
+                .iter()
+                .map(|(_, when)| format!("(SELECT 0::bigint, 0::bigint WHERE {when})")),
+        )
+        .chain(steps.walked.iter().map(|(tag, arm, step)| {
+            format!(
+                "(SELECT {}::bigint, count(*) FROM {step})",
+                WALKED_TAG + ARMS * *tag as i64 + arm.code()
+            )
+        }))
+        .chain(
+            steps
+                .undecided
+                .iter()
+                .map(|(tag, count)| format!("(SELECT {tag}::bigint, ({count}))")),
+        )
+        .collect::<Vec<_>>()
+        .join(" UNION ALL ");
+        With::new(steps.relations, CoreOut { sql })
+            .or_overflow_row(format!("0::bigint, {}::bigint", relation::PROBE_OVERFLOW))
+    }
+
+    /// [`Self::render_members`] with its binds (`diesel::debug_query`): what
+    /// a measurement runs by hand.
+    pub fn debug_members_sql(&self, eph: &EphContext) -> String {
+        let vis = EphVisibility::combined(eph);
+        format!(
+            "{}",
+            diesel::debug_query::<Pg, _>(&self.render_members(&vis, ReadLimit::of(eph)))
+        )
+    }
+
     /// WHETHER THE CORE HAS A FULL MATCH (unit M4), as SQL under `vis`: the
     /// read's own candidates and inward pass ([`Steps::inward`]), the same
     /// steps, budgets and layer conditions as [`Self::render`], and of the
@@ -3933,6 +4137,18 @@ impl Index {
         Ok(CoreRows::of(read, &rows))
     }
 
+    /// THE MEMBERSHIP TEST OF THE ROOT OF `read` (unit ST2,
+    /// [`CoreRead::render_members`]): one bounded read, under the request's
+    /// combined visibility, of the root's rows that lie on a full match.
+    pub async fn core_members(&self, read: &CoreRead, eph: &EphContext) -> Result<CoreMembers> {
+        let _span = tracing::info_span!("core_members").entered();
+        let vis = EphVisibility::combined(eph);
+        let rows: std::sync::Arc<Vec<(i64, i64)>> = self
+            .cached_load(read.render_members(&vis, ReadLimit::of(eph)))
+            .await?;
+        Ok(CoreMembers::of(read, &rows))
+    }
+
     /// Whether the core of `read` has a full match ([`CoreRead::render_match`]):
     /// one bounded read, under the request's combined visibility.  `false`
     /// when it has none or when a step stopped at its budget before one was
@@ -3979,6 +4195,7 @@ mod tests {
             childless: beyond.iter().all(|line| !line.beyond_is_child),
             by_symbol: false,
             cut_source: false,
+            value: false,
             beyond,
         }
     }

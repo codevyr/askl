@@ -179,7 +179,6 @@ fn drawn_among(res: &ExecutionResult, among: std::ops::RangeInclusive<i64>) -> V
 ///
 /// Needs A11 (set steps over values; a cut operand fused as a test).
 #[test]
-#[ignore = "needs A11: `intersect`, and a cut operand of `intersect` fused into the other side's read"]
 fn a_cut_label_in_an_intersection_is_fused_into_the_other_read() {
     let res =
         run_capped(r#"quiet @a func { "kfree" }; quiet @b func { "mutex_lock" }; #a intersect #b"#);
@@ -269,11 +268,23 @@ fn has_and_refs_is_decided_per_pair_under_a_cut() {
 ///
 /// Needs A11 (set steps; a cut right side of `minus` fused as a test).
 #[test]
-#[ignore = "needs A11: `minus`, and a cut right side of `minus` fused into the left side's read"]
 fn a_cut_label_subtracted_from_a_whole_one_is_exact() {
     let res = run_capped(r#"quiet @all func(g"vfs_*"); quiet @k func { "kfree" }; #all minus #k"#);
     assert_eq!(symbols(&res), vec![VFS_READ, VFS_READV, VFS_FSYNC]);
-    assert!(!says_incomplete(&res), "{:?}", messages(&res));
+    // By symbol: the prototype of vfs_read stays, vfs_write's does not (its
+    // symbol is in `#k`).
+    assert!(instances(&res).contains(&11), "{:?}", instances(&res));
+    assert!(!instances(&res).contains(&41), "{:?}", instances(&res));
+    // The step's answer is exact.  `#k`'s own "at least" stays in the
+    // answer: a `quiet` statement's notices are said.
+    assert!(
+        !res.warnings
+            .iter()
+            .any(|w| w.kind == DiagnosticKind::Truncation
+                && w.span.as_str().trim() == "#all minus #k"),
+        "{:?}",
+        messages(&res)
+    );
 }
 
 /// Case 5.  `func(g"vfs_*") { no "kfree" }`: vfs_ functions that do not
@@ -799,19 +810,24 @@ fn a_cut_label_of_bodies_on_the_left_of_minus_is_a_lower_bound() {
 }
 
 /// Case 25, its cut half: `#m minus instances(#n)` (ST2: a cut right side
-/// of `minus` tested per row).
+/// of `minus` tested per row).  Derived with the oracle at the cap of 8:
+/// the row budget (80 rows) holds `#m`'s ten declarations and `#n`'s three,
+/// so neither label is cut and the answer is whole: exactly the
+/// declarations outside /drivers/char.  Were `#n` cut, each of `#m`'s rows
+/// would be asked of its statement, with the same answer.
 #[test]
-#[ignore = "needs ST2: a cut right side of `minus` tested per row"]
 fn a_cut_label_of_bodies_on_the_left_of_minus_instances_is_a_lower_bound() {
     let labels = r#"quiet @m func("init_module"); quiet file(g"/drivers/char/*") { has @n func("init_module") }; "#;
     let res = run_capped(&format!("{labels}#m minus instances(#n)"));
     let drawn = instances(&res);
-    assert!(!drawn.is_empty(), "{:?}", messages(&res));
-    assert!(
-        drawn.iter().all(|i| (80104..=80110).contains(i)),
-        "only declarations outside /drivers/char: {drawn:?}"
+    assert_eq!(
+        drawn,
+        (80104..=80110).collect::<Vec<i64>>(),
+        "{:?}",
+        messages(&res)
     );
     assert_eq!(symbols(&res), vec![INIT_MODULE]);
+    assert!(!says_incomplete(&res), "{:?}", messages(&res));
 }
 
 /// Case 26.  `macro("DRV_NAME") { "KBUILD_MODNAME" ; "PCI_VENDOR_ID_INTEL" }`:

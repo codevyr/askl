@@ -327,6 +327,12 @@ pub struct CompiledFacts {
     /// limit in phase M (a `search` past its `limit`): their source's value
     /// is a lower bound ([`CoreNode::cut_source`]).
     pub(crate) layers_cut: HashSet<usize>,
+    /// THE READ THAT DEFINES EACH STATEMENT OF A COMPILED CORE (unit ST2,
+    /// [`super::members`]): by statement, the core's read (an index into
+    /// `core_reads`) and the statement's tag in it.  The membership test of
+    /// a label is its statement's core read from the rows asked about.
+    pub(crate) defining: HashMap<usize, (usize, Value)>,
+    pub(crate) core_reads: Vec<CoreRead>,
 }
 
 /// What [`CompiledFacts::spared`] holds of one `no` line of an empty core.
@@ -992,6 +998,50 @@ pub(super) fn antijoins_of(root: &CoreNode) -> Vec<(Value, Value, bool)> {
     out
 }
 
+/// The tags of `root`'s read that are statements of a tree other than
+/// `owner`'s (unit ST2): the statements of a label read in place of its use
+/// under `no` ([`super::members::graft`]).
+pub(super) fn foreign_tags(
+    statements: &[Rc<Statement>],
+    root: &CoreNode,
+    owner: &Statement,
+) -> HashSet<Value> {
+    fn top(statement: &Statement) -> *const Statement {
+        let mut at: *const Statement = statement;
+        let mut parent = statement.written_parent();
+        while let Some(p) = parent {
+            at = Rc::as_ptr(&p);
+            parent = p.written_parent();
+        }
+        at
+    }
+    fn walk(node: &CoreNode, out: &mut Vec<Value>) {
+        out.push(node.tag);
+        for line in &node.beyond {
+            walk(&line.node, out);
+        }
+    }
+    let mut tags = Vec::new();
+    walk(root, &mut tags);
+    let own = top(owner);
+    tags.into_iter()
+        .filter(|&t| top(&statements[t - 1]) != own)
+        .collect()
+}
+
+/// `rows` without what it says of the `foreign` statements.
+pub(super) fn drop_foreign(rows: &mut index::db_diesel::CoreRows, foreign: &HashSet<Value>) {
+    if foreign.is_empty() {
+        return;
+    }
+    rows.kept.retain(|k| !foreign.contains(&k.tag));
+    rows.below
+        .retain(|b| !foreign.contains(&b.tag) && !foreign.contains(&b.from));
+    rows.walked.retain(|w| !foreign.contains(&w.tag));
+    rows.undecided
+        .retain(|u| !foreign.contains(&u.tag) && !foreign.contains(&u.child));
+}
+
 /// The statements a read reaches through an antijoin (a `no` statement and
 /// its subtree), in the order of the read.
 pub(super) fn tested_under_no(root: &CoreNode) -> Vec<Value> {
@@ -1234,6 +1284,29 @@ impl Nodes<'_> {
                 .expect("a statement with no source is one predicate (`a_layer_is_made_by_a_source_and_every_statement_without_one_is_one_predicate`)")
                 .clone()
         };
+        // A CUT LABEL USE UNDER AN ODD NUMBER OF `no` IS READ AS ITS LABEL'S
+        // STATEMENT (unit ST2, [`super::members::graft`]): absence from a
+        // lower bound is unknown there, so each row the parent's line
+        // reaches is asked of the statement that defines the label, inside
+        // this read, as a value ([`CoreNode::value`]).  Where the graft has
+        // no read, the use stays a cut source (unit NO5).
+        let cut_label_use = self
+            .ctx
+            .compiled
+            .given
+            .get(&key)
+            .is_some_and(|given| given.cut)
+            || self.ctx.compiled.layered.get(&key).is_some_and(|l| l.cut);
+        // A use with braces of its own is not: its braces are asked under
+        // `no` by the rule for braces there, the label's statement as a
+        // value, and one read cannot hold both of a row.
+        if cut_label_use && beyond.is_empty() && super::set_value::odd_under_no(statement) {
+            if let Some(mut root) = super::members::graft(self.ctx, statement) {
+                root.tag = v;
+                root.value = true;
+                return root;
+            }
+        }
         let given = self.given_how(v);
         CoreNode {
             tag: v,
@@ -1253,6 +1326,7 @@ impl Nodes<'_> {
             // Its source held a lower bound: what `no` reads of it is not
             // every row (the read's antijoin, `Steps::antijoin`).
             cut_source: self.cut_by_input(&[v]) || self.ctx.compiled.layers_cut.contains(&key),
+            value: false,
             beyond,
         }
     }
@@ -1777,6 +1851,15 @@ async fn compile_core(
         // on (unit G1a): its missing rows may hold matches the read did not
         // see, so every statement it keeps is a lower bound.
         let core_cut_by_label = nodes.cut_by_input(&core.statements);
+        // Kept as the read that defines each statement of the core, for the
+        // membership test of a label it holds (unit ST2).
+        let at = ctx.compiled.core_reads.len();
+        ctx.compiled.core_reads.push(read.clone());
+        for &v in &core.statements {
+            ctx.compiled
+                .defining
+                .insert(statement_key(&statements[v - 1]), (at, v));
+        }
         let staged_how: HashMap<Value, super::staged::StagedHow> = core
             .statements
             .iter()
@@ -1790,6 +1873,11 @@ async fn compile_core(
         let number = ctx.compiled.reads;
         ctx.compiled.reads += 1;
         let root_statement = &statements[root - 1];
+        // The statements of another tree the read holds: those of a label's
+        // statement read in place of a cut label use under `no` (unit ST2,
+        // [`super::members::graft`]).  Nothing the read says of them is this
+        // core's: they are neither kept, nor tested, nor counted here.
+        let foreign = foreign_tags(statements, &read.root, root_statement);
         let issuer = Issuer {
             statement: Some(statement_key(root_statement)),
             step: Step::Compiled(number),
@@ -1799,9 +1887,10 @@ async fn compile_core(
             // below its statements.
             Some(rows) => rows,
             None => {
-                let rows = issued_for(issuer, cfg.index.read_core(&read, &ctx.eph))
+                let mut rows = issued_for(issuer, cfg.index.read_core(&read, &ctx.eph))
                     .await
                     .map_err(|e| failed(root_statement, "read a compiled core", e))?;
+                drop_foreign(&mut rows, &foreign);
                 record_below(ctx, statements, &read, &rows, core_cut_by_label);
                 rows
             }
@@ -2037,7 +2126,10 @@ async fn compile_core(
         }
         // WHAT `no` TESTED IS NOT SHOWN (`DECISIONS.md` §4j choice 7): the
         // statements the read reached through an antijoin keep no row.
-        for v in tested_under_no(&read.root) {
+        for v in tested_under_no(&read.root)
+            .into_iter()
+            .filter(|v| !foreign.contains(v))
+        {
             let statement = &statements[v - 1];
             for id in statement
                 .command()
@@ -2053,7 +2145,10 @@ async fn compile_core(
         if let (Some((_, notes)), Some(at)) = (note, said_at) {
             statements[at - 1].get_state_mut().warnings.extend(notes);
         }
-        let antijoins = antijoins_of(&read.root);
+        let antijoins: Vec<_> = antijoins_of(&read.root)
+            .into_iter()
+            .filter(|(no, _, _)| !foreign.contains(no))
+            .collect();
         ctx.compiled.cores.push(CompiledCore {
             tree,
             statements: core.statements.clone(),

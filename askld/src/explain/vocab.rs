@@ -501,7 +501,10 @@ tokens! {
         Left => "left", "on a set step, how many symbols its first value held";
         Right => "right", "on a set step, how many symbols its second value held";
         Out => "out", "on a set step, how many symbols its result held";
-        Undecided => "undecided", "on a set step, how many symbols of its first value it left undecided and did not keep (n+: at least n): its second value is the right side of minus and was cut, so absence from it is unknown; the result is cut";
+        Undecided => "undecided", "on a set step, how many symbols of its first value it left undecided and did not keep (n+: at least n, rows past the probe cap were not in hand): its second value is the right side of minus and was cut, so absence from it is unknown, and the per-row test (tested=) could not decide them within its budget, or no such test exists; the result is cut";
+        Tested => "tested", "on a set step with a cut value whose absences it uses (the right side of minus) or completes (an operand of intersect), how many symbols in hand it asked of that value's own statement, read from their rows: found= of them it would have found (removed by minus, kept by intersect), notfound= it would not";
+        Found => "found", "on a set step, of the symbols tested=, how many the cut value's statement would have found";
+        Notfound => "notfound", "on a set step, of the symbols tested=, how many the cut value's statement would not have found";
         Source => "source", "where its rows come from";
         Text => "text", "the source as written";
         By => "by", "what a set step compares a row by";

@@ -1648,9 +1648,31 @@ impl Execution<'_> {
                             Mode::Cut,
                         ),
                     };
+                    // What its per-row test asked and found (unit ST2).
+                    let tested = step.tested.map_or(String::new(), |t| {
+                        let undecided = if matches!(step.state, StepState::Undecided { .. }) {
+                            String::new()
+                        } else if t.undecided > 0 || t.at_least {
+                            format!(
+                                " {}",
+                                kv(
+                                    Key::Undecided,
+                                    format!("{}{}", t.undecided, if t.at_least { "+" } else { "" })
+                                )
+                            )
+                        } else {
+                            String::new()
+                        };
+                        format!(
+                            " {} {} {}{undecided}",
+                            kv(Key::Tested, t.asked),
+                            kv(Key::Found, t.found),
+                            kv(Key::Notfound, t.not_found)
+                        )
+                    });
                     let _ = writeln!(
                         results,
-                        "{} %{number} {} {} {}{undecided} : {mode}",
+                        "{} %{number} {} {} {}{tested}{undecided} : {mode}",
                         Op::Step,
                         kv(Key::Left, count(step.left)),
                         kv(Key::Right, count(step.right)),

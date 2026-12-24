@@ -78,29 +78,33 @@ own reads:
 start of %4:
 placement:
 core %4 root=%4 why=first
-R4 = read %4 driver=ids from=%5,%6 work=?/500000 kept=? known=unknown,unknown actual=0 : runtime
+R4 = read %4 driver=ids from=%5,%6 work=?/500000 kept=? known=unknown,unknown actual=3 : runtime
      test %5 depth=1
      test %6 depth=1
 
 reads of %4:
 given:
-%21 = read %4 step=given cached_read plain #45e74ba13766cd2a nolimit
-%22 = read %4 step=given cached_read plain #d4d68589ed2b8840 nolimit
+%21 = read %4 step=given cached_read persistent #ad92a233347cd227 limit=81 rows=3 : whole
+%22 = read %4 step=given cached_read plain #45e74ba13766cd2a nolimit
+%23 = read %4 step=given cached_read plain #7cf84ee85dd77c42 nolimit
+%24 = read %4 step=given cached_read plain #e3502c1325e7ff69 nolimit
 
 results:
 value %1 symbols=9 : Set<Instance, cut> 9
 value %2 symbols=1 : Set<Instance, whole> 1
 value %3 symbols=3 : Set<Instance, whole> 3
-value %4 symbols=0 : Set<Instance, cut> 0
-step %7 left=3 right=9 out=0 undecided=3 : cut
+value %4 symbols=3 : Set<Instance, whole> 3
+step %7 left=3 right=9 out=3 tested=3 found=0 notfound=3 : whole
 
 after the statements:
-%23 = read %1 step=notices cached_read persistent #412557e003ded81e nolimit
-%24 = read %1 step=notices cached_read persistent #6014d17f03820340 nolimit
-%25 = read %1 step=notices cached_read plain #cb4ed148fb470185 nolimit
+%25 = read %1 step=notices cached_read persistent #412557e003ded81e nolimit
+%26 = read %1 step=notices cached_read persistent #6014d17f03820340 nolimit
+%27 = read %1 step=notices cached_read plain #cb4ed148fb470185 nolimit
+%28 = read step=answer cached_read persistent #3ff7ece912e8cf58 nolimit
+%29 = read step=answer cached_read persistent #961c63c6663bde08 limit=9 rows=0 : whole
+%30 = read step=answer cached_read persistent #99059e42762a30eb nolimit
 
 answer:
-     totals instances=0 symbols=0 shown=0 references=0 edges=0 containment=0
+     totals instances=3 symbols=3 shown=3 references=1 edges=1 containment=0
 warnings:
      Truncation line 1 `quiet @k func`: at least 9 symbols in `quiet @k func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops
-     Truncation line 3 `#m minus #k`: none found in `#m minus #k` within the read's limit; there may be some. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops

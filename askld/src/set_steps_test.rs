@@ -44,6 +44,20 @@ fn says_incomplete(res: &ExecutionResult) -> bool {
         .any(|w| w.kind == DiagnosticKind::Truncation)
 }
 
+/// Whether a statement written at or after byte `from` of the query says it
+/// is incomplete: the step's own answer, not the `quiet` labels before it
+/// (a label's own notice stays in the answer).
+fn incomplete_from(res: &ExecutionResult, from: usize) -> bool {
+    res.warnings
+        .iter()
+        .any(|w| w.kind == DiagnosticKind::Truncation && w.span.start() >= from)
+}
+
+/// Where the last statement of `query` starts.
+fn last(query: &str) -> usize {
+    query.rfind("; ").map_or(0, |at| at + 2)
+}
+
 /// What the step's word says: the notes standing at `word`.
 fn said_at<'r>(res: &'r ExecutionResult, word: &str) -> Vec<&'r str> {
     res.warnings
@@ -134,29 +148,120 @@ fn an_empty_minus_whose_exact_form_is_empty_says_nothing() {
 
 // ------------------------------------------------------- partial operands
 
-/// THE SIGN LAW, a cut RIGHT side of `minus`: at a read cap of 8, `#k`
-/// holds 8 of kfree's referrers, so absence from it is unknown.  Every row
-/// the step would keep is undecided: none kept, and the answer says it is
-/// incomplete, and the undecided are counted.  Uncapped, `#k` is whole and
-/// so is the answer.
+/// THE SIGN LAW, a cut RIGHT side of `minus`, DECIDED PER ROW (unit ST2):
+/// at a read cap of 8, `#k` holds 8 of kfree's referrers, so absence from it
+/// is unknown; each row of `#m` in hand is asked of `#k`'s statement.  The
+/// answer is the uncapped one and says nothing is missing; the step counts
+/// what it asked and found.
 #[test]
-fn a_cut_right_side_of_minus_keeps_nothing_it_could_not_rule_out() {
+fn a_cut_right_side_of_minus_is_tested_per_row() {
     let query =
         r#"quiet @k func { "kfree" }; quiet @m func("m2" or "m1" or "mutex_only_1"); #m minus #k"#;
     let (res, ctx) = run_query_with_context(FIXTURE, query, Some(8));
-    assert_eq!(instances(&res), Vec::<i64>::new(), "{:?}", said(&res));
-    assert!(says_incomplete(&res), "{:?}", said(&res));
-    let undecided: Vec<_> = ctx
-        .compiled
-        .set_values
-        .values()
-        .filter_map(|v| v.undecided())
-        .collect();
-    assert_eq!(undecided.len(), 1, "counted: {undecided:?}");
-    assert!(undecided[0].0 > 0, "{undecided:?}");
     let whole = run_at(query, None);
     assert!(!symbols(&whole).is_empty());
     assert!(!says_incomplete(&whole), "{:?}", said(&whole));
+    assert_eq!(instances(&res), instances(&whole), "{:?}", said(&res));
+    assert!(!incomplete_from(&res, last(query)), "{:?}", said(&res));
+    let tested: Vec<_> = ctx
+        .compiled
+        .set_values
+        .values()
+        .flat_map(|v| v.steps.iter().filter_map(|s| s.tested))
+        .collect();
+    assert_eq!(tested.len(), 1, "{tested:?}");
+    let t = tested[0];
+    assert_eq!(t.asked, t.found + t.not_found, "{t:?}");
+    assert_eq!((t.undecided, t.at_least), (0, false), "{t:?}");
+    assert_eq!(t.not_found, symbols(&whole).len(), "{t:?}");
+}
+
+/// The membership test is the label's whole statement, whatever it is:
+/// two children, a `no` child, `symbol`, a set expression, a label that
+/// uses another label.  Each at a cap that cuts the label equals the
+/// uncapped answer, and says nothing is missing.
+#[test]
+fn the_test_is_the_labels_own_statement() {
+    let m = r#"quiet @m func("m2" or "m1" or "mutex_only_1" or "vfs_read" or "vfs_write" or "both_1"); "#;
+    for labels in [
+        r#"quiet @k func { "kfree" ; "mutex_lock" }; "#,
+        r#"quiet @k func { "kfree" ; no "mutex_lock" }; "#,
+        r#"quiet @k func symbol { "kfree" }; "#,
+        r#"quiet @j func { "kfree" }; quiet @k #j where func; "#,
+        r#"quiet @j func { "kfree" }; quiet @n func("m3"); quiet @k #j minus #n; "#,
+    ] {
+        for step in ["#m minus #k", "#m minus instances(#k)", "#m intersect #k"] {
+            let query = format!("{labels}{m}{step}");
+            let whole = run_at(&query, None);
+            assert!(
+                !says_incomplete(&whole),
+                "`{query}` uncapped: {:?}",
+                said(&whole)
+            );
+            let cut = run_at(&query, Some(8));
+            assert_eq!(
+                instances(&cut),
+                instances(&whole),
+                "`{query}` at 8: {:?}",
+                said(&cut)
+            );
+            assert!(
+                !incomplete_from(&cut, last(&query)),
+                "`{query}` at 8: {:?}",
+                said(&cut)
+            );
+        }
+    }
+}
+
+/// A cut operand of `intersect` beside a whole one: the cut side's rows
+/// among the whole side's symbols are asked of its statement, so the step
+/// is whole.  Both cut: a lower bound of true rows, "at least".
+#[test]
+fn a_cut_operand_of_intersect_is_tested_per_row() {
+    let query = r#"quiet @k func { "kfree" }; quiet @m func("m1" or "m2" or "vfs_read" or "vfs_write"); #m intersect #k"#;
+    let whole = run_at(query, None);
+    assert!(!instances(&whole).is_empty());
+    let cut = run_at(query, Some(8));
+    assert_eq!(instances(&cut), instances(&whole), "{:?}", said(&cut));
+    assert!(!incomplete_from(&cut, last(query)), "{:?}", said(&cut));
+    let query = r#"quiet @a func { "kfree" }; quiet @b func { "mutex_lock" }; #a intersect #b"#;
+    let whole = instances(&run_at(query, None));
+    let cut = run_at(query, Some(8));
+    assert!(incomplete_from(&cut, last(query)), "{:?}", said(&cut));
+    let got = instances(&cut);
+    assert!(!got.is_empty());
+    assert!(
+        got.iter().all(|i| whole.contains(i)),
+        "{got:?} within {whole:?}"
+    );
+}
+
+/// A cut label under `no` is read as its label's statement in the parent's
+/// read (unit ST2): `{ no #k }` keeps what `{ no func { "kfree" } }` keeps,
+/// and says nothing is missing.
+#[test]
+fn a_cut_label_under_no_is_its_statement() {
+    let parents =
+        r#"func("m2" or "m1" or "mutex_only_1" or "vfs_read" or "vfs_write" or "both_1")"#;
+    let written = run_at(
+        &format!(r#"{parents} {{ no func {{ "kfree" }} }}"#),
+        Some(8),
+    );
+    let query = format!(r#"quiet @k func {{ "kfree" }}; {parents} {{ no #k }}"#);
+    let res = run_at(&query, Some(8));
+    let labelled = instances(&res);
+    assert_eq!(labelled, instances(&written), "{:?}", said(&res));
+    assert!(!incomplete_from(&res, last(&query)), "{:?}", said(&res));
+    // The read that asked the label's statement changed none of its rows:
+    // a use after it still holds them.
+    let after = run_at(&format!(r#"{query}; #k"#), Some(8));
+    let uncapped = instances(&run_at(r#"func { "kfree" }"#, None));
+    let held = instances(&after);
+    assert!(held.len() > labelled.len(), "{held:?}");
+    assert!(held
+        .iter()
+        .all(|i| uncapped.contains(i) || labelled.contains(i)));
 }
 
 /// A cut LEFT side of `minus` is a lower bound: what it keeps is true, and
@@ -231,4 +336,124 @@ fn a_search_match_says_it_is_a_symbol_of_its_own() {
              symbol with `#f`, and `minus` removed nothing"
         ]
     );
+}
+
+/// A STEP THAT DECIDED EVERY ROW IT HOLDS IS WHOLE, AND SO IS ITS COUNT:
+/// beside a cut label (whose own notice stays), the symbol cap's sentence
+/// of the step's statement says how many there are, not "at least"; a cut
+/// left side still says "at least".
+#[test]
+fn a_decided_step_counts_its_symbols_exactly() {
+    let budget = |res: &ExecutionResult| -> Vec<String> {
+        res.warnings
+            .iter()
+            .filter(|w| w.kind == DiagnosticKind::Budget)
+            .map(|w| w.message.clone())
+            .collect()
+    };
+    let query = r#"quiet @all func(g"vfs_*"); quiet @k func { "kfree" }; #all minus #k"#;
+    let res = crate::test_util::run_query_with_read_and_symbol_caps(FIXTURE, query, 8, 2);
+    let said = budget(&res);
+    assert_eq!(said.len(), 1, "{:?}", self::said(&res));
+    assert!(
+        said[0].starts_with("2 of 3 symbols in `#all minus #k`"),
+        "{said:?}"
+    );
+    let query = r#"quiet @k func { "kfree" }; quiet @m func("m3"); #k minus #m"#;
+    let res = crate::test_util::run_query_with_read_and_symbol_caps(FIXTURE, query, 8, 2);
+    let said = budget(&res);
+    assert!(said.iter().any(|m| m.contains("of at least")), "{said:?}");
+}
+
+/// `no` OVER A CUT LABEL ANSWERS AS OVER THE WHOLE LABEL: a label holds what
+/// its statement found, so a callee that is only declared (bd_ext, no body
+/// anywhere) is not in `#k`, and its caller bd_user is kept, at a cap that
+/// cuts `#k` as uncapped.  Nothing is said to be left out as unknown.
+#[test]
+fn no_over_a_cut_label_keeps_what_it_keeps_over_the_whole_label() {
+    let query = r#"quiet @k func { "kfree" }; func("bd_user" or "bd_main") { no #k }"#;
+    let whole = run_at(query, None);
+    let cut = run_at(query, Some(8));
+    assert!(
+        instances(&whole).contains(&40060),
+        "{:?}",
+        instances(&whole)
+    );
+    assert_eq!(instances(&cut), instances(&whole), "{:?}", said(&cut));
+    for res in [&cut, &whole] {
+        assert!(
+            said(res).iter().all(|m| !m.contains("only declared")),
+            "{:?}",
+            said(res)
+        );
+    }
+}
+
+/// WHAT `no` SAYS OVER A LABEL OR A SET EXPRESSION, whole and cut: the
+/// sentences of `no` stand at the label's text, and none says a label row
+/// is "only declared" (a `no` statement without braces asks nothing of its
+/// rows).  The empty answer and the unstated role read as of any child.
+#[test]
+fn what_no_says_over_a_label_is_true_of_a_label() {
+    for cap in [Some(8), None] {
+        let res = run_at(
+            r#"quiet @k func("kfree" or "rw_verify_area"); func("vfs_write") { no #k }"#,
+            cap,
+        );
+        assert_eq!(
+            said(&res),
+            vec!["every `func(\"vfs_write\")` relates to `#k`, so `no #k` keeps none"]
+        );
+        let res = run_at(
+            r#"quiet @k func("kfree"); func(g"vfs_*") { no calls #k }"#,
+            cap,
+        );
+        assert_eq!(
+            said(&res),
+            vec![
+                "1 symbol in `func(g\"vfs_*\")` is left out: it refers to `#k` without stating \
+                 a role, so `no calls` could not be decided for it. `no refs #k` asks for no \
+                 reference at all."
+            ]
+        );
+        for query in [
+            r#"quiet @k func { "kfree" }; func("bd_user" or "bd_main") { no #k }"#,
+            r#"quiet @k func { "kfree" }; quiet @m func(g"bd_*"); func("bd_user" or "bd_main" or "vfs_write") { no (#m minus #k) }"#,
+        ] {
+            let res = run_at(query, cap);
+            let notes: Vec<&str> = said(&res)
+                .into_iter()
+                .filter(|m| !m.contains("quiet @k"))
+                .collect();
+            assert!(notes.is_empty(), "`{query}` {cap:?}: {notes:?}");
+        }
+    }
+}
+
+/// THE READ OF A DECIDED RESULT NAMES ITS SYMBOLS ONCE (unit ST2, dev: a
+/// second list of the same symbols in one predicate made the planner scan
+/// linux's 5.3 million symbols, 4.8 s, where one list reads in 32 ms): a
+/// step's value that names its symbols, at most the read cap of them, says
+/// how many, and its statement's read makes no symbols step of its own.
+#[test]
+fn a_decided_result_names_its_symbols_once() {
+    for (query, by) in [
+        (
+            r#"quiet @m func { "mutex_lock" }; quiet @k func { "kfree" }; #m minus #k"#,
+            "minus",
+        ),
+        (
+            r#"quiet @m func { "mutex_lock" }; quiet @k func { "kfree" }; #m minus instances(#k)"#,
+            "minus instances",
+        ),
+        (
+            r#"quiet @m func { "mutex_lock" }; quiet @k func { "kfree" }; (#m minus #k) where func"#,
+            "where",
+        ),
+    ] {
+        let (_, ctx) = run_query_with_context(FIXTURE, query, Some(8));
+        let pins: Vec<Option<usize>> = ctx.compiled.set_values.values().map(|v| v.pinned).collect();
+        assert_eq!(pins.len(), 1, "{by}");
+        assert!(pins[0].is_some_and(|n| n <= 8), "{by}: {pins:?}");
+    }
 }

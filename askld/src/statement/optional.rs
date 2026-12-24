@@ -464,6 +464,74 @@ fn antijoin_read(
     })
 }
 
+/// THE READ THAT DEFINES AN OPTIONAL STATEMENT (unit ST2,
+/// [`super::members`]): the statement `v`, its `no` children as its own read
+/// tests them (`antijoin`), and a line to the neighbour `n` it is read from,
+/// given that neighbour's final rows (a lower bound when they are cut: its
+/// [`index::db_diesel::CoreNode::cut_source`]).  Read from the statement, its
+/// survivors are the rows it would have listed: its candidates that relate
+/// along the line to a final row of its neighbour.  `None` for a statement
+/// that reaches one level of containment only (`nested`), which a core's
+/// line does not spell.
+fn defining_read(
+    statement: &Statement,
+    neighbour: &Statement,
+    from: &FromNeighbour,
+    antijoin: Option<&CoreRead>,
+    (v, n): (Value, Value),
+    ctx: &ExecutionContext,
+) -> Option<CoreRead> {
+    if from.mode == TraversalMode::Nested {
+        return None;
+    }
+    let mut root = match antijoin {
+        Some(read) => read.root.clone(),
+        None => index::db_diesel::CoreNode {
+            tag: v,
+            predicate: statement.predicate().one_predicate()?.clone(),
+            unfolded_only: !statement.names_a_start()
+                && statement.listing_mode() != TraversalMode::Unnest,
+            given: None,
+            by_words: false,
+            childless: true,
+            by_symbol: statement.stands_for_symbols(),
+            cut_source: false,
+            value: false,
+            beyond: Vec::new(),
+        },
+    };
+    let (ids, cut) = match &from.rows {
+        Operand::Whole(rows) => (rows.ids().to_vec(), false),
+        Operand::Cut(rows) => (rows.legacy_cut_ids().to_vec(), true),
+    };
+    root.beyond.push(index::db_diesel::CoreLine {
+        edge: from.edge,
+        beyond_is_child: matches!(from.at, Neighbour::Child),
+        node: index::db_diesel::CoreNode {
+            tag: n,
+            predicate: neighbour.predicate().conjunction().clone(),
+            unfolded_only: false,
+            given: Some(ids),
+            by_words: false,
+            childless: false,
+            by_symbol: from.by_symbol,
+            cut_source: cut,
+            value: false,
+            beyond: Vec::new(),
+        },
+        tested: None,
+        negated: false,
+    });
+    Some(CoreRead {
+        root,
+        budgets: WalkBudgets {
+            target_walk: ctx.budgets.target_walk,
+            extent_walk: ctx.budgets.extent_walk,
+            root_rows: ctx.budgets.extent_walk,
+        },
+    })
+}
+
 fn failed(statement: &Statement, what: &str, e: anyhow::Error) -> pest::error::Error<Rule> {
     statement.command().failed(format!("Failed to {what}: {e}"))
 }
@@ -542,6 +610,17 @@ pub(super) async fn read_optional_statements(
                     step: Step::After(statement_key(neighbour)),
                 };
                 let antijoin = antijoin_read(plan, statements, v, ctx);
+                // The read that defines it, for the membership test of a
+                // label it holds (unit ST2).
+                if let Some(read) =
+                    defining_read(statement, neighbour, &from, antijoin.as_ref(), (v, n), ctx)
+                {
+                    let at = ctx.compiled.core_reads.len();
+                    ctx.compiled.core_reads.push(read);
+                    ctx.compiled
+                        .defining
+                        .insert(statement_key(statement), (at, v));
+                }
                 let set = ctx
                     .compiled
                     .set_values
@@ -571,8 +650,17 @@ pub(super) async fn read_optional_statements(
         let results = results.into_iter().collect::<Result<Vec<_>, _>>()?;
         for ((statement, issuer, _, antijoin, _), result) in prepared.iter().zip(results) {
             // What its `no` children tested is not shown (choice 7).
+            // What it says of a label's statement read in place of a cut
+            // label use (unit ST2) is not this statement's.
+            let foreign = antijoin
+                .as_ref()
+                .map(|a| super::compiled::foreign_tags(statements, &a.root, statement))
+                .unwrap_or_default();
             if let Some(antijoin) = antijoin {
-                for t in super::compiled::tested_under_no(&antijoin.root) {
+                for t in super::compiled::tested_under_no(&antijoin.root)
+                    .into_iter()
+                    .filter(|t| !foreign.contains(t))
+                {
                     let tested = &statements[t - 1];
                     for selector in tested.command().selectors() {
                         selector_state_with(&mut ctx.registry, selector, |state| {
@@ -581,7 +669,13 @@ pub(super) async fn read_optional_statements(
                     }
                 }
             }
-            super::compiled::record_antijoins(ctx, statements, &result.undecided);
+            let undecided: Vec<_> = result
+                .undecided
+                .iter()
+                .filter(|u| !foreign.contains(&u.tag) && !foreign.contains(&u.child))
+                .copied()
+                .collect();
+            super::compiled::record_antijoins(ctx, statements, &undecided);
             if let Step::After(neighbour) = issuer.step {
                 ctx.compiled
                     .read_from

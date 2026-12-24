@@ -314,7 +314,10 @@ fn left_out(
 ) -> Vec<String> {
     let mut said = Vec::new();
     // 2: what it relates to could not be asked.
-    if counts.by_unknown > 0 {
+    // Said of braces only: a `no` statement without braces asks nothing of
+    // its rows (a label use, a set expression: what they hold is a value,
+    // unit ST2), so nothing it reaches is left out as unknown.
+    if counts.by_unknown > 0 && has_braces(no) {
         if let Some(words) = tested_words(no) {
             let (subject, one) = symbols_in(counts.by_unknown, at_least, parent);
             said.push(format!(

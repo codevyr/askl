@@ -110,11 +110,33 @@ pub(super) fn engine_rows(res: &ExecutionResult) -> HashMap<(usize, usize), BTre
     rows
 }
 
-fn compare(oracle: &ReferenceAnswer, res: &ExecutionResult) -> Outcome {
+fn compare(oracle: &ReferenceAnswer, res: &ExecutionResult, query: &str) -> Outcome {
     let cut = res
         .warnings
         .iter()
         .any(|w| w.kind == DiagnosticKind::Truncation);
+    // A CUT IS SAID OF A TOP-LEVEL STATEMENT (unit ST2): a statement is held
+    // to being within the oracle's rows only when its own top-level
+    // statement says it is cut.  An earlier statement's cut (a `quiet`
+    // label's notice stays in the answer) reaches a later one only through
+    // what it was given, which says so in the later one's own words.
+    let tops: Vec<(usize, usize)> = crate::parser::parse(query)
+        .map(|ast| {
+            ast.scope()
+                .statements()
+                .map(|s| (s.command().span().start(), s.command().span().end()))
+                .collect()
+        })
+        .unwrap_or_default();
+    let top_of = |at: usize| tops.iter().copied().find(|&(a, b)| a <= at && at < b);
+    let cut_at = |span: (usize, usize)| -> bool {
+        match top_of(span.0) {
+            Some((a, b)) => res.warnings.iter().any(|w| {
+                w.kind == DiagnosticKind::Truncation && a <= w.span.start() && w.span.start() < b
+            }),
+            None => cut,
+        }
+    };
     let mut engine = engine_rows(res);
     let mut details = String::new();
     // The answer names a statement by its span, and two statements can
@@ -131,7 +153,7 @@ fn compare(oracle: &ReferenceAnswer, res: &ExecutionResult) -> Outcome {
     }
     for (span, (text, want)) in &oracle_rows {
         let got = engine.remove(span).unwrap_or_default();
-        let ok = if cut {
+        let ok = if cut_at(*span) {
             got.is_subset(want)
         } else {
             got == *want
@@ -248,10 +270,10 @@ fn the_oracle_agrees_with_the_engine_wherever_the_engine_is_whole() {
             }
             let index = indexes[case.fixture].clone();
             let outcome = match (engine_answer(index, case.query, case).await, plain) {
-                (Ok((res, _)), Ok(oracle)) => compare(&oracle, &res),
+                (Ok((res, _)), Ok(oracle)) => compare(&oracle, &res, case.query),
                 (Ok((res, made)), Err(_)) if !made.is_empty() => {
                     match reference_answer_layered(case.fixture, case.query, &made) {
-                        Ok(oracle) => compare(&oracle, &res),
+                        Ok(oracle) => compare(&oracle, &res, case.query),
                         Err(e) => Outcome::NotSupported(e.0),
                     }
                 }

@@ -68,6 +68,7 @@ legend:
      key   edges=               how many edges the references are drawn as
      key   extent=              the budget of an extent walk and of each drive from a walk into the tables, in rows
      key   for=                 the statement it was issued for
+     key   found=               on a set step, of the symbols tested=, how many the cut value's statement would have found
      key   from=                the value it is read from
      key   how=                 how it was read
      key   how=cutlabel         the rows a cut label gave it, bound as a test of its rows (with along=, both ways) and read back out against what was kept of from=: every statement of the core is then cut
@@ -95,6 +96,7 @@ legend:
      key   line=                the line of the query it is written on, as numbered under query:
      key   lines=               the conditions that join the statements of the core
      key   neighbour=           the statement the fact names
+     key   notfound=            on a set step, of the symbols tested=, how many the cut value's statement would not have found
      key   out=                 on a set step, how many symbols its result held
      key   per=                 how many rows one row may read per arm
      key   probe=               the probe cap, in symbols: a probe resolves a statement of at most this many symbols whose rows fit 10 × this
@@ -133,11 +135,12 @@ legend:
      key   summed=              what they took summed
      key   symbols=             how many symbols; under limits:, the symbol cap per statement: the answer shows at most this many symbols of each statement and reads its edges among them (0: none)
      key   target=              the budget of a walk from a target, in references
+     key   tested=              on a set step with a cut value whose absences it uses (the right side of minus) or completes (an operand of intersect), how many symbols in hand it asked of that value's own statement, read from their rows: found= of them it would have found (removed by minus, kept by intersect), notfound= it would not
      key   tests=               how many tests: under budgets:, the most one read may hold; on a stop, how many a read would hold
      key   text=                the source as written
      key   took=                how long it took
      key   total=               how many rows all rows together may read per arm
-     key   undecided=           on a set step, how many symbols of its first value it left undecided and did not keep (n+: at least n): its second value is the right side of minus and was cut, so absence from it is unknown; the result is cut
+     key   undecided=           on a set step, how many symbols of its first value it left undecided and did not keep (n+: at least n, rows past the probe cap were not in hand): its second value is the right side of minus and was cut, so absence from it is unknown, and the per-row test (tested=) could not decide them within its budget, or no such test exists; the result is cut
      key   unfinished=          how many never finished
      key   visits=              the row types its read visits
      key   walked=              on a placed read, how many rows each arm of the executed read walked, in the form of work= (per arm, in order, rows/budget): n exactly, l.. at least l when the walk stopped at its budget (l is the budget plus one), ? where the read walked nothing to a budget on that arm (a statement given by id, a leaf tested per row); printed only when some arm walked

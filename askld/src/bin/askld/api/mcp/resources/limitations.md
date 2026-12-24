@@ -78,10 +78,13 @@
   them by symbol (`#a minus instances(#b)` by instance; see Sources).
 - **Set steps compare symbols, not names**: the same function in two
   projects is two symbols, so `intersect` across projects keeps none.
-- **A cut right side of `minus` decides nothing yet**: when the right side's
-  statement was cut at the read cap, the rows the step would keep are
-  undecided and not kept, and the answer says it is incomplete. Narrow the
-  right side until it is whole.
+- **A cut right side of `minus` is tested per row, within a budget**: each
+  row of the left side in hand is asked of the right side's own statement;
+  a row that test cannot decide within its budget, a left side cut past the
+  probe cap (its rows not in hand), and a right side with no such test (a
+  cut `search` or `layer { }`, a label held by a statement read with
+  `nested`) leave rows undecided, not kept, and the answer says it is
+  incomplete. Narrow the left side, or the right side until it is whole.
 - **Not run yet**: a set step that compares two `search` / `loc` / `layer
   { }` sources of one statement (label one of them first), or the symbols
   of `all` in braces.

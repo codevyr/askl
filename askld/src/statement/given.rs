@@ -539,6 +539,14 @@ async fn give_set_lone(
         statement: Some(key),
         step: Step::Given,
     };
+    // A value whose test names its symbols, at most the read cap of them,
+    // is read as its rows step: a symbols step would name them a second
+    // time (unit ST2: two lists of the same symbols in one predicate cost a
+    // scan of the project's symbols, 4.8 s on dev, where one costs 52 ms).
+    let bound = match value.pinned {
+        Some(n) if n <= ctx.eph.read_cap() => ReadBound::of(&ctx.eph).by_kept(false),
+        _ => ReadBound::of(&ctx.eph),
+    };
     let mut selection = issued_for(
         issuer,
         cfg.index.find_symbol(
@@ -546,7 +554,7 @@ async fn give_set_lone(
             build_parent_scope(statement, ctx),
             build_children_scope(statement, ctx),
             build_family_demands(statement),
-            ReadBound::of(&ctx.eph),
+            bound,
             &ctx.eph,
         ),
     )

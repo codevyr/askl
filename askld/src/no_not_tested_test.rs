@@ -566,17 +566,21 @@ fn run_at(query: &str, cap: Option<usize>) -> ExecutionResult {
 /// A CUT LABEL UNDER `no` (`DECISIONS.md` §4j, "unknown inside `no` is never
 /// a yes"): at a read cap of 8, `#k` holds 8 of kfree's 24 referrers, so a
 /// function that relates to none of the rows it holds may relate to one it
-/// does not hold.  Not kept: undecided, and the answer says it is
-/// incomplete.  Uncapped, the label is whole: m2 calls m3, which refers to
-/// kfree, and is left out; m1 and mutex_only_1 are kept.
+/// does not hold.  Unit NO5 left such parents undecided; unit ST2 asks each
+/// row the parent's line reaches of `#k`'s statement, inside the parent's
+/// read, so the answer is the uncapped one: m2 calls m3, which refers to
+/// kfree, and is left out; m1 and mutex_only_1 are kept.  Nothing of the
+/// parent's statement says it is incomplete (the label's own "at least"
+/// stays in the answer).
 #[test]
-fn a_cut_label_under_no_keeps_nothing_it_could_not_rule_out() {
+fn a_cut_label_under_no_is_decided_by_its_statement() {
     let query = r#"quiet @k func { "kfree" }; func("m2" or "m1" or "mutex_only_1") { no #k }"#;
     let res = run_at(query, Some(8));
-    assert_eq!(symbols(&res), Vec::<i64>::new());
-    assert!(says_incomplete(&res), "{:?}", said(&res));
+    assert_eq!(symbols(&res), vec![314, 501]);
     assert!(
-        said(&res).iter().all(|m| !m.contains("keeps none")),
+        !res.warnings
+            .iter()
+            .any(|w| w.kind == DiagnosticKind::Truncation && w.span.as_str().starts_with("func(")),
         "{:?}",
         said(&res)
     );

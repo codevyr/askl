@@ -213,10 +213,21 @@
 //!    left side of `minus`, an operand of `union` or `intersect`); at an odd
 //!    sign (a cut right side of `minus`, a cut source under one `no`, unit
 //!    NO5) absence from it is unknown, and every row whose decision rests
-//!    on that absence is undecided, not kept.  The oracle's operands are
-//!    whole, so its bound is the value; the law is what an engine answer
-//!    built from cut operands may hold, and the agreement test holds a cut
-//!    answer to being within the oracle's.
+//!    on that absence is ASKED (unit ST2): would the value's own statement
+//!    have found this row (by its symbol; under `instances( )`, the row
+//!    itself)?  That is the membership test of the label as a value, its
+//!    defining statement read from the rows asked about, and its answer is
+//!    the uncut value's: a row it finds is in the value, a row it does not
+//!    find is not (also where the statement did not ask it, or a role is
+//!    unstated, as a whole label would not hold it), so under a cap a row
+//!    IN HAND is removed or kept as the truth says and a row not in hand
+//!    stays absent.  A row the test cannot decide within its budget, or a
+//!    value with no such test (a cut layer), is undecided, not kept.  The
+//!    oracle's operands are whole, so its bound is the value: whole where
+//!    the engine decided every row it holds (a whole left side of `minus`
+//!    with a cut right side; a cut label under `no`), within it where the
+//!    engine's answer is a lower bound; the agreement test holds the engine
+//!    to both.
 //!
 //! A statement written with `forced` is a component of its own, selected by
 //! itself (`statement/drawn.rs`); a `quiet` statement is computed like any
@@ -1648,6 +1659,11 @@ struct StepOperands<'e, 'a> {
 impl set_steps::Operands for StepOperands<'_, '_> {
     fn leaf(&self, at: usize) -> Result<(Rows, bool), NotSupported> {
         Ok((self.e.operand_rows(self.s, at, self.labelled)?, false))
+    }
+
+    /// The oracle's values are whole: its per-row test is its value.
+    fn tested(&self, at: usize) -> Option<Rows> {
+        self.e.operand_rows(self.s, at, self.labelled).ok()
     }
 
     fn filter(

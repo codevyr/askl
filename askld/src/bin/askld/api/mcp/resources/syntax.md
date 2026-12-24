@@ -104,11 +104,18 @@ statements; a `{` must be on the same line as its words to attach.
     while `func(g"vfs_*") { no "kfree" }` does not keep it (it cannot be
     asked). An operand whose own statement left something out keeps its
     own notice; the step adds none.
-  - A cut operand: a cut left side of `minus`, or a cut operand of `union`
-    or `intersect`, gives a lower bound ("at least"). A cut RIGHT side of
-    `minus` cannot say what is absent from it: the rows it would keep are
-    undecided, none is kept, and the answer says it is incomplete. Narrow
-    the right side's statement so that it is read whole.
+  - A cut operand: a cut left side of `minus`, or a cut operand of `union`,
+    gives a lower bound ("at least"). A cut RIGHT side of `minus` is tested
+    per row: each row of the left side in hand is asked of the right
+    side's own statement (would it have found that row's symbol; with
+    `instances( )`, that row), so `#all minus #k` with a whole `#all` is
+    exact however much `#k` was cut. A cut operand of `intersect` is tested
+    the same way against the other side's symbols: exact beside a whole
+    side, a lower bound when both are cut. The same holds under `no`: `{ no
+    #k }` with a cut `#k` keeps what `{ no func { "kfree" } }` keeps. A row
+    the test cannot decide within its budget (or a cut `search` / `layer {
+    }`, which has no such test) is undecided, not kept, and the answer says
+    it is incomplete.
   - The refusals, each with what to write: two set words without
     parentheses; `{ minus #x }` (write `all minus #x`); `all` in braces
     elsewhere (write its tests alone, `{ func }`); a test as an operand

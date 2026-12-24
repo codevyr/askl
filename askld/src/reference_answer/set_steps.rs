@@ -18,6 +18,12 @@ pub(super) trait Operands {
     /// The rows of the source written at `at`, and whether they are cut (a
     /// lower bound: every row true, rows may be missing).
     fn leaf(&self, at: usize) -> Result<(Rows, bool), NotSupported>;
+    /// THE PER-ROW TEST of the source written at `at` (unit ST2): what its
+    /// own statement holds, asked row by row, where such a test exists (a
+    /// label's defining statement read from the rows asked about).  Every
+    /// row asked gets its true answer, so the test holds what the uncut
+    /// value holds: the oracle's own value.  `None`: no such test.
+    fn tested(&self, at: usize) -> Option<Rows>;
     /// `rows` filtered by the tests of an operand's own parentheses.
     fn filter(&self, rows: Rows, filter: &[CompositeFilter]) -> Result<Rows, NotSupported>;
     /// The symbol of a row.
@@ -47,6 +53,14 @@ pub(super) trait Operands {
 ///   kept (unit NO5, `CoreNode::cut_source` in the engine).  One law, not a
 ///   second mechanism.
 ///
+/// THE PER-ROW TEST DECIDES (unit ST2): at an odd sign a cut value whose
+/// source has a per-row test ([`Operands::tested`]) is asked of each row
+/// whose decision rests on it, and answers as the uncut value would: its
+/// bound there is that value.  So a whole left side of `minus` with a cut,
+/// tested right side is exact; a cut left side stays a lower bound (the
+/// rows not in hand are not asked); a row the test cannot decide within
+/// its budget is undecided as before (no test).
+///
 /// With every operand whole, as the oracle's are, the bound is the value.
 pub(super) fn bound(
     expression: &SetExpression,
@@ -56,7 +70,10 @@ pub(super) fn bound(
     match expression {
         SetExpression::Operand { at, .. } => {
             let (rows, cut) = operands.leaf(*at)?;
-            Ok((!(cut && odd)).then_some(rows))
+            if cut && odd {
+                return Ok(operands.tested(*at));
+            }
+            Ok(Some(rows))
         }
         SetExpression::Filtered { inner, filter, .. } => match bound(inner, odd, operands)? {
             Some(rows) => Ok(Some(operands.filter(rows, filter)?)),
@@ -151,11 +168,16 @@ mod tests {
     /// Rows 0..8, two to a symbol; each leaf whole, or cut to a subset.
     struct Fake {
         leaves: Vec<(Rows, bool)>,
+        /// Each leaf's per-row test, when it has one: its uncut value.
+        tested: Vec<Option<Rows>>,
     }
 
     impl Operands for Fake {
         fn leaf(&self, at: usize) -> Result<(Rows, bool), NotSupported> {
             Ok(self.leaves[at].clone())
+        }
+        fn tested(&self, at: usize) -> Option<Rows> {
+            self.tested.get(at).cloned().flatten()
         }
         fn filter(&self, rows: Rows, _: &[CompositeFilter]) -> Result<Rows, NotSupported> {
             Ok(rows)
@@ -223,12 +245,14 @@ mod tests {
         ];
         let whole = Fake {
             leaves: truths.iter().map(|t| (t.clone(), false)).collect(),
+            tested: Vec::new(),
         };
         let mut checked = 0;
         for expression in expressions() {
             let truth = bound(&expression, false, &whole).unwrap().unwrap();
-            // Each leaf whole, or cut to the rows below its cut point.
-            for cuts in 0..27usize {
+            // Each leaf whole, or cut to the rows below its cut point, with
+            // or without a per-row test (`tests`: one bit per leaf).
+            for (cuts, tests) in (0..27usize).flat_map(|c| (0..8usize).map(move |t| (c, t))) {
                 let leaves = (0..3)
                     .map(|i| {
                         let cut = (cuts / 3usize.pow(i as u32)) % 3;
@@ -240,7 +264,12 @@ mod tests {
                         (rows, cut != 0)
                     })
                     .collect();
-                let fake = Fake { leaves };
+                let fake = Fake {
+                    leaves,
+                    tested: (0..3)
+                        .map(|i| (tests >> i & 1 == 1).then(|| truths[i].clone()))
+                        .collect(),
+                };
                 let lower = bound(&expression, false, &fake)
                     .unwrap()
                     .expect("even: always a bound");
@@ -257,11 +286,11 @@ mod tests {
                 checked += 1;
             }
         }
-        assert!(checked > 1000);
+        assert!(checked > 8000);
     }
 
-    /// A cut right side of `minus` decides nothing: the step keeps none
-    /// (until ST2 tests each left row); a cut left side is a lower bound.
+    /// A cut right side of `minus` with no per-row test decides nothing: the
+    /// step keeps none; a cut left side is a lower bound.
     #[test]
     fn a_cut_right_side_of_minus_keeps_nothing_and_a_cut_left_side_is_a_lower_bound() {
         let e = step(SetWord::Minus, leaf(0), leaf(1), false);
@@ -270,6 +299,7 @@ mod tests {
                 ([0, 2, 4].into_iter().collect(), false),
                 ([2].into_iter().collect(), true),
             ],
+            tested: Vec::new(),
         };
         assert_eq!(bound(&e, false, &fake).unwrap(), Some(Rows::new()));
         let fake = Fake {
@@ -277,6 +307,7 @@ mod tests {
                 ([0, 4].into_iter().collect(), true),
                 ([2].into_iter().collect(), false),
             ],
+            tested: Vec::new(),
         };
         assert_eq!(
             bound(&e, false, &fake).unwrap(),
@@ -294,6 +325,7 @@ mod tests {
                 ([0, 1].into_iter().collect(), true),
                 ([2].into_iter().collect(), true),
             ],
+            tested: Vec::new(),
         };
         assert_eq!(bound(&leaf(0), true, &cut).unwrap(), None);
         assert_eq!(
@@ -306,10 +338,47 @@ mod tests {
                 ([0, 1, 4].into_iter().collect(), false),
                 ([2].into_iter().collect(), true),
             ],
+            tested: Vec::new(),
         };
         assert_eq!(
             bound(&e, true, &left_whole).unwrap(),
             Some([0, 1, 4].into_iter().collect())
         );
+    }
+
+    /// THE PER-ROW TEST DECIDES (unit ST2): a whole left side of `minus`
+    /// with a cut, tested right side is the whole answer; a cut left side
+    /// is still a lower bound; under `no` a cut, tested source is what it
+    /// would be whole, so the parent is decided.
+    #[test]
+    fn a_tested_cut_value_is_decided() {
+        let e = step(SetWord::Minus, leaf(0), leaf(1), false);
+        let truth_right: Rows = [2, 3, 6].into_iter().collect();
+        let fake = Fake {
+            leaves: vec![
+                ([0, 2, 4, 6].into_iter().collect(), false),
+                ([2].into_iter().collect(), true),
+            ],
+            tested: vec![None, Some(truth_right.clone())],
+        };
+        assert_eq!(
+            bound(&e, false, &fake).unwrap(),
+            Some([0, 4].into_iter().collect())
+        );
+        let fake = Fake {
+            leaves: vec![
+                ([0, 6].into_iter().collect(), true),
+                ([2].into_iter().collect(), true),
+            ],
+            tested: vec![
+                Some([0, 4, 6].into_iter().collect()),
+                Some(truth_right.clone()),
+            ],
+        };
+        assert_eq!(
+            bound(&e, false, &fake).unwrap(),
+            Some([0].into_iter().collect())
+        );
+        assert_eq!(bound(&leaf(1), true, &fake).unwrap(), Some(truth_right));
     }
 }
