@@ -15,8 +15,9 @@ pub enum ScopeContext {
     /// - filter only (unselected, fallback) → resolve to IDs via CurrentQuery
     /// - both (partial selection) → resolve filter + union with known IDs
     Scope {
-        /// Bound as given: each scope builder says, per neighbour, whether
-        /// it binds a whole set or a cut one (`legacy_cut_ids`).
+        /// Canonical, as [`ScopeContext::of_ids`] builds it: each scope
+        /// builder says, per neighbour, whether it binds a whole set or a
+        /// cut one (`legacy_cut_ids`).
         ids: Vec<SymbolInstanceId>,
         filter: Option<NodePredicate>,
         /// Every neighbour statement on this side is in the scope, by its
@@ -42,6 +43,24 @@ pub enum ScopeContext {
 }
 
 impl ScopeContext {
+    /// A scope of its neighbours' rows `ids` (and `filter`): THE ONE
+    /// BUILDER OF A SCOPE OF IDS.  The ids are a set, bound in every family
+    /// read of the side (`= ANY($n)`), so they are put in canonical order
+    /// here ([`canonical_ids`]), as every other bound id list is: a
+    /// neighbour's rows come in the order an unordered read returned them,
+    /// and the binds of the same query must not differ from run to run.
+    pub fn of_ids(
+        ids: impl IntoIterator<Item = SymbolInstanceId>,
+        filter: Option<NodePredicate>,
+        whole_side: bool,
+    ) -> Self {
+        ScopeContext::Scope {
+            ids: canonical_ids(ids),
+            filter,
+            whole_side,
+        }
+    }
+
     /// True for a composition-driven scope (`A { B }`), where the query's rows
     /// feed a Rust-side intersection and so must NOT be budget-bounded.
     /// `Absent`, `Deferred` and `Unscoped` are display-only neighbourhoods,

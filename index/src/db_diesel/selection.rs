@@ -691,11 +691,16 @@ impl Selection {
         )
     }
 
-    /// The instances of the nodes, in their order, with the mode of the
-    /// selection: cut when it is ([`Selection::cut`]).
+    /// The instances of the nodes, sorted and each once, with the mode of
+    /// the selection: cut when it is ([`Selection::cut`]).  THE ROWS OF A
+    /// SELECTION ARE A SET, BOUND IN CANONICAL ORDER: they are bound into
+    /// the reads of the statements beside it (a scope, an optional
+    /// statement's read, a notice's check), and the nodes come in the order
+    /// an unordered read returned them, so in node order the binds of one
+    /// query would differ from run to run.
     pub fn instance_ids(&self) -> Operand<SymbolInstanceId> {
-        Operand::as_given(
-            self.nodes.iter().map(SelectionNode::instance_id).collect(),
+        Operand::canonical(
+            self.nodes.iter().map(SelectionNode::instance_id),
             self.cut(),
         )
     }

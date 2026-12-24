@@ -119,19 +119,13 @@ pub(super) fn build_parent_scope(statement: &Statement, ctx: &ExecutionContext) 
             // What a compiled core kept of the parent, before it is installed
             // as the parent's selection (unit A4c).
             if let Some(kept) = ctx.compiled.kept_of(statement_key(&parent)) {
-                return ScopeContext::Scope {
-                    ids: kept.ids.clone(),
-                    filter: None,
-                    whole_side: !kept.lower_bound,
-                };
+                return ScopeContext::of_ids(kept.ids.clone(), None, !kept.lower_bound);
             }
             if parent.is_computed(ctx) {
                 match parent.get_selection(ctx) {
-                    Some(sel) => ScopeContext::Scope {
-                        ids: bound_rows(&sel),
-                        filter: None,
-                        whole_side: rows_are_whole_side(&sel),
-                    },
+                    Some(sel) => {
+                        ScopeContext::of_ids(bound_rows(&sel), None, rows_are_whole_side(&sel))
+                    }
                     // None = parent has no opinion (filter-only, unit, or no selectors).
                     // Run unscoped — the parent is transparent.
                     None => ScopeContext::Unscoped,
@@ -145,11 +139,7 @@ pub(super) fn build_parent_scope(statement: &Statement, ctx: &ExecutionContext) 
                     .probes
                     .resolved(crate::execution_context::statement_key(&parent))
                 {
-                    return ScopeContext::Scope {
-                        ids: ids.ids().to_vec(),
-                        filter: None,
-                        whole_side: true,
-                    };
+                    return ScopeContext::of_ids(ids.ids().to_vec(), None, true);
                 }
                 // Parent not yet computed — fall back to filter-based scoping.
                 //
@@ -295,11 +285,7 @@ pub(super) fn build_children_scope(statement: &Statement, ctx: &ExecutionContext
             ScopeContext::Deferred
         }
     } else {
-        ScopeContext::Scope {
-            ids: selected_ids,
-            filter: combined_filter,
-            whole_side: !any_left_out,
-        }
+        ScopeContext::of_ids(selected_ids, combined_filter, !any_left_out)
     }
 }
 

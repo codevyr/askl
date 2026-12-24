@@ -177,14 +177,14 @@ impl FromNeighbour {
             ),
             Neighbour::Child => (
                 neighbour.edge_expr().row_test(),
-                ScopeContext::Scope {
-                    ids: index::db_diesel::canonical_ids(match &rows {
+                ScopeContext::of_ids(
+                    match &rows {
                         Operand::Whole(rows) => rows.ids().to_vec(),
                         Operand::Cut(rows) => rows.legacy_cut_ids().to_vec(),
-                    }),
-                    filter: None,
-                    whole_side: false,
-                },
+                    },
+                    None,
+                    false,
+                ),
             ),
         };
         let bound = ReadBound::of(&ctx.eph);
