@@ -166,8 +166,8 @@ impl Words {
 /// `refs and not calls`, `has and not refs` are true of a pair, one parent
 /// instance and one target symbol over all the lines between them, and no
 /// row decides them.  `edge` is then the rows the pairs are made of
-/// ([`index::edge::EdgeNf::reads`]), and the engine refuses the line when
-/// the query runs, until its read exists (units PA2 and TT1).
+/// ([`index::edge::EdgeNf::reads`]), read grouped by pair (units PA2 and
+/// TT1).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ConditionOp {
     pub parent: Value,

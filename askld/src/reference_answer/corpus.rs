@@ -1958,8 +1958,8 @@ pub(crate) const LAW: &[Case] = &[
 /// oracle's tests (`pair_cases.rs`) and of the ten kernel questions of stage
 /// 29 (`29-lens-u.md`, on the adversarial fixture), with listings, `no`,
 /// `symbol`, a container and a `context` line, at the read cap of the
-/// adversarial tests (8) and uncapped.  A two-table expression is not
-/// compared until unit TT1 (`agreement.rs`).
+/// adversarial tests (8) and uncapped.  The two-table expressions are
+/// [`TWO_TABLE`]'s.
 #[rustfmt::skip]
 pub(crate) const PAIR: &[Case] = &[
     Case { test: "pair test (unit PA2: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#""x" { refs and (calls or not calls) }"#, read_cap: Some(8), probe_cap: None },
@@ -2080,6 +2080,83 @@ pub(crate) const PAIR: &[Case] = &[
     Case { test: "pair test (unit PA2: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ROLE_WORDS, query: r#"func { calls and takes { "hook" } }"#, read_cap: None, probe_cap: None },
     Case { test: "pair test (unit PA2: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ROLE_WORDS, query: r#""caller" symbol { refs and not calls }"#, read_cap: Some(8), probe_cap: None },
     Case { test: "pair test (unit PA2: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ROLE_WORDS, query: r#""caller" symbol { refs and not calls }"#, read_cap: None, probe_cap: None },
+];
+
+/// The queries of the two-table test (unit TT1): `has` beside a reference
+/// word and a bare `not calls`, from the oracle's tests (`pair_cases.rs`),
+/// the adversarial cases 3, 15, 16, 27, 29 and the kernel questions of stage
+/// 29 (`29-lens-u.md` 3, 4, 9, 10, on the fixtures), with listings, `no`,
+/// `some`, `symbol`, containers, a parent found from its child and a
+/// `context` line, at the read cap of the adversarial tests (8) and
+/// uncapped.
+#[rustfmt::skip]
+pub(crate) const TWO_TABLE: &[Case] = &[
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/fs/read_write.c") { has and not refs func }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/fs/read_write.c") { has and not refs func }"#, read_cap: None, probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/fs/read_write.c") { has and not calls func }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/fs/read_write.c") { has and not calls func }"#, read_cap: None, probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/fs/read_write.c") { not calls func }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/fs/read_write.c") { not calls func }"#, read_cap: None, probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/fs/read_write.c") { has and refs nested }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/fs/read_write.c") { has and refs nested }"#, read_cap: None, probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/fs/read_write.c") { refs and not has nested }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/fs/read_write.c") { refs and not has nested }"#, read_cap: None, probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/fs/read_write.c") symbol { has and not refs func }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/fs/read_write.c") symbol { has and not refs func }"#, read_cap: None, probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file(g"/fs/*.c") { no has and not refs func }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file(g"/fs/*.c") { no has and not refs func }"#, read_cap: None, probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file(g"/fs/*.c") { some has and not refs func }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file(g"/fs/*.c") { some has and not refs func }"#, read_cap: None, probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#""vfs_read" { calls and has }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#""vfs_read" { calls and has }"#, read_cap: None, probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#""vfs_read" { not calls }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#""vfs_read" { not calls }"#, read_cap: None, probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#""vfs_read" { has or (refs and not calls) }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#""vfs_read" { has or (refs and not calls) }"#, read_cap: None, probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#""x" { not calls }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#""x" { not calls }"#, read_cap: None, probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#""x" { no not calls }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#""x" { no not calls }"#, read_cap: None, probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#""x27" { context calls and has; func { } }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#""x27" { context calls and has; func { } }"#, read_cap: None, probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#""x27" { calls and has func }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#""x27" { calls and has func }"#, read_cap: None, probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/drivers") { has and refs data }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/drivers") { has and refs data }"#, read_cap: None, probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/drivers") { has and not refs data }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/drivers") { has and not refs data }"#, read_cap: None, probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/drivers") { has file { has and not refs func } }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/drivers") { has file { has and not refs func } }"#, read_cap: None, probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/law/core") { has file { has and not refs func } }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/law/core") { has file { has and not refs func } }"#, read_cap: None, probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"func { calls and has "ret" }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"func { calls and has "ret" }"#, read_cap: None, probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"func { has and not refs "ret" }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"func { has and not refs "ret" }"#, read_cap: None, probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file { has and not refs "vfs_write" }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file { has and not refs "vfs_write" }"#, read_cap: None, probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file { has and refs "vfs_read" }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file { has and refs "vfs_read" }"#, read_cap: None, probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"func { not calls "vfs_read" }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"func { not calls "vfs_read" }"#, read_cap: None, probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"func(g"vfs_*") { some not calls func }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"func(g"vfs_*") { some not calls func }"#, read_cap: None, probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"func(g"vfs_*") { no not calls func }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"func(g"vfs_*") { no not calls func }"#, read_cap: None, probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"func("hyperv_cleanup") symbol { not calls }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"func("hyperv_cleanup") symbol { not calls }"#, read_cap: None, probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"func("hyperv_cleanup") { refs and not has }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"func("hyperv_cleanup") { refs and not has }"#, read_cap: None, probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ROLE_WORDS, query: r#""caller" { not calls }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ROLE_WORDS, query: r#""caller" { not calls }"#, read_cap: None, probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ROLE_WORDS, query: r#""caller" { has and not refs }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ROLE_WORDS, query: r#""caller" { has and not refs }"#, read_cap: None, probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ROLE_WORDS, query: r#""caller" symbol { not calls }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ROLE_WORDS, query: r#""caller" symbol { not calls }"#, read_cap: None, probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ROLE_WORDS, query: r#"func { not calls "maybe" }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ROLE_WORDS, query: r#"func { not calls "maybe" }"#, read_cap: None, probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ROLE_WORDS, query: r#""via" { no not calls func }"#, read_cap: Some(8), probe_cap: None },
+    Case { test: "two-table test (unit TT1: pair_cases.rs, 29-lens-u.md)", fixture: test_util::TEST_INPUT_ROLE_WORDS, query: r#""via" { no not calls func }"#, read_cap: None, probe_cap: None },
 ];
 
 /// The corpus must not hold the query of a test that has to be the first to

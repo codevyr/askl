@@ -440,3 +440,74 @@ fn an_or_of_words_is_the_normal_form_of_the_row_test_they_build() {
         }
     }
 }
+
+/// THE DRIVER OVER TWO TABLES (unit TT1): one rule, PA2's.  `has` is a
+/// positive word and drives (the holders of the child's rows), before a
+/// reference word; a conjunction with no positive word (a bare `not calls`)
+/// is driven by every row of both tables.  And every pair an expression is
+/// true of has a row of its driver: a driver is never narrower than the
+/// expression.
+#[test]
+fn the_driver_of_a_two_table_expression_is_a_positive_word_or_every_row() {
+    let driver = |e: EdgeAst| EdgeNf::of(&e).driver();
+    assert_eq!(driver(and(a(Calls), a(Has))), Edge::HAS);
+    assert_eq!(driver(and(a(Has), not(a(Refs)))), Edge::HAS);
+    assert_eq!(driver(not(a(Calls))), Edge::ALL);
+    assert_eq!(
+        driver(or(a(Has), and(a(Refs), not(a(Calls))))),
+        Edge::HAS | Edge::references(RefTest::ORDINARY)
+    );
+    for e in expressions() {
+        let nf = EdgeNf::of(&e);
+        if !nf.never_true().is_empty() || nf.class() != EdgeClass::TwoTable {
+            continue;
+        }
+        let d = nf.driver();
+        for s in PairSummary::all() {
+            if nf.verdict(s) != Kleene::True {
+                continue;
+            }
+            let has_row = (d.has() && s.has(Has))
+                || d.refs().is_some_and(|t| {
+                    rows_of(s)
+                        .iter()
+                        .any(|(roles, relation)| t.admits(*roles, *relation))
+                });
+            assert!(has_row, "`{e}`: driver {d:?} misses the true pair {s}");
+        }
+    }
+}
+
+/// WHAT A TRUE PAIR SHOWS (unit TT1, PA1's decision 5): `has` in a counting
+/// conjunction shows the held instances; reference words alone the symbol;
+/// a bare `not calls` the symbol where a reference relates the two, the
+/// held instances where only containment does; a disjunction the symbol
+/// when one of its counting conjunctions shows it.
+#[test]
+fn a_true_pair_shows_the_held_instances_where_has_is_in_its_conjunction() {
+    let shows = |e: EdgeAst, rows: &[(i16, i16)], contained: bool| {
+        EdgeNf::of(&e).shows_symbol(summary(rows, contained), false)
+    };
+    // `has and refs`: held, though a reference names the symbol.
+    assert!(!shows(and(a(Has), a(Refs)), &[(1, 0)], true));
+    assert!(!shows(and(a(Has), not(a(Refs))), &[], true));
+    assert!(!shows(and(a(Calls), a(Has)), &[(1, 0)], true));
+    // `refs and not has`: the symbol.
+    assert!(shows(and(a(Refs), not(a(Has))), &[(1, 0)], false));
+    // A bare `not calls`: by the pair's own lines.
+    assert!(shows(not(a(Calls)), &[(2, 0)], true));
+    assert!(!shows(not(a(Calls)), &[], true));
+    assert!(shows(not(a(Calls)), &[(0, 1)], false));
+    // `has or refs` true by both conjunctions: the symbol wins.
+    assert!(shows(
+        or(a(Has), and(a(Refs), not(a(Calls)))),
+        &[(2, 0)],
+        true
+    ));
+    // An unknown pair counts only where `possible`.
+    let unknown = summary(&[(0, 0)], true);
+    let e = EdgeNf::of(&and(a(Refs), not(a(Calls))));
+    assert_eq!(e.verdict(unknown), Kleene::Unknown);
+    assert!(!e.shows_symbol(unknown, false));
+    assert!(e.shows_symbol(unknown, true));
+}

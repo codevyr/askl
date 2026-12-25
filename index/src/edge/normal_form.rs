@@ -34,8 +34,9 @@
 //! through [`EdgeNf::of`] ([`crate::edge::EdgeExpr::of`]), refuses one with a
 //! never-true conjunction by [`Conj::never_true_because`], and keeps one
 //! that is more than a row test ([`EdgeNf::class`]); the reference
-//! evaluator decides it on the pair with [`EdgeAst::eval`].  The engine's
-//! read of a group or two-table expression is units PA2 and TT1.
+//! evaluator decides it on the pair with [`EdgeAst::eval`].  The engine reads
+//! a group expression grouped by pair (unit PA2), a two-table one over both
+//! tables (unit TT1).
 
 use super::pair::{Kleene, PairSummary};
 use super::{Edge, RefTest};
@@ -434,17 +435,21 @@ impl EdgeNf {
     /// conjunctions' words.  The candidates the driver finds are then judged
     /// on all their lines; in the oracle's terms nothing changes, only what
     /// a read can decide when the driver is cut.
+    ///
+    /// The same rule over two tables (unit TT1): `has` is such a word (the
+    /// holders of the child's rows), and is taken first; a conjunction with
+    /// no positive word (a bare `not calls`, decision 8) is true of a pair
+    /// by any line it has, so it is driven by every row there is, of both
+    /// tables ([`Edge::ALL`]): what the parent relates to at all.
     pub fn driver(&self) -> Edge {
         self.conjs
             .iter()
             .map(|conj| {
-                let atom = conj
-                    .pos
+                conj.pos
                     .iter()
                     .find(|atom| *atom != EdgeAtom::Refs)
                     .or_else(|| conj.pos.iter().next())
-                    .expect("a group conjunction has a positive word");
-                atom.edge()
+                    .map_or(Edge::ALL, EdgeAtom::edge)
             })
             .reduce(|a, b| a | b)
             .expect("a normal form is never empty")
@@ -468,6 +473,29 @@ impl EdgeNf {
             .map(|atom| atom.edge())
             .reduce(|a, b| a | b)
             .expect("a normal form is never empty")
+    }
+
+    /// WHAT A TRUE PAIR SHOWS (unit TT1; PA1's decision 5, the reference
+    /// evaluator's rule): `true` when the pair shows its target SYMBOL (every
+    /// row of it), `false` when it shows the instances the parent holds.
+    /// Each conjunction that counts on the pair (true; or unknown, where an
+    /// unknown pair counts: `possible`) shows what all its positive words
+    /// show: with `has` among them the held instances (the rows `has` and a
+    /// reference word both show); with only reference words the symbol; with
+    /// none (a bare `not calls`) what the pair's own lines show, the symbol
+    /// where a reference relates the two, the held instances where only
+    /// containment does.  A disjunction shows what any of its conjunctions
+    /// that count shows: the symbol when one shows it.
+    pub fn shows_symbol(&self, pair: PairSummary, possible: bool) -> bool {
+        let counts = |v: Kleene| v == Kleene::True || (possible && v == Kleene::Unknown);
+        let referred = [EdgeAtom::Refs, EdgeAtom::Declares, EdgeAtom::Holds]
+            .iter()
+            .any(|a| pair.has(*a));
+        self.conjs.iter().any(|conj| {
+            counts(conj.verdict(pair))
+                && !conj.pos.contains(EdgeAtom::Has)
+                && (!conj.pos.is_empty() || referred)
+        })
     }
 
     /// Some role word stands in it: the only words a pair can leave unknown.

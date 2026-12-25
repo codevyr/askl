@@ -179,10 +179,7 @@ impl FromNeighbour {
             Neighbour::Parent => statement.edge_expr(),
             Neighbour::Child => neighbour.edge_expr(),
         };
-        let pair = line
-            .pair()
-            .filter(|pair| pair.class() == index::edge::EdgeClass::Group)
-            .map(|pair| pair.normal_form().clone());
+        let pair = line.pair().map(|pair| pair.normal_form().clone());
         let (edge, children_scope) = match at {
             Neighbour::Parent => (
                 statement.edge_expr().row_test(),

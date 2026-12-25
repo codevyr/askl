@@ -1,0 +1,69 @@
+askl explain
+query:
+   1 | file("/fs/read_write.c") { some has and not refs func }
+
+== IR ==
+%1 = statement `file("/fs/read_write.c") { … }` line=1 : Set<Instance>
+     in       top
+     role     required why=start
+     own      `file("/fs/read_write.c")`
+     relates  none
+     context  none
+%2 = statement `some has and not refs func` line=1 : Set<Instance>
+     in       %1
+     some
+     role     required why=some
+     own      `func`
+     relates  `has and not refs` line=1
+     context  none
+%3 = condition %2 in=%1 pair=`has and not refs` class=twotable visits=Reference,Instance bodies : Set<Instance>
+core %1 %2 lines=%3
+
+== execution ==
+limits: read=1000 keeps=10000 probe=1000 edge=0 symbols=0
+budgets: target=30000 extent=500000 all=10000 tests=48 depth=8
+
+preparation:
+%4 = read cached_read plain #bfc7f4e051b644ca nolimit
+
+start of %1:
+probes:
+%5 = probe %1 : Set<Instance, whole> 1
+%6 = read %1 step=probe:%5 cached_read plain #89ec9ac7d94fb777 nolimit
+placement:
+core %1 %2 root=%1 why=cheapest rows=1
+R1 = read %1 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
+R2 = read %3 driver=walk from=%1 work=~1/500000,~1/500000 kept=? known=guess,unknown actual=2 walked=20/500000,8/500000 : runtime
+     arm refs kind=extent budget=500000 visits=Reference
+     arm has kind=extent budget=500000 visits=Instance
+     test %2 depth=1
+
+reads of %1:
+compiled:
+core %1 %2 root=%1
+%7 = compiled %1
+     kept %1 how=ids : Set<Instance, whole> 1
+     kept %2 how=perrow along=%3 from=%1 per=500000 total=500000 : Set<Instance, whole> 2
+     grouped %2 pairs=2,0,19 drove=parent
+%8 = read %1 step=compiled:%7 cached_read plain #732f84bcbf452db0 nolimit
+%9 = read %1 step=rows:%7 cached_read persistent #365d54287384cf2e limit=1001 rows=0 : whole
+%10 = read %1 step=rows:%7 cached_read persistent #7094a47168d73c64 limit=1001 rows=2 : whole
+%11 = read %1 step=rows:%7 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole
+%12 = read %2 step=rows:%7 cached_read persistent #6e27c34ff7f4f9ac limit=1001 rows=2 : whole
+%13 = read %2 step=rows:%7 cached_read persistent #e8c3445b8e058b45 limit=1001 rows=0 : whole
+%14 = read %2 step=rows:%7 cached_read persistent #ec6c7243fd91ff48 limit=3 rows=2 : whole
+
+results:
+value %1 symbols=1 : Set<Instance, whole> 1
+value %2 symbols=2 : Set<Instance, whole> 2
+
+after the statements:
+%15 = read %1 step=notices cached_read plain #cb4ed148fb470185 nolimit
+%16 = read step=answer cached_read persistent #3ff7ece912e8cf58 nolimit
+%17 = read step=answer cached_read persistent #961c63c6663bde08 limit=1001 rows=0 : whole
+%18 = read step=answer cached_read persistent #99059e42762a30eb nolimit
+
+answer:
+     totals instances=3 symbols=3 shown=3 references=0 edges=0 containment=2
+warnings:
+     none

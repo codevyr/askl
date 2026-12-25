@@ -37,7 +37,7 @@ core %1 %2 root=%1 why=cheapest rows=1
      alternative %2 work=3/500000
 R1 = read %1 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
 R2 = read %2 driver=own work=3/500000 kept=3 known=measured,measured actual=1 : whole
-R3 = read %3 driver=walk from=%1 work=~1/500000 kept=? known=guess,unknown actual=1 walked=5/500000 : runtime
+R3 = read %3 driver=walk from=%1 work=~1/500000 kept=? known=guess,unknown actual=1 walked=3/500000 : runtime
      arm refs kind=extent budget=500000 visits=Reference
      ids %2 fenced
 
@@ -47,8 +47,8 @@ core %1 %2 root=%1
 %9 = compiled %1
      kept %1 how=ids : Set<Instance, whole> 1
      kept %2 how=ids along=%3 from=%1 : Set<Instance, whole> 1
-     grouped %2 pairs=1,1,2
-%10 = read %1 step=compiled:%9 cached_read plain #05f60d29200f1da2 nolimit
+     grouped %2 pairs=1,1,1
+%10 = read %1 step=compiled:%9 cached_read plain #67ea8da207a6c25c nolimit
 %11 = read %1 step=rows:%9 cached_read persistent #365d54287384cf2e limit=1001 rows=1 : whole
 %12 = read %1 step=rows:%9 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole
 %13 = read %1 step=rows:%9 cached_read plain #455f43fc0dc60017 nolimit
@@ -66,8 +66,8 @@ after the statements:
 %19 = read step=notices cached_read persistent #e87242899cac3c8a nolimit
 %20 = read step=notices cached_read persistent #f943556e336374ce limit=1001 rows=1 : whole
 %21 = read step=notices cached_read persistent #f943556e336374ce limit=1001 rows=1 : whole
-%22 = read step=notices cached_read plain #653a6a47e43089c7 nolimit
-%23 = read step=notices cached_read plain #ad4cc20392c5d6bf nolimit
+%22 = read step=notices cached_read plain #07a2b04ca9232e82 nolimit
+%23 = read step=notices cached_read plain #bbb91f10ec5876e2 nolimit
 %24 = read step=notices cached_read plain #cb4ed148fb470185 nolimit
 %25 = read step=answer cached_read persistent #3ff7ece912e8cf58 nolimit
 %26 = read step=answer cached_read persistent #961c63c6663bde08 limit=1001 rows=0 : whole

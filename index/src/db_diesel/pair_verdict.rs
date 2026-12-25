@@ -82,6 +82,29 @@ impl SummaryColumns {
         SummaryColumns { columns }
     }
 
+    /// The columns of a pair over BOTH TABLES (unit TT1), as the aggregates
+    /// over its rows named `rows`: a reference row carries its `roles` and
+    /// `relation`, a containment row NULL in both and `contained` true (the
+    /// parent holds an instance of the target symbol).  `has` is
+    /// `bool_or(contained)`; the other seven are [`Self::aggregated`]'s,
+    /// which a containment row leaves alone (`bool_or` skips its NULL).
+    pub fn two_tables(rows: &str) -> SummaryColumns {
+        let mut columns = Self::aggregated(rows);
+        columns.columns[0] = format!("bool_or({rows}.contained)");
+        columns
+    }
+
+    /// The SQL of each bit, in the order of [`SUMMARY_COLUMNS`]: what a
+    /// grouped read selects, named by them.
+    pub fn select_list(&self) -> String {
+        self.columns
+            .iter()
+            .zip(SUMMARY_COLUMNS)
+            .map(|(sql, name)| format!("{sql} AS {name}"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    }
+
     fn atom(&self, atom: EdgeAtom) -> &str {
         &self.columns[atom as usize]
     }
@@ -129,6 +152,42 @@ fn literals(
             ),
         }
     })
+}
+
+/// SQL: WHAT A PAIR SHOWS (unit TT1, [`EdgeNf::shows_symbol`] written out):
+/// TRUE where a kept pair shows its target SYMBOL (every row of it), FALSE
+/// where it shows the instances the parent holds.  A conjunction counts by
+/// `keep` (`Sure`: true; otherwise true or unknown), and shows the symbol
+/// when `has` is not among its positive words and it has one, or has none
+/// and a reference relates the pair.  Only read of a pair `keep` keeps.
+pub fn shows_symbol_sql(e: &EdgeNf, keep: PairKeep, cols: &SummaryColumns) -> String {
+    let counts = match keep {
+        PairKeep::Sure => PairKeep::Sure,
+        PairKeep::Possible | PairKeep::Unknown => PairKeep::Possible,
+    };
+    let arms: Vec<String> = e
+        .conjunctions()
+        .iter()
+        .filter(|conj| !conj.positive().contains(EdgeAtom::Has))
+        .map(|conj| {
+            let counted = counts.sql(&conj_sql(*conj, cols));
+            if conj.positive().is_empty() {
+                format!(
+                    "({counted} AND ({} IS TRUE OR {} IS TRUE OR {} IS TRUE))",
+                    cols.atom(EdgeAtom::Refs),
+                    cols.atom(EdgeAtom::Declares),
+                    cols.atom(EdgeAtom::Holds)
+                )
+            } else {
+                counted
+            }
+        })
+        .collect();
+    if arms.is_empty() {
+        "FALSE".to_string()
+    } else {
+        format!("({})", arms.join(" OR "))
+    }
 }
 
 /// WHICH PAIRS A GROUPED READ KEEPS (unit PA2; `DECISIONS.md` "The pair
@@ -180,11 +239,37 @@ impl PairTest {
         PairTest { nf, keep }
     }
 
-    /// SQL for a `HAVING`: the pair whose reference rows are the group of
-    /// `rows` (columns `roles` and `relation`) is one this keeps.
+    /// THE EXPRESSION IS READ OVER TWO TABLES (unit TT1,
+    /// [`EdgeClass::TwoTable`](crate::edge::EdgeClass::TwoTable)): `has`
+    /// beside a reference word in one conjunction, or a conjunction with no
+    /// positive word (a bare `not calls`).  Its pairs are made of reference
+    /// rows and containment rows together ([`SummaryColumns::two_tables`]).
+    pub fn two_tables(&self) -> bool {
+        self.nf.class() == crate::edge::EdgeClass::TwoTable
+    }
+
+    /// The summary columns of a group of `rows`: over the reference rows,
+    /// or over both tables' rows ([`Self::two_tables`]).
+    pub fn columns(&self, rows: &str) -> SummaryColumns {
+        if self.two_tables() {
+            SummaryColumns::two_tables(rows)
+        } else {
+            SummaryColumns::aggregated(rows)
+        }
+    }
+
+    /// SQL for a `HAVING`: the pair whose rows are the group of `rows`
+    /// (columns `roles` and `relation`, and `contained` over two tables) is
+    /// one this keeps.
     pub fn having(&self, rows: &str) -> String {
-        self.keep
-            .sql(&verdict_sql(&self.nf, &SummaryColumns::aggregated(rows)))
+        self.keep.sql(&verdict_sql(&self.nf, &self.columns(rows)))
+    }
+
+    /// SQL for a `HAVING` or a filter: a pair this keeps shows its target
+    /// symbol (`true`) or the held instances (`false`), over the group of
+    /// `rows` ([`shows_symbol_sql`]).
+    pub fn shows(&self, rows: &str) -> String {
+        shows_symbol_sql(&self.nf, self.keep, &self.columns(rows))
     }
 
     /// The rows a read for this test reads, of `reads` (the rows the pairs

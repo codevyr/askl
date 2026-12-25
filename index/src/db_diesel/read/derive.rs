@@ -116,35 +116,352 @@ impl From<Edge> for DeriveLine {
 /// instance types bound.  A pair is decided only on every row of it: the
 /// caller reads through the pairs only when `pair_rows` was read whole
 /// (its [`Relation::complete_sql`]), and is cut otherwise.
+///
+/// OVER TWO TABLES (unit TT1, [`PairTest::two_tables`]): the rows are those
+/// of [`two_table_pair_rows`], reference rows and containment rows with
+/// their column `contained`; each kept pair also says what it shows
+/// (`shows`: its symbol, or the instances its parent holds,
+/// [`PairTest::shows`]).
+///
+/// [`PairTest::having`]: crate::db_diesel::pair_verdict::PairTest::having
+/// [`PairTest::two_tables`]: crate::db_diesel::pair_verdict::PairTest::two_tables
+/// [`PairTest::shows`]: crate::db_diesel::pair_verdict::PairTest::shows
 fn grouped_pairs(
     rows: impl diesel::query_builder::QueryFragment<Pg> + Send + 'static,
     budget: Option<i64>,
     by_symbol: bool,
     pair: &crate::db_diesel::pair_verdict::PairTest,
-) -> (Relation, Relation) {
+    listed: bool,
+    gated: bool,
+) -> GroupedPairs {
     let rows = Relation::new("pair_rows", rows);
     let rows = match budget {
         Some(budget) => rows.bounded(budget),
         None => rows,
     };
+    // THE GATE (one form for every arm): whether `pair_rows` was read whole,
+    // a one-row step of its own, read by `pair_kept` alone.  No other step
+    // tests the count: a scalar count inside a large join is what the
+    // planner spent 150 ms on (unit TT1, measured on dev).
+    let whole = match (budget, gated) {
+        (Some(budget), true) => Some(Relation::new(
+            PAIR_WHOLE,
+            relation::Spliced::new().sql(format!(
+                "SELECT count(*) <= {budget} AS whole FROM (SELECT 1 FROM pair_rows LIMIT {}) r",
+                budget + 1
+            )),
+        )),
+        _ => None,
+    };
+    let gate = whole
+        .as_ref()
+        .map(|_| format!(" AND (SELECT w.whole FROM {PAIR_WHOLE} w)"))
+        .unwrap_or_default();
+    let (mut contained, mut shows) = if pair.two_tables() {
+        (
+            ", g.contained AS contained".to_string(),
+            format!(", {} AS shows", pair.shows("p")),
+        )
+    } else {
+        (String::new(), String::new())
+    };
+    // The rows of a listing say which of them it lists
+    // ([`listing_pair_rows`]): a pair is shown where one of them is.
+    if listed {
+        contained.push_str(", g.listed AS listed");
+        shows.push_str(", bool_or(p.listed) AS listed");
+    }
     let kept = Relation::new(
         "pair_kept",
         EphSqlFragment::<diesel::sql_types::BigInt>::builder()
-            .sql(
+            .sql(format!(
                 "SELECT p.parent_symbol AS parent_symbol, p.parent_thing AS parent_thing, \
-                  p.to_symbol AS to_symbol FROM (SELECT g.parent_symbol AS parent_symbol, ",
-            )
+                  p.to_symbol AS to_symbol{shows} FROM (SELECT g.parent_symbol AS parent_symbol, ",
+            ))
             .thing_in("g", by_symbol)
             .sql(format!(
                 " AS parent_thing, g.to_symbol AS to_symbol, g.roles AS roles, \
-                 g.relation AS relation FROM pair_rows g) p \
-                 GROUP BY p.parent_symbol, p.parent_thing, p.to_symbol HAVING {}",
+                 g.relation AS relation{contained} FROM pair_rows g) p \
+                 GROUP BY p.parent_symbol, p.parent_thing, p.to_symbol HAVING {}{gate}",
                 pair.having("p")
             ))
             .build(),
     );
-    (rows, kept)
+    GroupedPairs { rows, whole, kept }
 }
+
+/// The name of the gate of [`grouped_pairs`].
+const PAIR_WHOLE: &str = "pair_whole";
+
+/// THE STEPS OF A GROUPED READ ([`grouped_pairs`]): the rows of the pairs,
+/// bounded; the gate that says they were read whole (when the pairs kept
+/// depend on it); the pairs kept.  Later steps read `kept` only.
+struct GroupedPairs {
+    rows: Relation,
+    whole: Option<Relation>,
+    kept: Relation,
+}
+
+impl GroupedPairs {
+    /// The steps, in the order they are written.
+    fn steps(self) -> Vec<Relation> {
+        let mut steps = vec![self.rows];
+        steps.extend(self.whole);
+        steps.push(self.kept);
+        steps
+    }
+}
+
+/// THE LINES BETWEEN TWO WHOLE SETS (units PA2, TT1; the placement law): the
+/// places `places` (a step with `id`: the places of the parent's things)
+/// and the child's whole rows `within`, by their symbols: the references to
+/// those symbols that sit in the places, and (`two`) the instances of them
+/// the places hold.  Every line of every pair between them, read BY TARGET
+/// and restricted to the places, never as all the places refer to.  Two
+/// ways read the references; which is a matter of cost, decided before the
+/// read by a count ([`PAIR_SIDE`], a one-row step): one probe per (place,
+/// target) by the reference's target and object (`symbol_refs_layer_uq`),
+/// or every reference to the targets, then kept where it sits in a place.
+/// The first when the second would read more rows than there are probes
+/// (`kfree` under a few functions), the second otherwise (a module and a
+/// handful of names).  The rows are those of [`listing_pair_rows`], every
+/// one listed.  Returns the steps to write before them, and the rows.
+fn pair_lines_between(
+    places: &RelationName,
+    within: &InstanceSet,
+    test: RefTest,
+    two: bool,
+    vis: &EphVisibility,
+) -> (Vec<Relation>, relation::Spliced) {
+    let targets = Relation::new(
+        PAIR_TARGETS,
+        EphSqlFragment::<diesel::sql_types::BigInt>::builder()
+            .sql("SELECT DISTINCT w.symbol AS symbol FROM index.symbol_instances w WHERE ")
+            .in_set("w.id", within)
+            .sql(" AND ")
+            .eph_visibility("w.layer", vis)
+            .build(),
+    );
+    let at = EphSqlFragment::<diesel::sql_types::BigInt>::builder()
+        .sql(format!(
+            "SELECT pd.id AS id, pd.object_id AS object_id, pd.dfs_enter AS dfs_enter, \
+             pd.dfs_exit AS dfs_exit, pd.nesting_level AS nesting_level, \
+             pd.instance_type AS instance_type, pd.symbol AS symbol \
+             FROM {places} d JOIN index.symbol_instances pd ON pd.id = d.id WHERE "
+        ))
+        .eph_visibility("pd.layer", vis)
+        .build();
+    let at = Relation::new(PAIR_PLACES, at);
+    let side = Relation::new(
+        PAIR_SIDE,
+        EphSqlFragment::<diesel::sql_types::BigInt>::builder()
+            .sql(format!(
+                "SELECT count(*) > n.probes AS probe FROM (SELECT (SELECT count(*) FROM {PAIR_PLACES}) \
+                 * (SELECT count(*) FROM {PAIR_TARGETS}) AS probes) n, LATERAL (SELECT 1 FROM \
+                 {PAIR_TARGETS} t JOIN index.symbol_refs sr ON sr.to_symbol = t.symbol WHERE "
+            ))
+            .eph_visibility("sr.layer", vis)
+            .sql(format!(
+                "{} LIMIT n.probes + 1) x GROUP BY n.probes",
+                crate::db_diesel::reference_test::and_passes("sr", test)
+            ))
+            .build(),
+    );
+    let columns = "pd.id AS id, pd.instance_type AS instance_type, pd.symbol AS parent_symbol, \
+                   sr.to_symbol AS to_symbol, sr.roles AS roles, sr.relation AS relation, \
+                   FALSE AS contained, TRUE AS listed, NULL::bigint AS held";
+    let refs_tail = |b: EphSqlBuilderBool| {
+        b.eph_visibility("sr.layer", vis)
+            .sql(crate::db_diesel::reference_test::and_passes("sr", test))
+    };
+    // One probe per (place, target).
+    let probes = refs_tail(
+        EphSqlFragment::<diesel::sql_types::Bool>::builder().sql(format!(
+            "SELECT {columns} FROM {PAIR_TARGETS} t CROSS JOIN {PAIR_PLACES} pd \
+             CROSS JOIN LATERAL (SELECT sr.* FROM index.symbol_refs sr WHERE \
+             sr.to_symbol = t.symbol AND {} AND ",
+            fragments::sits_in("sr", "pd")
+        )),
+    )
+    .sql(format!(
+        " OFFSET 0) sr WHERE (SELECT s.probe FROM {PAIR_SIDE} s)"
+    ))
+    .build();
+    // Every reference to the targets, kept where it sits in a place.
+    let by_target = refs_tail(
+        EphSqlFragment::<diesel::sql_types::Bool>::builder().sql(format!(
+            "SELECT {columns} FROM {PAIR_TARGETS} t CROSS JOIN LATERAL (SELECT sr.* FROM \
+             index.symbol_refs sr WHERE sr.to_symbol = t.symbol AND "
+        )),
+    )
+    .sql(format!(
+        " OFFSET 0) sr JOIN {PAIR_PLACES} pd ON {} WHERE NOT (SELECT s.probe FROM {PAIR_SIDE} s)",
+        fragments::sits_in("sr", "pd")
+    ))
+    .build();
+    let mut rows = relation::Spliced::new()
+        .sql("(")
+        .part(probes)
+        .sql(") UNION ALL (")
+        .part(by_target)
+        .sql(")");
+    if two {
+        let held = EphSqlFragment::<diesel::sql_types::Bool>::builder()
+            .sql(format!(
+                "SELECT pd.id AS id, pd.instance_type AS instance_type, pd.symbol AS parent_symbol, \
+                 o.symbol AS to_symbol, NULL::int2 AS roles, NULL::int2 AS relation, TRUE AS \
+                 contained, TRUE AS listed, o.id AS held FROM {PAIR_TARGETS} t JOIN \
+                 index.symbol_instances o ON o.symbol = t.symbol JOIN {PAIR_PLACES} pd ON \
+                 pd.object_id = o.object_id AND {} WHERE ",
+                fragments::contains("pd", "o")
+            ))
+            .eph_visibility("o.layer", vis)
+            .build();
+        rows = rows.sql(" UNION ALL (").part(held).sql(")");
+    }
+    (vec![targets, at, side], rows)
+}
+
+/// The steps of [`pair_lines_between`].
+const PAIR_TARGETS: &str = "pair_targets";
+const PAIR_PLACES: &str = "pair_places";
+const PAIR_SIDE: &str = "pair_side";
+
+/// A boolean fragment in the making.
+type EphSqlBuilderBool = crate::db_diesel::mixins::EphSqlBuilder<diesel::sql_types::Bool>;
+
+/// THE ROWS OF THE PAIRS OF A LISTING (units PA2, TT1): every line from the
+/// places of the given things (`drivers`) to a symbol the statement admits,
+/// as the rows of [`grouped_pairs`]: the references `test` admits that sit
+/// in them ([`PAIR_ROWS`], `contained` false), and, over two tables
+/// (`two`), the instances they hold (`roles` and `relation` NULL,
+/// `contained` true).  A pair is judged on ALL its lines (`DECISIONS.md`
+/// "The pair test": one parent thing and one target symbol over all the
+/// lines between them), so these are read under the statement's own words
+/// and its scope (`within`, of the symbol named) only; the listing's
+/// traversal (`nested`, folded symbols, the outer-parent bound) chooses
+/// what is SHOWN, never what a pair is: the rows it admits are read again,
+/// marked `listed`, and a kept pair is shown where one of its rows is
+/// listed.  A traversal that admits every row is not read twice: every row
+/// is listed.
+fn listing_pair_rows(
+    drivers: &RelationName,
+    test: RefTest,
+    traversal: &ChildTraversal,
+    filter: &NodePredicate,
+    within: Option<&InstanceSet>,
+    two: bool,
+    vis: &EphVisibility,
+) -> Result<(Vec<Relation>, relation::Spliced)> {
+    // The child whole and the listing reading no level: the lines between
+    // the two sets, by the child's symbols ([`pair_lines_between`]).
+    if let Some(within) = within.filter(|_| *traversal == ChildTraversal::default()) {
+        return Ok(pair_lines_between(drivers, within, test, two, vis));
+    }
+    let places = InstanceSet::Of(drivers.clone());
+    // What the pairs are judged on: the listing's traversal, or, where it
+    // reads a level (`nested`), the same without it, and the rows it lists
+    // read again, marked.
+    let facts = traversal.pair_facts();
+    let twice = facts.is_some();
+    let facts = facts.as_ref().unwrap_or(traversal);
+    let references = |traversal: &ChildTraversal| -> Result<_> {
+        let mut references = build_children_query(&places, test, vis);
+        if let Some(expr) = traversal.compose_children(vis)? {
+            references = references.filter(expr);
+        }
+        if let Some(expr) = filter.compose_derive_child(vis) {
+            references = references.filter(expr);
+        }
+        // A WHOLE CHILD IS READ BY ITS SYMBOLS (the placement law): its
+        // symbols are the index condition the read starts from (by target
+        // and object), never a filter on everything the places refer to.
+        if let Some(within) = within {
+            references = references.filter(
+                EphSqlFragment::<diesel::sql_types::Bool>::builder()
+                    .targets_symbols_of(
+                        "symbol_refs",
+                        "si2",
+                        within.into(),
+                        vis,
+                        fragments::Hint::Index,
+                    )
+                    .build(),
+            );
+        }
+        Ok(references)
+    };
+    let held = |traversal: &ChildTraversal| {
+        let mut held = build_has_children_query(&places, vis);
+        if let Some(expr) = traversal.traversal().compose_has_children(vis) {
+            held = held.filter(expr);
+        }
+        if let Some(expr) = filter.compose_derive_has_children(vis) {
+            held = held.filter(expr);
+        }
+        if let Some(within) = within {
+            held = held.filter(
+                EphSqlFragment::<diesel::sql_types::Bool>::builder()
+                    .sql("contained_instances.symbol IN (SELECT w.symbol FROM index.symbol_instances w WHERE ")
+                    .in_set("w.id", within)
+                    .sql(")")
+                    .build(),
+            );
+        }
+        held
+    };
+    let reference_rows = |listed: bool| {
+        format!("{PAIR_ROWS}, FALSE AS contained, {listed} AS listed, NULL::bigint AS held")
+    };
+    let held_rows = |listed: bool| {
+        format!(
+            "symbol_instances.id AS id, symbol_instances.instance_type AS instance_type, \
+             symbol_instances.symbol AS parent_symbol, contained_instances.symbol AS to_symbol, \
+             NULL::int2 AS roles, NULL::int2 AS relation, TRUE AS contained, {listed} AS listed, \
+             contained_instances.id AS held"
+        )
+    };
+    let mut out =
+        relation::Spliced::new()
+            .sql("(")
+            .part(
+                references(facts)?
+                    .select(diesel::dsl::sql::<ListingRowsSql>(&reference_rows(!twice))),
+            );
+    if two {
+        out = out
+            .sql(") UNION ALL (")
+            .part(held(facts).select(diesel::dsl::sql::<ListingRowsSql>(&held_rows(!twice))));
+    }
+    if twice {
+        out = out
+            .sql(") UNION ALL (")
+            .part(
+                references(traversal)?
+                    .select(diesel::dsl::sql::<ListingRowsSql>(&reference_rows(true))),
+            );
+        if two {
+            out = out
+                .sql(") UNION ALL (")
+                .part(held(traversal).select(diesel::dsl::sql::<ListingRowsSql>(&held_rows(true))));
+        }
+    }
+    Ok((Vec::new(), out.sql(")")))
+}
+
+/// [`listing_pair_rows`]' types: [`CandidateRowsSql`], `contained`, `listed`
+/// and the held instance of a containment row (`held`).
+type ListingRowsSql = (
+    diesel::sql_types::BigInt,
+    diesel::sql_types::Integer,
+    diesel::sql_types::BigInt,
+    diesel::sql_types::BigInt,
+    diesel::sql_types::Nullable<diesel::sql_types::SmallInt>,
+    diesel::sql_types::Nullable<diesel::sql_types::SmallInt>,
+    diesel::sql_types::Bool,
+    diesel::sql_types::Bool,
+    diesel::sql_types::Nullable<diesel::sql_types::BigInt>,
+);
 
 /// EVERY LINE OF EACH CANDIDATE PAIR (unit PA2), as the rows of
 /// [`PAIR_ROWS`]: for each distinct (parent thing, symbol named) of the
@@ -161,12 +478,74 @@ fn lines_of_candidates(
     test: RefTest,
     vis: &EphVisibility,
 ) -> EphSqlFragment<diesel::sql_types::BigInt> {
-    let mut b = EphSqlFragment::<diesel::sql_types::BigInt>::builder()
-        .sql(
+    lines_in_places(candidates, by_symbol, LinesOf::References(test, false), vis)
+}
+
+/// EVERY LINE OF EACH CANDIDATE PAIR OVER TWO TABLES (unit TT1): the rows
+/// of [`lines_of_candidates`] with `contained` false, and, from the same
+/// places, the visible instances of the pair's symbol each holds, with NULL
+/// `roles` and `relation` and `contained` true: the rows
+/// [`grouped_pairs`] judges a two-table pair on.
+fn two_table_lines_of_candidates(
+    candidates: &RelationName,
+    by_symbol: bool,
+    test: RefTest,
+    vis: &EphVisibility,
+) -> relation::Spliced {
+    relation::Spliced::new()
+        .sql("(")
+        .part(lines_in_places(
+            candidates,
+            by_symbol,
+            LinesOf::References(test, true),
+            vis,
+        ))
+        .sql(") UNION ALL (")
+        .part(lines_in_places(
+            candidates,
+            by_symbol,
+            LinesOf::Containment,
+            vis,
+        ))
+        .sql(")")
+}
+
+/// Which table [`lines_in_places`] reads: the references a test admits
+/// (with the column `contained`, false, when the rows are of two tables),
+/// or containment.
+#[derive(Clone, Copy)]
+enum LinesOf {
+    References(RefTest, bool),
+    Containment,
+}
+
+/// The lines of each candidate pair from the places of its parent thing,
+/// of one table ([`LinesOf`]).
+fn lines_in_places(
+    candidates: &RelationName,
+    by_symbol: bool,
+    table: LinesOf,
+    vis: &EphVisibility,
+) -> EphSqlFragment<diesel::sql_types::BigInt> {
+    let head = match table {
+        LinesOf::References(_, false) => {
             "SELECT pd.id AS id, pd.instance_type AS instance_type, pd.symbol AS parent_symbol, \
               sr.to_symbol AS to_symbol, sr.roles AS roles, sr.relation AS relation \
-              FROM (SELECT DISTINCT c.parent_symbol AS symbol, ",
-        )
+              FROM (SELECT DISTINCT c.parent_symbol AS symbol, "
+        }
+        LinesOf::References(_, true) => {
+            "SELECT pd.id AS id, pd.instance_type AS instance_type, pd.symbol AS parent_symbol, \
+              sr.to_symbol AS to_symbol, sr.roles AS roles, sr.relation AS relation, \
+              FALSE AS contained FROM (SELECT DISTINCT c.parent_symbol AS symbol, "
+        }
+        LinesOf::Containment => {
+            "SELECT pd.id AS id, pd.instance_type AS instance_type, pd.symbol AS parent_symbol, \
+              o.symbol AS to_symbol, NULL::int2 AS roles, NULL::int2 AS relation, \
+              TRUE AS contained FROM (SELECT DISTINCT c.parent_symbol AS symbol, "
+        }
+    };
+    let mut b = EphSqlFragment::<diesel::sql_types::BigInt>::builder()
+        .sql(head)
         .thing_in("c", by_symbol)
         .sql(format!(
             " AS thing, c.to_symbol AS to_symbol FROM {candidates} c) k CROSS JOIN LATERAL ("
@@ -188,13 +567,24 @@ fn lines_of_candidates(
             .instance_type(crate::symbols::InstanceType::Sentinel)
             .sql(")");
     }
-    b.sql(format!(
-        ")) pd JOIN index.symbol_refs sr ON {} AND sr.to_symbol = k.to_symbol WHERE ",
-        fragments::sits_in("sr", "pd")
-    ))
-    .eph_visibility("sr.layer", vis)
-    .sql(crate::db_diesel::reference_test::and_passes("sr", test))
-    .build()
+    match table {
+        LinesOf::References(test, _) => b
+            .sql(format!(
+                ")) pd JOIN index.symbol_refs sr ON {} AND sr.to_symbol = k.to_symbol WHERE ",
+                fragments::sits_in("sr", "pd")
+            ))
+            .eph_visibility("sr.layer", vis)
+            .sql(crate::db_diesel::reference_test::and_passes("sr", test))
+            .build(),
+        LinesOf::Containment => b
+            .sql(format!(
+                ")) pd JOIN index.symbol_instances o ON o.object_id = pd.object_id AND {} \
+                 AND o.symbol = k.to_symbol WHERE ",
+                fragments::contains("pd", "o")
+            ))
+            .eph_visibility("o.layer", vis)
+            .build(),
+    }
 }
 
 /// The select list of a derive's reference rows for [`grouped_pairs`]: the
@@ -204,14 +594,19 @@ const PAIR_ROWS: &str = "parent_decls.id AS id, parent_decls.instance_type AS in
      parent_decls.symbol AS parent_symbol, symbol_refs.to_symbol AS to_symbol, \
      symbol_refs.roles AS roles, symbol_refs.relation AS relation";
 
-/// [`PAIR_ROWS`]' types.
-type PairRowsSql = (
+/// [`PAIR_ROWS`] and the four layers of a derived row: the candidates of a
+/// parents derive decided on the pair, read again as its rows.
+type CandidateRowsSql = (
     diesel::sql_types::BigInt,
     diesel::sql_types::Integer,
     diesel::sql_types::BigInt,
     diesel::sql_types::BigInt,
     diesel::sql_types::SmallInt,
     diesel::sql_types::SmallInt,
+    diesel::sql_types::BigInt,
+    diesel::sql_types::BigInt,
+    diesel::sql_types::BigInt,
+    diesel::sql_types::BigInt,
 );
 
 /// What a probe found for the statement being derived, as an
@@ -939,7 +1334,64 @@ pub(crate) fn refs_children_derive(
     // A line decided on the pair (unit PA2): the references read with
     // their facts and parents, bounded, then the symbols of the pairs kept
     // ([`grouped_pairs`]); read through only when every reference was read.
+    // Over two tables (unit TT1) the rows of the pairs are both tables'
+    // ([`two_table_pair_rows`]), and the symbols shown those of the kept
+    // pairs that show their symbol (the others show the held instances:
+    // [`has_children_derive`]).
+    //
+    // Over two tables the same read shows both: a kept pair that shows its
+    // symbol, every row of it; one that shows the held instances, those of
+    // its listed rows (`pair_held`).  The pairs are gated once, in
+    // `pair_kept` ([`grouped_pairs`]); no later step tests a count.
+    let mut judged: Vec<Relation> = Vec::new();
+    let mut judged_before: Vec<Relation> = Vec::new();
+    let mut held: Option<Relation> = None;
     let (pair_rows, referenced) = match pair {
+        Some(pair) => {
+            let (before, rows) = listing_pair_rows(
+                drivers.name(),
+                test,
+                traversal,
+                filter,
+                within,
+                pair.two_tables(),
+                vis,
+            )?;
+            judged_before = before;
+            let grouped = grouped_pairs(rows, budget, taken.by_symbol(), pair, true, true);
+            let kept = grouped.kept.name().clone();
+            let shows = if pair.two_tables() {
+                " AND k.shows"
+            } else {
+                ""
+            };
+            let shown = Relation::new(
+                "pair_shown",
+                relation::Spliced::new().sql(format!(
+                    "SELECT k.to_symbol AS to_symbol FROM {kept} k WHERE k.listed{shows}"
+                )),
+            );
+            if pair.two_tables() {
+                held = Some(Relation::new(
+                    "pair_held",
+                    EphSqlFragment::<diesel::sql_types::BigInt>::builder()
+                        .sql(
+                            "SELECT r.held AS id, r.to_symbol AS symbol FROM pair_rows r \
+                             WHERE r.contained AND r.listed AND (r.parent_symbol, ",
+                        )
+                        .thing_in("r", taken.by_symbol())
+                        .sql(format!(
+                            ", r.to_symbol) IN (SELECT k.parent_symbol, k.parent_thing, \
+                             k.to_symbol FROM {kept} k WHERE NOT k.shows)"
+                        ))
+                        .build(),
+                ));
+            }
+            let mut steps = grouped.steps();
+            let rows = steps.remove(0);
+            judged = steps;
+            (Some(rows), shown)
+        }
         None => {
             let referenced = Relation::new(
                 "referenced",
@@ -951,24 +1403,29 @@ pub(crate) fn refs_children_derive(
             };
             (None, referenced)
         }
-        Some(pair) => {
-            let (rows, kept) = grouped_pairs(
-                references.select(diesel::dsl::sql::<PairRowsSql>(PAIR_ROWS)),
-                budget,
-                taken.by_symbol(),
-                pair,
-            );
-            (Some(rows), kept)
-        }
     };
-    let complete_sql = pair_rows
-        .as_ref()
-        .map_or_else(|| referenced.complete_sql(), Relation::complete_sql);
+    // A grouped read is gated in its `pair_kept`; a plain one by its count.
+    let complete_sql = match pair_rows {
+        Some(_) => None,
+        None => referenced.complete_sql(),
+    };
+    let shown_test = match &held {
+        // The symbols first, as one set the read starts from (an `OR` of
+        // two sets is no index condition: it read every instance), then
+        // which rows of a held symbol are shown.
+        Some(held) => format!(
+            "symbols.id IN (SELECT to_symbol FROM {shown} UNION SELECT symbol FROM {held}) \
+             AND ({} OR {})",
+            referenced.name().holds("symbols.id", "to_symbol"),
+            held.name().holds("symbol_instances.id", "id"),
+            shown = referenced.name(),
+            held = held.name()
+        ),
+        None => referenced.name().holds("symbols.id", "to_symbol"),
+    };
     let instances_of = || {
-        let mut instances =
-            build_current_id_query(vis).filter(diesel::dsl::sql::<diesel::sql_types::Bool>(
-                &referenced.name().holds("symbols.id", "to_symbol"),
-            ));
+        let mut instances = build_current_id_query(vis)
+            .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(&shown_test));
         if let Some(complete) = complete_sql.clone() {
             instances = instances.filter(diesel::dsl::sql::<diesel::sql_types::Bool>(&complete));
         }
@@ -1015,8 +1472,12 @@ pub(crate) fn refs_children_derive(
     // referred to first when they pass it ([`covered`]; the symbols
     // referred to are read whole when `referenced` is within its budget).
     let budget = cap.rows().get();
+    let held_symbols = held
+        .as_ref()
+        .map(|held| format!(" UNION SELECT symbol FROM {}", held.name()))
+        .unwrap_or_default();
     let kept = relation::Spliced::new().sql(format!(
-        "SELECT DISTINCT to_symbol AS symbol FROM {}{}",
+        "SELECT DISTINCT to_symbol AS symbol FROM {}{}{held_symbols}",
         referenced.name(),
         complete_sql
             .clone()
@@ -1051,8 +1512,16 @@ pub(crate) fn refs_children_derive(
             ") f LIMIT ({budget} - (SELECT count(*) FROM {COVER_SET}))"
         ));
     let (cover_steps, instances) = covered(kept, plain, cover, fill, cap);
-    let steps = [Some(drivers), elsewhere, pair_rows, Some(referenced)];
-    let steps = steps.into_iter().flatten().chain(cover_steps).collect();
+    let steps = [Some(drivers), elsewhere]
+        .into_iter()
+        .flatten()
+        .chain(judged_before)
+        .chain(pair_rows)
+        .chain(judged)
+        .chain(Some(referenced))
+        .chain(held)
+        .chain(cover_steps)
+        .collect();
     Ok(kept_to_cap_of(
         steps,
         instances,
@@ -1105,6 +1574,7 @@ pub(crate) fn has_parents_derive(
     within: Option<&InstanceSet>,
     bodies: Bodies,
     cap: SymbolCap,
+    two: Option<&ParentPairs<'_>>,
     vis: &EphVisibility,
 ) -> With<KeptOut> {
     let containment = || {
@@ -1169,6 +1639,84 @@ pub(crate) fn has_parents_derive(
             .sql(")")
     };
     let instances = read_to(Relation::new("child_instances", body), cap.rows());
+    // A TWO-TABLE LINE (unit TT1, `two`): the holders found are the
+    // candidates (`pair_candidates`: the holder row and the held symbol), each
+    // pair judged on every line from the places of its thing, of both tables
+    // ([`two_table_lines_of_candidates`], [`grouped_pairs`]); a holder is kept
+    // where its pair is, and only when every such line was read, unless
+    // what is known true cannot change.  A holder shows the pair either way:
+    // it holds an instance of the child.
+    if let Some(two) = two {
+        let mut candidates = containers_of_rows(
+            instances.name(),
+            diesel::dsl::sql::<(
+                diesel::sql_types::BigInt,
+                diesel::sql_types::Integer,
+                diesel::sql_types::BigInt,
+                diesel::sql_types::BigInt,
+                diesel::sql_types::BigInt,
+                diesel::sql_types::BigInt,
+                diesel::sql_types::BigInt,
+                diesel::sql_types::BigInt,
+            )>(
+                "container_instances.id AS id, container_instances.instance_type AS instance_type, \
+                 container_instances.symbol AS parent_symbol, symbol_instances.symbol AS to_symbol, \
+                 symbols.layer AS l1, symbol_instances.layer AS l2, \
+                 container_symbols.layer AS l3, container_instances.layer AS l4",
+            ),
+            cap.rows(),
+            vis,
+        )
+        .filter(bodies.of("container_instances", parents_by_symbol, vis));
+        if let Some(expr) = listing.compose_has_parents(vis) {
+            candidates = candidates.filter(expr);
+        }
+        if let Some(expr) = filter.compose_derive_has_parents(vis) {
+            candidates = candidates.filter(expr);
+        }
+        if let Some(within) = within {
+            candidates = candidates.filter(within.holds("container_instances.id"));
+        }
+        let candidates = Relation::new("pair_candidates", candidates);
+        let grouped = grouped_pairs(
+            two_table_lines_of_candidates(candidates.name(), parents_by_symbol, two.test, vis),
+            two.budget,
+            parents_by_symbol,
+            two.pair,
+            false,
+            !two.pair.decides_under_a_cut(),
+        );
+        // The holders kept: read from the candidates, by their pair.
+        let kept_key = |extra: &str| {
+            EphSqlFragment::<diesel::sql_types::BigInt>::builder()
+                .sql("(c.parent_symbol, ")
+                .thing_in("c", parents_by_symbol)
+                .sql(format!(
+                    ", c.to_symbol) IN (SELECT k.parent_symbol, k.parent_thing, k.to_symbol \
+                     FROM {} k){extra}",
+                    grouped.kept.name()
+                ))
+                .build()
+        };
+        let q = relation::Spliced::new()
+            .sql(format!(
+                "SELECT DISTINCT c.parent_symbol AS symbol, c.id AS id, c.l1 AS l1, c.l2 AS l2, \
+                 c.l3 AS l3, c.l4 AS l4 FROM {} c WHERE ",
+                candidates.name()
+            ))
+            .part(kept_key(""))
+            .sql(format!(" LIMIT {}", cap.rows().get()));
+        let other = relation::Spliced::new()
+            .sql(format!(
+                "SELECT c.parent_symbol AS symbol FROM {} c WHERE ",
+                candidates.name()
+            ))
+            .part(kept_key(&format!(" AND {}", not_kept("c.parent_symbol"))))
+            .sql(" LIMIT 1");
+        let mut steps = vec![symbols, instances, candidates];
+        steps.extend(grouped.steps());
+        return kept_to_cap(steps, q, Other::Probe(other), cap);
+    }
     let containers =
         |columns, limit| {
             // The line selects its parent (unit BE): a container is found only
@@ -1218,6 +1766,15 @@ pub(crate) fn has_parents_derive(
         "container_symbols.id",
     )));
     kept_to_cap(vec![symbols, instances], q, Other::Probe(other), cap)
+}
+
+/// A two-table line of a parents derive (unit TT1): the pair test, the
+/// reference rows its pairs are made of, and the budget of those rows
+/// (`read_cap × PROBE_ROLE_ROWS_PER_CAP`).
+pub(crate) struct ParentPairs<'a> {
+    pub(crate) pair: &'a crate::db_diesel::pair_verdict::PairTest,
+    pub(crate) test: RefTest,
+    pub(crate) budget: Option<i64>,
 }
 
 /// What a derive read (unit D1): the instances it kept, sorted, each once,
@@ -1342,7 +1899,10 @@ impl Index {
         // says is missing (unit D1).
         let mut outcome = CapOutcome::Whole;
 
-        if edge.has() {
+        // A two-table line is read in one read, below: its pairs show the
+        // held instances or the symbol (unit TT1, [`refs_children_derive`]).
+        let two_tables = line.pair.as_ref().is_some_and(|pair| pair.two_tables());
+        if edge.has() && !two_tables {
             let _span = tracing::info_span!(
                 "find_child_instance_ids_has",
                 source_count = parent_ids.len(),
@@ -1521,6 +2081,18 @@ impl Index {
         eph: &EphContext,
     ) -> Result<Derived> {
         let edge = line.edge;
+        // A two-table line (unit TT1) finds its candidates by its driver
+        // alone, each table the driver reads (`EdgeNf::driver`: what is
+        // known true; every row its pairs are made of otherwise): a held
+        // instance is shown only by a conjunction with `has`, whose driver
+        // is `has`.
+        let two = line.pair.as_ref().filter(|pair| pair.two_tables());
+        let drives = match two {
+            Some(pair) if pair.keep == crate::db_diesel::pair_verdict::PairKeep::Sure => {
+                pair.nf.driver()
+            }
+            _ => edge,
+        };
         // See `find_child_instance_ids`: what a probe found for the statement
         // being derived, when one did.
         let within: Option<InstanceSet> = within.map(canonical_instance_set);
@@ -1536,12 +2108,96 @@ impl Index {
         // the derive has of it, the rows bounded by the kept-rows budget;
         // `read_cap == 0` disables both (see `SymbolCap`).
         let cap = SymbolCap::of(eph);
+        // A LINE DECIDED ON THE PAIR BETWEEN TWO WHOLE SETS (the parents
+        // `within`, the children): its lines read by the children's
+        // symbols, restricted to the parents' places ([`pair_lines_between`]),
+        // in one read under combined visibility; a parent row is one of
+        // those lines' places whose pair is kept (a reference row only where
+        // the pair shows its symbol, over two tables).
+        if let (Some(pair), Some(InstanceSet::Ids(parents))) = (&line.pair, &within) {
+            let vis = EphVisibility::combined(eph);
+            let (places, elsewhere) = drivers(
+                parents,
+                Drivers::Things {
+                    by_symbol: parents_by_symbol,
+                },
+                cap.rows(),
+                &vis,
+            );
+            let test = pair
+                .rows(edge)
+                .refs()
+                .expect("a pair expression reads references");
+            let (before, rows) =
+                pair_lines_between(places.name(), &sources, test, pair.two_tables(), &vis);
+            let budget = match eph.read_cap() {
+                0 => None,
+                cap => Some((cap * PROBE_ROLE_ROWS_PER_CAP) as i64),
+            };
+            let grouped = grouped_pairs(
+                rows,
+                budget,
+                parents_by_symbol,
+                pair,
+                false,
+                !pair.decides_under_a_cut(),
+            );
+            let shown = if pair.two_tables() {
+                " AND (r.contained OR k.shows)"
+            } else {
+                ""
+            };
+            let found = |columns: &str, extra: &str| {
+                EphSqlFragment::<diesel::sql_types::BigInt>::builder()
+                    .sql(format!(
+                        "SELECT {columns} FROM pair_rows r JOIN index.symbol_instances i \
+                         ON i.id = r.id JOIN index.symbols s ON s.id = i.symbol WHERE "
+                    ))
+                    .eph_visibility("i.layer", &vis)
+                    .sql(" AND ")
+                    .eph_visibility("s.layer", &vis)
+                    .sql(" AND (r.parent_symbol, ")
+                    .thing_in("r", parents_by_symbol)
+                    .sql(format!(
+                        ", r.to_symbol) IN (SELECT k.parent_symbol, k.parent_thing, k.to_symbol \
+                         FROM {} k WHERE TRUE{}){extra}",
+                        grouped.kept.name(),
+                        shown
+                    ))
+                    .build()
+            };
+            // A holder is shown whatever the pair shows (it holds an
+            // instance of the child); a reference row where the pair shows
+            // its symbol.
+            let q = relation::Spliced::new()
+                .sql("SELECT DISTINCT d.symbol, d.id, d.l1, d.l2, d.l3, d.l4 FROM (")
+                .part(found(
+                    "s.id AS symbol, i.id AS id, s.layer AS l1, i.layer AS l2, s.layer AS l3, \
+                     i.layer AS l4",
+                    "",
+                ))
+                .sql(") d")
+                .sql(format!(" LIMIT {}", cap.rows().get()));
+            let other = relation::Spliced::new().part(found("s.id AS symbol", ""));
+            let mut steps = vec![places];
+            steps.extend(elsewhere);
+            steps.extend(before);
+            steps.extend(grouped.steps());
+            let read = kept_to_cap(steps, q, Other::Rows(other), cap);
+            let results = self
+                .cached_load(read)
+                .await
+                .map_err(|e| anyhow::anyhow!("Failed to find pair parent instance IDs: {}", e))?;
+            let (ids, read) =
+                derived_ids(&results, cap, eph_ids, "find_parent_instance_ids (pair)")?;
+            return Ok(Derived::of(ids, read));
+        }
         let mut all_ids: Vec<SymbolInstanceId> = Vec::new();
         // See `find_child_instance_ids`: carry the truncation signal out because
         // a downstream filter can hide it from the by-id re-read.
         let mut outcome = CapOutcome::Whole;
 
-        if let Some(test) = edge.refs() {
+        if let Some(test) = drives.refs() {
             let _span = tracing::info_span!(
                 "find_parent_instance_ids_refs",
                 source_count = child_ids.len(),
@@ -1622,8 +2278,6 @@ impl Index {
                     // and parents, bounded, grouped by pair; a parent row is
                     // found where its pair is kept, and only when every such
                     // reference was read ([`grouped_pairs`]).
-                    let mut looked = looked;
-                    let mut pair_kept: Option<EphSqlFragment<diesel::sql_types::Bool>> = None;
                     if let Some(pair) = &line.pair {
                         let budget = match eph.read_cap() {
                             0 => None,
@@ -1635,7 +2289,10 @@ impl Index {
                         // candidates in hand are still judged exactly.
                         let candidates = Relation::new(
                             "pair_candidates",
-                            parents().select(diesel::dsl::sql::<PairRowsSql>(PAIR_ROWS)),
+                            parents().select(diesel::dsl::sql::<CandidateRowsSql>(&format!(
+                                "{PAIR_ROWS}, symbol_refs.layer AS l1, parent_decls.layer AS l2, \
+                                 parent_symbols.layer AS l3, parent_decls.layer AS l4"
+                            ))),
                         );
                         // Half the budget: their lines, read below to the
                         // whole budget, then fit, and the candidates in hand
@@ -1645,46 +2302,76 @@ impl Index {
                             Some(budget) => candidates.bounded(budget / 2),
                             None => candidates,
                         };
-                        let (rows, kept) = grouped_pairs(
-                            lines_of_candidates(
-                                candidates.name(),
+                        let reads = pair.rows(line.edge).refs().expect("references");
+                        let gated = !pair.decides_under_a_cut();
+                        let grouped = if pair.two_tables() {
+                            grouped_pairs(
+                                two_table_lines_of_candidates(
+                                    candidates.name(),
+                                    parents_by_symbol,
+                                    reads,
+                                    vis,
+                                ),
+                                budget,
                                 parents_by_symbol,
-                                pair.rows(line.edge).refs().expect("references"),
-                                vis,
-                            ),
-                            budget,
-                            parents_by_symbol,
-                            pair,
-                        );
-                        let mut test = EphSqlFragment::<diesel::sql_types::Bool>::builder()
-                            .sql("(parent_decls.symbol, ")
-                            .thing_in("parent_decls", parents_by_symbol)
+                                pair,
+                                false,
+                                gated,
+                            )
+                        } else {
+                            grouped_pairs(
+                                lines_of_candidates(
+                                    candidates.name(),
+                                    parents_by_symbol,
+                                    reads,
+                                    vis,
+                                ),
+                                budget,
+                                parents_by_symbol,
+                                pair,
+                                false,
+                                gated,
+                            )
+                        };
+                        // THE PARENTS KEPT, read from the candidates by
+                        // their pair (one gate, in `pair_kept`); over two
+                        // tables a reference shows only a pair that shows
+                        // its symbol (unit TT1).
+                        let shown = if pair.two_tables() {
+                            " WHERE k.shows"
+                        } else {
+                            ""
+                        };
+                        let kept_key = |extra: String| {
+                            EphSqlFragment::<diesel::sql_types::BigInt>::builder()
+                                .sql("(c.parent_symbol, ")
+                                .thing_in("c", parents_by_symbol)
+                                .sql(format!(
+                                    ", c.to_symbol) IN (SELECT k.parent_symbol, k.parent_thing, \
+                                     k.to_symbol FROM {} k{shown}){extra}",
+                                    grouped.kept.name()
+                                ))
+                                .build()
+                        };
+                        let q = relation::Spliced::new()
                             .sql(format!(
-                                ", symbol_refs.to_symbol) IN (SELECT parent_symbol, parent_thing, \
-                                 to_symbol FROM {}) AND {}",
-                                kept.name(),
-                                relation::hashed_in(
-                                    "parent_decls.id",
-                                    &format!("SELECT id FROM {}", candidates.name())
-                                )
-                            ));
-                        if !pair.decides_under_a_cut() {
-                            if let Some(complete) = rows.complete_sql() {
-                                test = test.sql(format!(" AND {complete}"));
-                            }
-                        }
-                        pair_kept = Some(test.build());
+                                "SELECT DISTINCT c.parent_symbol AS symbol, c.id AS id, \
+                                 c.l1 AS l1, c.l2 AS l2, c.l3 AS l3, c.l4 AS l4 FROM {} c WHERE ",
+                                candidates.name()
+                            ))
+                            .part(kept_key(String::new()))
+                            .sql(format!(" LIMIT {}", cap.rows().get()));
+                        let other = relation::Spliced::new()
+                            .sql(format!(
+                                "SELECT c.parent_symbol AS symbol FROM {} c WHERE ",
+                                candidates.name()
+                            ))
+                            .part(kept_key(String::new()));
+                        let mut looked = looked;
                         looked.push(candidates);
-                        looked.push(rows);
-                        looked.push(kept);
+                        looked.extend(grouped.steps());
+                        return kept_to_cap(looked, q, Other::Rows(other), cap);
                     }
-                    let parents = || {
-                        let q = parents();
-                        match &pair_kept {
-                            Some(test) => q.filter(test.clone()),
-                            None => q,
-                        }
-                    };
                     // The declarations around the references to the
                     // children's symbols again, for one of a symbol not
                     // kept: every reference to them, which nothing else
@@ -1719,7 +2406,7 @@ impl Index {
             all_ids.extend(ids);
         }
 
-        if edge.has() {
+        if drives.has() {
             let _span = tracing::info_span!(
                 "find_parent_instance_ids_has",
                 source_count = child_ids.len(),
@@ -1730,9 +2417,24 @@ impl Index {
             // The rows that hold an instance of the children's THINGS (unit
             // M2; of their symbols where they say `symbol`), kept to the
             // read cap (unit U2): of a container, the places that hold one.
-            let results: Vec<DerivedRow> = self
-                .cached_load_partitioned(eph, None, |vis| {
-                    has_parents_derive(
+            let results: Vec<DerivedRow> = match two {
+                // A two-table line (unit TT1): read whole, under combined
+                // visibility; the holders found are candidates, each judged
+                // on every line of its pair.
+                Some(pair) => {
+                    let vis = EphVisibility::combined(eph);
+                    let judged = ParentPairs {
+                        pair,
+                        test: pair
+                            .rows(edge)
+                            .refs()
+                            .expect("a two-table expression reads references"),
+                        budget: match eph.read_cap() {
+                            0 => None,
+                            cap => Some((cap * PROBE_ROLE_ROWS_PER_CAP) as i64),
+                        },
+                    };
+                    let read = has_parents_derive(
                         &source_ids,
                         by_symbol,
                         parents_by_symbol,
@@ -1741,11 +2443,32 @@ impl Index {
                         within.as_ref(),
                         bodies,
                         cap,
-                        vis,
-                    )
-                })
-                .await
-                .map_err(|e| anyhow::anyhow!("Failed to find has-parent instance IDs: {}", e))?;
+                        Some(&judged),
+                        &vis,
+                    );
+                    self.cached_load(read)
+                        .await
+                        .map(|rows| rows.as_ref().clone())
+                }
+                None => {
+                    self.cached_load_partitioned(eph, None, |vis| {
+                        has_parents_derive(
+                            &source_ids,
+                            by_symbol,
+                            parents_by_symbol,
+                            traversal,
+                            filter,
+                            within.as_ref(),
+                            bodies,
+                            cap,
+                            None,
+                            vis,
+                        )
+                    })
+                    .await
+                }
+            }
+            .map_err(|e| anyhow::anyhow!("Failed to find has-parent instance IDs: {}", e))?;
             tracing::info!(
                 elapsed_ms = t0.elapsed().as_millis() as u64,
                 result_rows = results.len(),

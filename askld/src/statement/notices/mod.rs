@@ -136,7 +136,7 @@ use self::no_such_rows::no_such_rows;
 use self::not_a_source::not_a_source;
 use self::passed_over_relations::passed_over_relations;
 use self::slots_passed_over::slots_passed_over;
-use self::unstated_roles::{empty_and, pair_undecided, unstated_roles};
+use self::unstated_roles::{decided_false, empty_and, pair_undecided, unstated_roles};
 
 pub use self::not_asked::{LOOKED_FOR_A_BODY, NOT_ASKED_READS, NOT_ASKED_REFERENCES};
 
@@ -254,15 +254,14 @@ fn predicate(statement: &Rc<Statement>) -> Option<NodePredicate> {
     statement.predicate().for_notice().cloned()
 }
 
-/// THE LINE TO `child` DECIDED ON THE PAIR (unit PA2): its expression's
-/// normal form, for a group expression (`calls and writes`, `refs and not
-/// calls`), which the engine runs; `None` for a row test and for a
-/// two-table expression (refused until unit TT1).
-pub(crate) fn group_expression(child: &Statement) -> Option<index::edge::EdgeNf> {
+/// THE LINE TO `child` DECIDED ON THE PAIR (units PA2, TT1): its
+/// expression's normal form, for a group expression (`calls and writes`,
+/// `refs and not calls`) and a two-table one (`has and not refs`, a bare
+/// `not calls`); `None` for a row test.
+pub(crate) fn pair_expression(child: &Statement) -> Option<index::edge::EdgeNf> {
     child
         .edge_expr()
         .pair()
-        .filter(|pair| pair.class() == index::edge::EdgeClass::Group)
         .map(|pair| pair.normal_form().clone())
 }
 
@@ -318,14 +317,19 @@ pub(super) async fn notices(
         // A LINE DECIDED ON THE PAIR (unit PA2): what its pairs left
         // undecided, and an empty `and`; the notices of a row test's words
         // read the line by one row and are not said of it.
-        if let Some(nf) = group_expression(child) {
+        if let Some(nf) = pair_expression(child) {
             let mut notices: Vec<anyhow::Result<Option<String>>> = Vec::new();
             match pair_undecided(child, &parent, asked, &nf, ctx, cfg).await {
                 Ok(undecided) => notices.extend(undecided.into_iter().map(|m| Ok(Some(m)))),
                 Err(e) => notices.push(Err(e)),
             }
             if answered_nothing(child, ctx) {
+                // Every pair decided: the expression is false of them.
+                let decided = notices.is_empty();
                 notices.push(empty_and(child, &parent, asked, ctx, cfg).await);
+                if decided {
+                    notices.push(decided_false(child, &parent, asked, ctx, cfg).await);
+                }
             }
             for notice in notices {
                 match notice {
@@ -594,6 +598,36 @@ async fn related(
     eph: &EphContext,
     cfg: &ControlFlowGraph,
 ) -> anyhow::Result<Operand<SymbolInstanceId>> {
+    related_within(
+        asked,
+        asked_statement,
+        from,
+        edge,
+        parts,
+        drivers,
+        None,
+        eph,
+        cfg,
+    )
+    .await
+}
+
+/// [`related`], within `within` where the asked statement's rows are known
+/// whole (its probe resolved it): a line decided on the pair is then read
+/// by the symbols of those rows (the placement law: a whole statement is
+/// passed as what it is), never as all the other end relates to.
+#[allow(clippy::too_many_arguments)]
+async fn related_within(
+    asked: Asked,
+    asked_statement: &Rc<Statement>,
+    from: &Operand<SymbolInstanceId>,
+    edge: impl Into<index::db_diesel::DeriveLine>,
+    parts: Vec<CompositeFilter>,
+    drivers: Drivers,
+    within: Option<&Set<SymbolInstanceId, Whole>>,
+    eph: &EphContext,
+    cfg: &ControlFlowGraph,
+) -> anyhow::Result<Operand<SymbolInstanceId>> {
     let edge: index::db_diesel::DeriveLine = edge.into();
     let mode = asked_statement.listing_mode();
     let lists = names_nothing(asked_statement) && mode != TraversalMode::Unnest;
@@ -614,7 +648,7 @@ async fn related(
                     &filter,
                     super::optional::child_keeps(asked_statement),
                     drivers,
-                    None,
+                    within,
                     eph,
                 )
                 .await
@@ -633,7 +667,7 @@ async fn related(
                     edge,
                     &traversal,
                     &filter,
-                    None,
+                    within,
                     eph,
                 )
                 .await

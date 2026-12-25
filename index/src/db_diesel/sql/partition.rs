@@ -874,6 +874,7 @@ async fn the_halves_of_a_derive_are_its_combined_read() -> anyhow::Result<()> {
                                 None,
                                 crate::db_diesel::Bodies::With,
                                 cap,
+                                None,
                                 vis,
                             ),
                         };
@@ -1009,6 +1010,7 @@ async fn the_halves_of_a_derive_are_its_combined_read() -> anyhow::Result<()> {
                             None,
                             crate::db_diesel::Bodies::With,
                             cap,
+                            None,
                             vis,
                         ),
                     }

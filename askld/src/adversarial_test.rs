@@ -232,14 +232,15 @@ fn two_cut_children_give_a_lower_bound_of_true_rows() {
 /// thirteen data and refers to thirteen; the pairs that hold both are bd_1..3.
 /// Intersecting the two cut optional statements gives a near-empty set,
 /// possibly called whole.  A correct engine decides the conjunction per pair
-/// inside one bounded read and applies the cap to the conjoined rows.  As on the
-/// kernel, the directory itself is cut here (twelve instances, one per file,
-/// over a cap of 8), so the answer is a lower bound: the directory, only data
-/// among bd_1..3, at least one, and it says it is incomplete.
+/// inside one bounded read and applies the cap to the conjoined rows.
 ///
-/// Needs A9 (`has and refs`, the two-table test).
+/// The premise of a cut directory is stale (roadmap, unit TT1): the
+/// directory is one symbol, and the cap counts symbols (askl #240), so its
+/// twelve places are no longer twelve rows over a cap of 8.  Derived again
+/// with the oracle (the agreement corpus, `TWO_TABLE`, at cap 8): the
+/// directory and the three data bd_1..3, each pair true by containment and a
+/// reference, shown by its held instance, and whole.
 #[test]
-#[ignore = "needs A9: `has and refs` decided per pair in one bounded read"]
 fn has_and_refs_is_decided_per_pair_under_a_cut() {
     let res = run_capped(r#"dir("/drivers") { has and refs data }"#);
     let drawn = symbols(&res);
@@ -250,7 +251,8 @@ fn has_and_refs_is_decided_per_pair_under_a_cut() {
         data.iter().all(|s| BD.contains(s)),
         "only data the directory both contains and refers to: {data:?}"
     );
-    assert!(says_incomplete(&res), "{:?}", messages(&res));
+    assert_eq!(data, BD.to_vec(), "{:?}", messages(&res));
+    assert!(!says_incomplete(&res), "{:?}", messages(&res));
 }
 
 /// Case 4.  `@all func(g"vfs_*"); @k func { "kfree" }; #all and not #k`:
@@ -575,7 +577,6 @@ fn calls_and_writes_on_an_index_without_roles_keeps_nothing_and_says_why() {
 ///
 /// Needs A9 (`calls and has`, two tables).
 #[test]
-#[ignore = "needs A9: `calls and has` / `calls or has` over a pair with an unknown role"]
 fn calls_and_has_with_an_unknown_role_lists_nothing_and_or_lists_the_contained() {
     let res = run(r#""vfs_read" { calls and has }"#);
     assert_eq!(symbols(&res), vec![VFS_READ], "{:?}", messages(&res));
@@ -602,7 +603,6 @@ fn calls_and_has_with_an_unknown_role_lists_nothing_and_or_lists_the_contained()
 ///
 /// Needs A9 (`has and not refs`).
 #[test]
-#[ignore = "needs A9: `has and not refs`, the two-table test"]
 fn has_and_not_refs_leaves_out_exported_and_recursive_functions() {
     let res = run(r#"file("/fs/read_write.c") { has and not refs func }"#);
     assert_eq!(symbols(&res), vec![VFS_WRITE, KSYS_READ, READ_WRITE_C]);
@@ -861,7 +861,6 @@ fn one_definition_of_a_macro_must_meet_every_condition() {
 ///
 /// Needs A9 (`calls and has`).
 #[test]
-#[ignore = "needs A9: `calls and has` on a `context` line holds whole at every level"]
 fn a_context_relationship_expression_holds_whole_at_each_level() {
     let res = run(r#""x27" { context calls and has; func { } }"#);
     assert_eq!(symbols(&res), vec![X27, INNER27, DEEPER27]);
@@ -908,7 +907,6 @@ fn a_context_line_carries_a_negated_relationship_expression_whole() {
 /// which settles `nested`, but `and` / `not` between relationship words
 /// come in A8 and A9, after L3.
 #[test]
-#[ignore = "needs A9 (and L3): `and` / `not` between `has` and `refs`; `nested` only chooses what is shown"]
 fn nested_does_not_change_what_has_means_under_not() {
     let res = run(r#"file("/fs/read_write.c") { has and refs nested }"#);
     assert_eq!(

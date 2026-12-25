@@ -375,8 +375,8 @@ impl std::ops::BitOr for Edge {
 ///
 /// An expression of class 1 or 2 keeps its expression ([`EdgeExpr::pair`]);
 /// its row test is then the rows its pairs are made of ([`EdgeNf::reads`]),
-/// which no answer is read from: the engine refuses such an expression when
-/// the query runs, until its read exists (units PA2 and TT1).
+/// which no answer is read from: the engine reads it grouped by pair (units
+/// PA2 and TT1).
 ///
 /// A row test hashes as the edge it wraps, byte for byte: the identity of a
 /// relationship, and every key made from it, is the one it always was.  A

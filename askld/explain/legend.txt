@@ -68,6 +68,12 @@ legend:
      key   driver=own           its own words, through the index
      key   driver=value         the value of a label's statement, read whole
      key   driver=walk          a walk from a statement read whole, one arm per relation
+     key   drove=               on a grouped read of a line over two tables (class=twotable), which table found its pairs
+     key   drove=both           the parent found from the child by both tables (a conjunction with no positive word, or one driver of each), each judged on both tables
+     key   drove=child          both ends in hand: the lines to the child's symbols, read by target from the parent's places, both tables
+     key   drove=containment    the parent found from the child by containment (the line's driver is has): the holders of the child's rows, each judged on both tables
+     key   drove=parent         the parent's rows: both tables read from them, every line of each pair
+     key   drove=references     the parent found from the child by the references (the line's driver is a reference word), each judged on both tables
      key   edge=                on a condition, the relationship words its test admits; under limits:, the edge cap per symbol (0: none)
      key   edges=               how many edges the references are drawn as
      key   extent=              the budget of an extent walk and of each drive from a walk into the tables, in rows
@@ -102,7 +108,7 @@ legend:
      key   neighbour=           the statement the fact names
      key   notfound=            on a set step, of the symbols tested=, how many the cut value's statement would not have found
      key   out=                 on a set step, how many symbols its result held
-     key   pair=                on a condition, in place of edge=: the relationship expression it tests, as written, which is true of a pair (one instance of the parent and one target symbol, over all the lines between them) and decided by no row alone; class=group is read grouped by pair, class=twotable is not run yet
+     key   pair=                on a condition, in place of edge=: the relationship expression it tests, as written, which is true of a pair (one instance of the parent and one target symbol, over all the lines between them) and decided by no row alone; class=group is read grouped by pair, class=twotable grouped by pair over the references and containment together
      key   pairs=               on a grouped read, how many pairs its expression is true of, unknown of (a reference that states no role), and false of, in that order
      key   per=                 how many rows one row may read per arm
      key   probe=               the probe cap, in symbols: a probe resolves a statement of at most this many symbols whose rows fit 10 × this

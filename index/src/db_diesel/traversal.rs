@@ -94,6 +94,24 @@ impl ChildTraversal {
         &self.traversal
     }
 
+    /// WHAT A PAIR IS JUDGED ON, where it is not what the listing shows
+    /// (units PA2, TT1): a pair is one parent thing and one target symbol
+    /// over ALL the lines between them, so `nested` (one level down, the
+    /// only mode that reads a level) chooses which of its rows are shown,
+    /// never what the pair is.  The same traversal without the level, then;
+    /// `None` where the listing's traversal reads no level (what it admits is
+    /// what a pair is judged on: the folded symbols it leaves out are target
+    /// symbols, never shown).
+    pub fn pair_facts(&self) -> Option<ChildTraversal> {
+        (self.traversal.direct_only == Some(TraversalMode::Nested)).then(|| ChildTraversal {
+            traversal: Traversal {
+                direct_only: None,
+                ..self.traversal.clone()
+            },
+            outer_parent: self.outer_parent.clone(),
+        })
+    }
+
     /// The children channel: the traversal's conjuncts, then the
     /// outer-parent bound, folded as one conjunction (the SQL a single
     /// traversal holding all of them rendered).  An error when the bound is

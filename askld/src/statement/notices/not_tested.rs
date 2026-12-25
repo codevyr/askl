@@ -330,17 +330,21 @@ fn left_out(
     }
     // 3: a reference that states no role (choice 4).
     if counts.by_unstated_role > 0 {
-        if let Some(target) = tested(no) {
+        // Its general shape where the `no` statement names nothing: a
+        // parent left out for what is not known is always said.
+        let target =
+            tested(no).map_or_else(|| "a symbol".to_string(), |target| format!("`{target}`"));
+        {
             let (subject, one) = symbols_in(counts.by_unstated_role, at_least, parent);
             let asked = no.relationship();
             // A line decided on the pair (unit PA2) could not decide its
             // whole expression; a word, its role words.
-            let words = match super::group_expression(no) {
+            let words = match super::pair_expression(no) {
                 Some(_) => asked.written().unwrap_or_default(),
                 None => role_words(asked).roles,
             };
             let mut sentence = format!(
-                "{subject} left out: {} refers to `{target}` without stating a role, so `no {}` \
+                "{subject} left out: {} refers to {target} without stating a role, so `no {}` \
                  could not be decided for it.",
                 if one { "it" } else { "each" },
                 words,

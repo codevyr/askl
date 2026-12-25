@@ -46,8 +46,8 @@
 //!   between them; `not calls` is "a line, and none of them a call".  The
 //!   expression is kept in its normal form ([`Relationship::expression`]): a
 //!   test of one row runs as that row test; a conjunction no pair can make
-//!   true is refused with its reason; one decided on the pair is refused
-//!   when the query runs until the engine reads it (units PA2, TT1).
+//!   true is refused with its reason; one decided on the pair is read
+//!   grouped by pair (units PA2, TT1).
 //! - A relationship word and a predicate in one expression is a type error
 //!   with the rewrite: they are written side by side (`calls or holds func or
 //!   data` is two expressions, in either order: each acts on the statement

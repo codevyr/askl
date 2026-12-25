@@ -449,6 +449,17 @@ tokens! {
 }
 
 tokens! {
+    /// Which table found the pairs of a line over two tables (`drove=`).
+    PairDrove (At::After(Key::Drove)) {
+        Parent => "parent", "the parent's rows: both tables read from them, every line of each pair";
+        Containment => "containment", "the parent found from the child by containment (the line's driver is has): the holders of the child's rows, each judged on both tables";
+        References => "references", "the parent found from the child by the references (the line's driver is a reference word), each judged on both tables";
+        Both => "both", "the parent found from the child by both tables (a conjunction with no positive word, or one driver of each), each judged on both tables";
+        Child => "child", "both ends in hand: the lines to the child's symbols, read by target from the parent's places, both tables";
+    }
+}
+
+tokens! {
     /// A relationship word, as a statement's record (`relates`) and a
     /// condition (`edge=`) print it: the query's word, standing for it.
     Relation (At::Word) {
@@ -506,9 +517,10 @@ tokens! {
         Line => "line", "the line of the query it is written on, as numbered under query:";
         In => "in", "the statement it is reached from";
         Edge => "edge", "on a condition, the relationship words its test admits; under limits:, the edge cap per symbol (0: none)";
-        Pair => "pair", "on a condition, in place of edge=: the relationship expression it tests, as written, which is true of a pair (one instance of the parent and one target symbol, over all the lines between them) and decided by no row alone; class=group is read grouped by pair, class=twotable is not run yet";
+        Pair => "pair", "on a condition, in place of edge=: the relationship expression it tests, as written, which is true of a pair (one instance of the parent and one target symbol, over all the lines between them) and decided by no row alone; class=group is read grouped by pair, class=twotable grouped by pair over the references and containment together";
         Pairs => "pairs", "on a grouped read, how many pairs its expression is true of, unknown of (a reference that states no role), and false of, in that order";
         Class => "class", "on a condition with pair=, what must be read to decide its expression";
+        Drove => "drove", "on a grouped read of a line over two tables (class=twotable), which table found its pairs";
         Visits => "visits", "the row types its read visits";
         Left => "left", "on a set step, how many symbols its first value held";
         Right => "right", "on a set step, how many symbols its second value held";
@@ -631,6 +643,7 @@ pub fn every_token() -> BTreeSet<Token> {
         of(Step::ALL, Step::token),
         of(Flag::ALL, Flag::token),
         of(PairClass::ALL, PairClass::token),
+        of(PairDrove::ALL, PairDrove::token),
         of(Relation::ALL, Relation::token),
         of(Path::ALL, Path::token),
         of(Branch::ALL, Branch::token),
@@ -691,6 +704,10 @@ pub fn families() -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
         (
             "pair class",
             of(PairClass::ALL, PairClass::word, PairClass::meaning),
+        ),
+        (
+            "pair drove",
+            of(PairDrove::ALL, PairDrove::word, PairDrove::meaning),
         ),
         (
             "relation",

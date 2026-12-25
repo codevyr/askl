@@ -451,9 +451,7 @@ statements; a `{` must be on the same line as its words to attach.
 - **Join words with `or`** (and parentheses): `"x" { has or refs }`,
   `"vfs_read" { calls or holds func }`; a pair matches if any of its edges
   does. All four joined are the bare scope. Refused, each with what to write
-  in the error: `has` beside a reference word in one conjunction (`has and
-  not refs`, `calls and has`) and a bare `not calls` ("not supported yet: the
-  engine cannot run it"); a conjunction no pair can make true (`calls and
+  in the error: a conjunction no pair can make true (`calls and
   not refs`: "can never match: a call is a reference. Keep one of them";
   `calls and not calls`); `not (not calls)` (a double negation), a word joined to a test with `or` (`"x" { func or calls "y" }`, "keep a child
   that is a function or that is reached by a call": not supported yet; the
@@ -461,7 +459,7 @@ statements; a `{` must be on the same line as its words to attach.
   `func "y"; calls "y"`, for either), two words side by side in one
   statement (`has refs` → `has and refs` or `has or refs`: one relationship
   expression per statement).
-- **`and` / `not` between reference words test the PAIR, not one line**:
+- **`and` / `not` between relationship words test the PAIR, not one line**:
   one instance of the parent (with a body; under `symbol`, the symbol; a
   container, itself) and one target symbol, over all the lines between
   them. `"vfs_read" { calls and writes }` is what `vfs_read` both calls and
@@ -472,6 +470,31 @@ statements; a `{` must be on the same line as its words to attach.
   functions that call every function they mention. Works on a listing,
   under `some` and `no`, on a `context` line, with a name, a type word, a
   label use or a set expression as the child.
+  - `has` beside a reference word is true of a pair when the parent holds
+    an instance of the target symbol: `file("/linux/fs/read_write.c") { has
+    and not refs func }` is the functions the file holds and nothing in it
+    refers to; `"vfs_read" { calls and has }` what it both holds and calls.
+    A true pair with `has` in its conjunction shows the instances the
+    parent holds (a prototype in the header, not the definition
+    elsewhere); with reference words only, every row of the symbol.
+  - A bare `not calls` is literal: what the parent relates to at all, by
+    any of the four relationships, and never calls (`file(…) { not calls
+    func }`: the functions the file holds or names and calls nowhere in
+    it). It is not `no calls` (the parent calls nothing) and not `writes or
+    takes` (some line that is not a call).
+  - `has and not refs func` on a C file leaves out every exported function:
+    `EXPORT_SYMBOL(f)` is a reference to `f` from its own file. For the
+    file's API write `has and not calls func`.
+  - Over ONE parent the set steps say the same: `F { has and not refs func
+    }` is `quiet F { @r refs func }; F { has (all minus #r) where func }`,
+    and `F { not calls func }` is `quiet F { @c calls func }; F { (all minus
+    #c) where func }` where every line states its role. They differ where a
+    line states no role (`minus` asks nothing and lists it; the pair test
+    shows what is known and counts the rest), and under several parents (a
+    label forgets which parent a row came from: `dir(…) { has file { has
+    and not refs func } }` asks each file its own question).
+  - `nested` chooses which rows of a true pair are shown (one level down),
+    never what the pair is: `has` and the references count at any depth.
   - Where the child names ONE symbol it equals the sibling lines:
     `refs and not calls "x"` is `{ refs "x" ; no calls "x" }`. It differs
     where the child is several symbols (a glob, a type word, a name met
@@ -498,14 +521,23 @@ statements; a `{` must be on the same line as its words to attach.
     - "the `linux` index states no roles; `calls and writes` cannot match
       there. `refs` in place of `calls and writes` lists its references" (an
       expression without `not` that needs a stated role).
-  - "nothing `"vfs_read"` relates to is both `calls` and `writes`, so `calls
-    and writes` keeps none: `calls or writes` lists either": an empty `and`
-    of words whose `or` finds something.
+  - "nothing `"vfs_read"` relates to is both `calls` and `has`, so `calls
+    and has` keeps none: `calls or has` lists either": an empty `and` of
+    words whose `or` was checked to find something.
+  - "nothing `mod("amdgpu")` relates to is `has and not refs`, so `has and
+    not refs` keeps none: `"amdgpu_device_init"` alone lists what it relates
+    to": an empty answer whose pairs were all decided false (here: amdgpu
+    holds it and refers to it).
   - A pair is read from its parent: every line of it starts there, so a
     target with many references (`"kfree"`) costs only the parent's own
-    references. A parent found from the child is found by a positive word of
-    the expression (`takes` in `takes and not calls "kfree"`), and each one
-    found is decided on all its lines. Where that search stops at its budget
+    references and what it holds. A parent found from the child is found by
+    a positive word of the expression (`takes` in `takes and not calls
+    "kfree"`; `has`, the holders of the child, in `has and not refs`; for a
+    bare `not calls`, every line of both tables), and each one found is
+    decided on all its lines of both tables. Where both ends are known (a
+    name or a glob below a module), the pair's lines are read by the child's
+    symbols: `mod("amdgpu") { has and not refs "amdgpu_device_init" }` is
+    decided whatever else the module relates to. Where that search stops at its budget
     (`refs and not calls "kfree"`: `refs` is every reference to it) the
     parents found are decided and the answer says "at least".
 - **A word belongs to its own statement, and no other** (as a type word

@@ -11,8 +11,8 @@ use index::edge::{Edge, RefTest};
 use index::symbols::SymbolInstanceId;
 
 use super::{
-    bound, ids_leaf, predicate, related, role_words, rows_not_read_through, way_to, Asked,
-    RoleWords,
+    bound, ids_leaf, predicate, related, related_within, role_words, rows_not_read_through, way_to,
+    Asked, RoleWords,
 };
 use crate::cfg::ControlFlowGraph;
 use crate::diagnostic::{counted, Diagnostic};
@@ -593,6 +593,12 @@ pub(super) async fn pair_undecided(
     ctx: &ExecutionContext,
     cfg: &ControlFlowGraph,
 ) -> anyhow::Result<Vec<String>> {
+    // Only a role a line does not state leaves a pair unknown: an
+    // expression without a role word (`has and not refs`) leaves none, and
+    // a cut read of it says "at least" by the existing sentences.
+    if !nf.asks_a_role() {
+        return Ok(Vec::new());
+    }
     let targets = (parent, child, Asked::Child);
     let sources = (child, parent, Asked::Parent);
     let directions = if parent.command().own_words().is_none() {
@@ -642,6 +648,10 @@ async fn pair_undecided_from(
     if !cfg.index.has_symbol_matching(&own, &ctx.eph).await? {
         return Ok(vec![]);
     }
+    // The asked statement's rows where its probe read them whole: the pairs
+    // are then read between the two sets, by the child's symbols (the
+    // placement law).
+    let whole_child = ctx.probes.resolved(statement_key(asked_statement));
     let line = |keep: PairKeep| DeriveLine {
         edge: child.edge_expr().row_test(),
         pair: Some(PairTest::new(nf.clone(), keep)),
@@ -697,13 +707,14 @@ async fn pair_undecided_from(
             }
             continue;
         }
-        let instances = related(
+        let instances = related_within(
             asked,
             asked_statement,
             &from,
             line(PairKeep::Unknown),
             vec![own.filter().clone()],
             drivers,
+            whole_child,
             &ctx.eph,
             cfg,
         )
@@ -717,13 +728,14 @@ async fn pair_undecided_from(
         }
         // Less the symbols a pair known true reaches from the same end:
         // shown, not passed over.
-        let found = related(
+        let found = related_within(
             asked,
             asked_statement,
             &from,
             line(PairKeep::Sure),
             vec![own.filter().clone()],
             drivers,
+            whole_child,
             &ctx.eph,
             cfg,
         )
@@ -976,25 +988,9 @@ pub(super) async fn empty_and(
         .map(|atom| atom.edge())
         .reduce(|a, b| a | b)
         .expect("two words at least");
-    let Some(own) = predicate(child) else {
-        return Ok(None);
-    };
-    let mut one = ctx.eph.clone();
-    one.set_read_cap(1);
-    let found = related(
-        Asked::Child,
-        child,
-        &from,
-        either,
-        vec![own.filter().clone()],
-        Drivers::Things {
-            by_symbol: parent.stands_for_symbols(),
-        },
-        &one,
-        cfg,
-    )
-    .await?;
-    if found.is_empty() && !found.is_cut() {
+    // Offered only where the `or` form was found to list something: a read
+    // that stopped at its limit before finding a row has found nothing.
+    if !finds_a_row(parent, child, &from, either, ctx, cfg).await? {
         return Ok(None);
     }
     let quoted: Vec<String> = words.iter().map(|w| format!("`{w}`")).collect();
@@ -1012,6 +1008,98 @@ pub(super) async fn empty_and(
         Diagnostic::quote(&parent.command().name()),
         if words.len() == 2 { "either" } else { "any" },
     )))
+}
+
+/// A PAIR EXPRESSION DECIDED FALSE (unit TT1), in the family of the empty
+/// `and`: "nothing `mod("amdgpu")` relates to is `has and not refs`, so `has
+/// and not refs` keeps none: `"amdgpu_device_init"` alone lists what it
+/// relates to".  Said of a line decided on the pair whose expression is not
+/// positive words joined by `and` (that is [`empty_and`]'s), only on an
+/// empty answer whose pairs were all decided (no undecided pair was said),
+/// and only when the child with no word was checked to find a row: one read
+/// from the parent's rows, bounded at one row, over every relationship.
+pub(super) async fn decided_false(
+    child: &Rc<Statement>,
+    parent: &Rc<Statement>,
+    asked_for: &Relationship,
+    ctx: &ExecutionContext,
+    cfg: &ControlFlowGraph,
+) -> anyhow::Result<Option<String>> {
+    let Some(pair) = child.edge_expr().pair() else {
+        return Ok(None);
+    };
+    if words_joined_by_and(pair.ast()).is_some() {
+        return Ok(None);
+    }
+    let Some(alone) = super::respelled(None, &super::beside_the_word(child)) else {
+        return Ok(None);
+    };
+    let Some(from) = rows_to_read_from(parent, child, ctx, cfg).await? else {
+        return Ok(None);
+    };
+    if !finds_a_row(parent, child, &from, Edge::ALL, ctx, cfg).await? {
+        return Ok(None);
+    }
+    let expression = asked_for.written().unwrap_or_default();
+    Ok(Some(format!(
+        "nothing `{}` relates to is `{expression}`, so `{expression}` keeps none: `{alone}` \
+         alone lists what it relates to",
+        Diagnostic::quote(&parent.command().name()),
+    )))
+}
+
+/// WHETHER THE PARENT'S ROWS `from` RELATE TO THE CHILD BY `edge` AT ALL,
+/// by one row found (a read cut before it found one has found nothing).
+/// Read from the narrow side (the placement law): where the child's probe
+/// read it whole, from the child's rows to their parents among `from`;
+/// otherwise from `from` to the child's words.
+async fn finds_a_row(
+    parent: &Rc<Statement>,
+    child: &Rc<Statement>,
+    from: &Operand<SymbolInstanceId>,
+    edge: Edge,
+    ctx: &ExecutionContext,
+    cfg: &ControlFlowGraph,
+) -> anyhow::Result<bool> {
+    let mut one = ctx.eph.clone();
+    one.set_read_cap(1);
+    let found = match (ctx.probes.resolved(statement_key(child)), from.whole()) {
+        (Some(children), Some(parents)) => {
+            related_within(
+                Asked::Parent,
+                parent,
+                &Operand::Whole(children.clone()),
+                edge,
+                vec![],
+                Drivers::Things {
+                    by_symbol: child.stands_for_symbols(),
+                },
+                Some(parents),
+                &one,
+                cfg,
+            )
+            .await?
+        }
+        _ => {
+            let Some(own) = predicate(child) else {
+                return Ok(false);
+            };
+            related(
+                Asked::Child,
+                child,
+                from,
+                edge,
+                vec![own.filter().clone()],
+                Drivers::Things {
+                    by_symbol: parent.stands_for_symbols(),
+                },
+                &one,
+                cfg,
+            )
+            .await?
+        }
+    };
+    Ok(!found.is_empty())
 }
 
 /// The words of an expression that is positive words joined by `and`

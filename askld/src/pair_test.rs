@@ -1,23 +1,15 @@
-//! `and` / `not` between relationship words in the engine (units PA1, PA2;
-//! `DECISIONS.md` "The pair test"): a row test runs as today, a group
+//! `and` / `not` between relationship words in the engine (units PA1, PA2,
+//! TT1; `DECISIONS.md` "The pair test"): a row test runs as today, a group
 //! expression (`calls and writes`, `refs and not calls`) runs as the grouped
-//! read, and a two-table expression (`has and not refs`, a bare `not calls`)
-//! is refused when the query runs, at the words that wrote it, until unit
-//! TT1.  The reference evaluator's answers are `reference_answer/pair_cases.rs`;
+//! read, and a two-table expression (`has and not refs`, `calls and has`, a
+//! bare `not calls`) as the two-table read.  The reference evaluator's answers are `reference_answer/pair_cases.rs`;
 //! the agreement test holds the engine to them (`reference_answer::corpus::PAIR`).
 
 use crate::diagnostic::DiagnosticKind;
 use crate::test_util::{
-    run_query, run_query_err, run_query_with_read_cap, run_query_with_walk_budgets,
-    TEST_INPUT_ADVERSARIAL_CASES, TEST_INPUT_ROLE_WORDS,
+    run_query, run_query_with_read_cap, run_query_with_walk_budgets, TEST_INPUT_ADVERSARIAL_CASES,
+    TEST_INPUT_ROLE_WORDS,
 };
-
-fn refused(fixture: &str, query: &str) -> String {
-    match run_query_err(fixture, query) {
-        Ok(_) => panic!("`{query}` must be refused"),
-        Err(e) => e.to_string(),
-    }
-}
 
 fn messages(fixture: &str, query: &str) -> Vec<String> {
     run_query(fixture, query)
@@ -39,26 +31,110 @@ fn symbols(fixture: &str, query: &str) -> Vec<i64> {
     ids
 }
 
-/// WHAT THE ENGINE CANNOT RUN YET IS REFUSED WHEN THE QUERY RUNS: a
-/// two-table expression (unit TT1), as written, at the words that wrote it.
+fn instances(fixture: &str, query: &str) -> Vec<i64> {
+    let mut ids: Vec<i64> = run_query(fixture, query)
+        .nodes
+        .as_vec()
+        .into_iter()
+        .map(Into::into)
+        .collect();
+    ids.sort();
+    ids.dedup();
+    ids
+}
+
+/// A TWO-TABLE EXPRESSION RUNS (unit TT1): every expression the parser
+/// accepts runs.  `has and not refs func` over `read_write.c` is what the
+/// file holds and nothing in it refers to (case 16: vfs_write, ksys_read and
+/// the file); a bare `not calls` over a function is what it relates to and
+/// never calls, read from both tables.
 #[test]
-fn a_two_table_expression_is_refused_when_the_query_runs() {
-    for (query, written) in [
-        (r#""x" { not calls }"#, "not calls"),
-        (
-            r#"file("/fs/read_write.c") { has and not refs func }"#,
-            "has and not refs",
+fn a_two_table_expression_runs() {
+    assert_eq!(
+        symbols(
+            TEST_INPUT_ADVERSARIAL_CASES,
+            r#"file("/fs/read_write.c") { has and not refs func }"#
         ),
-        (r#""vfs_read" { calls and has }"#, "calls and has"),
-    ] {
-        let said = refused(TEST_INPUT_ADVERSARIAL_CASES, query);
-        assert!(
-            said.contains(&format!(
-                "`{written}` is not supported yet: the engine cannot run it"
-            )),
-            "{query}: {said}"
-        );
-    }
+        vec![4, 6, 10001]
+    );
+    // `caller` writes and takes `counter`, calls `hook` and `shared`: what
+    // it relates to and never calls is `counter` (the undecided are said).
+    assert_eq!(
+        symbols(TEST_INPUT_ROLE_WORDS, r#""caller" { not calls func }"#),
+        symbols(
+            TEST_INPUT_ROLE_WORDS,
+            r#""caller" { refs and not calls func }"#
+        ),
+    );
+}
+
+/// THE EQUIVALENCES WITH THE SET STEPS (`29-lens-u.md` questions 3 and 10;
+/// the MCP `syntax.md`): over ONE parent `has and not refs func` is `has
+/// (all minus #r) where func` with `#r` what it refers to, and `not calls
+/// func` is `(all minus #c) where func` with `#c` what it calls.  Each is a
+/// second spelling there; the docs say where they differ (several parents,
+/// a role a line does not state).
+#[test]
+fn over_one_parent_the_set_steps_say_the_same() {
+    let f = r#"file("/fs/read_write.c")"#;
+    let pair = symbols(
+        TEST_INPUT_ADVERSARIAL_CASES,
+        &format!("{f} {{ has and not refs func }}"),
+    );
+    let steps = symbols(
+        TEST_INPUT_ADVERSARIAL_CASES,
+        &format!("quiet {f} {{ @r refs func }}; {f} {{ has (all minus #r) where func }}"),
+    );
+    assert_eq!(pair, steps);
+    // `not calls func` is `(all minus #c) where func` but for the targets
+    // whose lines state no role: `caller` names `plain` (9) without one.
+    let p = r#""caller""#;
+    let pair = symbols(TEST_INPUT_ROLE_WORDS, &format!("{p} {{ not calls func }}"));
+    let steps = symbols(
+        TEST_INPUT_ROLE_WORDS,
+        &format!("quiet {p} {{ @c calls func }}; {p} {{ (all minus #c) where func }}"),
+    );
+    assert_eq!((pair, steps), (vec![1], vec![1, 9]));
+    // Where they differ: `minus` asks nothing, so on an index that states no
+    // roles `#c` is empty and every function the file names is listed; the
+    // pair test shows only what is known (vfs_write, ksys_read) and says
+    // what it passed over.
+    let pair = run_query(
+        TEST_INPUT_ADVERSARIAL_CASES,
+        &format!("{f} {{ not calls func }}"),
+    );
+    let steps = symbols(
+        TEST_INPUT_ADVERSARIAL_CASES,
+        &format!("quiet {f} {{ @c calls func }}; {f} {{ (all minus #c) where func }}"),
+    );
+    let mut shown: Vec<i64> = pair.nodes.0.iter().map(|n| n.symbol.id.into()).collect();
+    shown.sort();
+    shown.dedup();
+    assert_eq!(shown, vec![4, 6, 10001]);
+    assert_eq!(steps, vec![1, 3, 4, 5, 6, 7, 13, 10001]);
+    assert!(
+        pair.warnings
+            .iter()
+            .any(|w| w.message.starts_with("`not calls` passed over 5 symbols")),
+        "{:?}",
+        pair.warnings
+    );
+}
+
+/// WHAT A TRUE PAIR SHOWS WITH `has` IN ITS CONJUNCTION (PA1's decision 5):
+/// the instances the parent holds.  `fs.h` holds the prototype of
+/// `vfs_read` (11), whose definition (10) is in `read_write.c`; nothing in
+/// `fs.h` refers to it, so the pair is true and shows the prototype alone,
+/// not the definition elsewhere; `refs and not has` from `read_write.c`'s
+/// functions shows every row of a symbol.
+#[test]
+fn a_true_pair_with_has_shows_the_held_instances() {
+    let shown = instances(
+        TEST_INPUT_ADVERSARIAL_CASES,
+        r#"file("/include/fs.h") { has and not refs func }"#,
+    );
+    assert!(shown.contains(&11) && shown.contains(&41), "{shown:?}");
+    assert!(!shown.contains(&10) && !shown.contains(&40), "{shown:?}");
 }
 
 /// A GROUP EXPRESSION RUNS (unit PA2): in a core's line, from either side,
@@ -264,11 +340,18 @@ fn a_cut_walk_decides_a_pair_only_where_more_lines_cannot_undo_it() {
             "{query}: {:?}",
             res.warnings
         );
-        // The walk stopped at its budget, and the grouped read judged what
-        // it read.
+        // The walk stopped at its budget.  The grouped read judged what it
+        // read where what is known true cannot change (`calls and takes`);
+        // with a `not` a cut walk decides nothing, and its pairs are not
+        // grouped at all (the gate stands before the grouping, unit TT1).
         let core = ctx.compiled.cores.first().expect("a compiled core");
         assert!(core.walked.iter().any(|w| w.stopped()), "{query}");
-        assert!(!core.pairs.is_empty(), "{query}");
+        assert_eq!(
+            !core.pairs.is_empty(),
+            !query.contains("not"),
+            "{query}: {:?}",
+            core.pairs
+        );
     }
 }
 
@@ -378,4 +461,219 @@ fn a_parent_found_from_the_child_is_driven_by_a_positive_word() {
     got.sort();
     got.dedup();
     assert_eq!(got, whole, "{:?}", cut.warnings);
+}
+
+/// AN EMPTY `and` OVER TWO TABLES (the owner's own example, 12-24): nothing
+/// `caller` relates to is both called and held, so `calls and has` keeps
+/// none, and the sentence points at `or`, which lists either.
+#[test]
+fn an_empty_and_over_two_tables_offers_the_or_form() {
+    let res = run_query(TEST_INPUT_ROLE_WORDS, r#""caller" { calls and has }"#);
+    let shown: Vec<i64> = res.nodes.0.iter().map(|n| n.symbol.id.into()).collect();
+    assert!(shown.iter().all(|s| *s == 1), "{shown:?}");
+    assert_eq!(
+        messages(TEST_INPUT_ROLE_WORDS, r#""caller" { calls and has }"#),
+        vec![
+            "nothing `\"caller\"` relates to is both `calls` and `has`, so `calls and has` \
+              keeps none: `calls or has` lists either"
+        ]
+    );
+}
+
+/// UNDER `no`, A PAIR LEFT UNDECIDED IS SAID IN ITS GENERAL SHAPE: a `no`
+/// child that names nothing (or a type word, a glob) leaves out the parents
+/// whose pairs it could not decide, and says so, counted (NO3's sentence,
+/// without a name to quote), never silence.
+#[test]
+fn under_no_an_undecided_pair_without_a_name_is_said() {
+    // `other` names `hook`, `shared` and `stored` and states nothing.
+    let said = messages(
+        TEST_INPUT_ROLE_WORDS,
+        r#""other" { no refs and not calls }"#,
+    );
+    assert_eq!(
+        said,
+        vec![
+            "1 symbol in `\"other\"` is left out: it refers to a symbol without stating a \
+             role, so `no refs and not calls` could not be decided for it. `no refs` asks for \
+             no reference at all."
+        ]
+    );
+}
+
+/// THE EMPTY-`and` SENTENCE ONLY WHERE THE `or` FORM FINDS SOMETHING: no
+/// function both calls and writes `plain`, and none calls or writes it
+/// (every line to it states no role), so nothing points at `or`.
+#[test]
+fn an_empty_and_whose_or_finds_nothing_offers_nothing() {
+    let said = messages(
+        TEST_INPUT_ROLE_WORDS,
+        r#"func { calls and writes "plain" }"#,
+    );
+    assert!(said.iter().all(|m| !m.contains("lists either")), "{said:?}");
+}
+
+/// A NARROW CHILD UNDER A LARGE PARENT IS DECIDED (unit TT1): the pair rows
+/// are the lines to the child's symbols, read by target from the parent's
+/// places, so the pair is decided whatever else the parent relates to.
+/// `read_write.c` holds `vfs_read` and refers to it (`ksys_read` calls it):
+/// `has and not refs` is false of the pair, the answer is empty, and says
+/// so in the family of the empty `and`; the group form alike.
+#[test]
+fn a_narrow_child_is_decided_and_a_false_pair_says_so() {
+    let f = r#"file("/fs/read_write.c")"#;
+    for (query, sentence) in [
+        (
+            format!(r#"{f} {{ has and not refs "vfs_read" }}"#),
+            "nothing `file(\"/fs/read_write.c\")` relates to is `has and not refs`, so `has and \
+             not refs` keeps none: `\"vfs_read\"` alone lists what it relates to",
+        ),
+        (
+            format!(r#"{f} {{ refs and not has "vfs_read" }}"#),
+            "nothing `file(\"/fs/read_write.c\")` relates to is `refs and not has`, so `refs and \
+             not has` keeps none: `\"vfs_read\"` alone lists what it relates to",
+        ),
+    ] {
+        let res = run_query(TEST_INPUT_ADVERSARIAL_CASES, &query);
+        assert!(res.nodes.0.is_empty(), "{query}");
+        let said: Vec<String> = res.warnings.iter().map(|w| w.message.clone()).collect();
+        assert!(said.iter().any(|m| m == sentence), "{query}: {said:?}");
+        assert!(
+            said.iter().all(|m| !m.contains("within the read's limit")),
+            "{query}: {said:?}"
+        );
+    }
+}
+
+/// The bodies of the steps of one statement (`name AS [MATERIALIZED] (…)`),
+/// by matching parentheses: what each step reads.
+fn step_bodies(sql: &str) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    let bytes = sql.as_bytes();
+    let mut at = 0;
+    while let Some(found) = sql[at..].find(" AS MATERIALIZED (") {
+        let open = at + found + " AS MATERIALIZED (".len() - 1;
+        let name_start = sql[..at + found].rfind([' ', ',']).map_or(0, |i| i + 1);
+        let name = sql[name_start..at + found].to_string();
+        let mut depth = 0i32;
+        let mut end = open;
+        for (i, b) in bytes.iter().enumerate().skip(open) {
+            match b {
+                b'(' => depth += 1,
+                b')' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        end = i;
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        out.push((name, sql[open + 1..end].to_string()));
+        at = open + 1;
+    }
+    out
+}
+
+/// THE GATE'S FORM (unit TT1): whether the rows of a grouped read were read
+/// whole is one one-row step of its own (`pair_whole`), read only by the step
+/// that keeps the pairs.  No step that joins tables compares a count of
+/// rows: a scalar count gate inside the seven-table join of a derive cost
+/// the planner 150 ms on dev.  Every statement a pair line sends, for
+/// listings, parents found from the child, cores and `no`.
+#[test]
+fn a_grouped_read_is_gated_by_one_step_and_no_join_compares_a_count() {
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    let local = tokio::task::LocalSet::new();
+    let queries = [
+        (
+            TEST_INPUT_ADVERSARIAL_CASES,
+            r#"file("/fs/read_write.c") { has and not refs func }"#,
+        ),
+        (TEST_INPUT_ADVERSARIAL_CASES, r#""vfs_read" { not calls }"#),
+        (
+            TEST_INPUT_ADVERSARIAL_CASES,
+            r#""vfs_read" { calls and has }"#,
+        ),
+        (
+            TEST_INPUT_ADVERSARIAL_CASES,
+            r#"file { has and not refs "vfs_write" }"#,
+        ),
+        (
+            TEST_INPUT_ADVERSARIAL_CASES,
+            r#"file(g"/fs/*.c") { no has and not refs func }"#,
+        ),
+        (
+            TEST_INPUT_ADVERSARIAL_CASES,
+            r#"dir("/drivers") { has file { has and not refs func } }"#,
+        ),
+        (TEST_INPUT_ROLE_WORDS, r#""caller" { refs and not calls }"#),
+        (
+            TEST_INPUT_ROLE_WORDS,
+            r#"func { takes and not calls "maybe" }"#,
+        ),
+    ];
+    // The check sees the form it forbids (the shape of the first build).
+    let bad = "WITH pair_rows AS MATERIALIZED (SELECT 1) , derived AS MATERIALIZED (SELECT x FROM \
+               index.symbols JOIN index.symbol_instances ON TRUE WHERE (SELECT count(*) FROM \
+               pair_rows) <= 10000) SELECT 1";
+    let steps = step_bodies(bad);
+    assert_eq!(steps.len(), 2, "{steps:?}");
+    assert!(steps[1].1.contains(" JOIN ") && steps[1].1.contains("(SELECT count(*) FROM"));
+    let mut grouped = 0;
+    for (fixture, query) in queries {
+        let trace = local.block_on(&rt, async {
+            let cache =
+                index::db_diesel::SqlResultCache::new(index::db_diesel::DEFAULT_SQL_CACHE_BYTES);
+            let index = crate::test_util::get_wiretapped_index(fixture, cache).await;
+            crate::test_util::run_query_sql_traced_on(index, query)
+                .await
+                .unwrap()
+                .1
+        });
+        for record in trace.records() {
+            let sql = &record.sql;
+            if !sql.contains("pair_rows") && !sql.contains("pair_verdicts") {
+                continue;
+            }
+            grouped += 1;
+            for (name, body) in step_bodies(sql) {
+                let joins = body.contains(" JOIN ");
+                for (i, _) in body.match_indices("(SELECT count(*) FROM ") {
+                    let after = &body[i..];
+                    let close = after.find(')').unwrap_or(after.len());
+                    let rest = after[close + 1..].trim_start();
+                    let compared = rest.starts_with("<=")
+                        || rest.starts_with(">=")
+                        || rest.starts_with('<')
+                        || rest.starts_with('>');
+                    assert!(
+                        !(joins && compared),
+                        "{query}: step `{name}` compares a count inside a join: {body}"
+                    );
+                }
+            }
+        }
+    }
+    assert!(grouped > 10, "grouped statements seen: {grouped}");
+}
+
+/// AN EXPRESSION WITHOUT A ROLE WORD LEAVES NO PAIR UNKNOWN: a cut read of
+/// `has and not refs` says "at least" by the existing sentences, never that
+/// references "without stating a role" were passed over.
+#[test]
+fn an_expression_without_a_role_says_nothing_of_roles() {
+    let res = run_query_with_read_cap(
+        TEST_INPUT_ADVERSARIAL_CASES,
+        r#"dir("/drivers") { has and not refs func }"#,
+        1,
+    );
+    assert!(
+        res.warnings
+            .iter()
+            .all(|w| !w.message.contains("without stating a role")),
+        "{:?}",
+        res.warnings
+    );
 }

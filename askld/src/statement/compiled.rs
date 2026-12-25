@@ -1237,14 +1237,10 @@ impl Nodes<'_> {
     }
 
     pub(super) fn node(&self, v: Value, from: Option<Value>) -> CoreNode {
-        // A line decided on the pair (unit PA2): its expression, for the
-        // grouped read.  A two-table expression is refused before any read
-        // (`statement::not_run_yet`, unit TT1).
+        // A line decided on the pair (units PA2, TT1): its expression, for
+        // the grouped read, of the reference table or of both tables.
         let group = |line: &crate::plan::ConditionOp| {
-            line.pair
-                .as_ref()
-                .filter(|pair| pair.class() == index::edge::EdgeClass::Group)
-                .map(|pair| pair.normal_form().clone())
+            line.pair.as_ref().map(|pair| pair.normal_form().clone())
         };
         let statement = &self.statements[v - 1];
         let mut beyond = Vec::new();

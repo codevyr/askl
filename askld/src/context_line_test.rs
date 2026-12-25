@@ -270,18 +270,12 @@ fn a_relationship_on_a_context_line_reaches_every_statement_in_braces() {
     assert_eq!(before, vec!["caller".to_string(), "hook".to_string()]);
     assert_eq!(names(r#""caller" { }; context calls"#), before);
     // `not` before a relationship is a relationship expression, allowed on
-    // a `context` line (unit PA1); the engine refuses it when the query runs,
-    // until its read exists.
+    // a `context` line (unit PA1), and run (unit TT1): `caller` calls `hook`
+    // and names `plain` without a role, so nothing it relates to is known
+    // not to be called; `plain` is said undecided.
     accepted(r#"context not calls; "caller" { }"#);
-    match crate::test_util::run_query_err(
-        crate::test_util::TEST_INPUT_REFERENCE_ROLES,
-        r#"context not calls; "caller" { }"#,
-    ) {
-        Ok(_) => panic!("`context not calls` must be refused when it runs"),
-        Err(e) => assert!(
-            e.to_string()
-                .contains("`not calls` is not supported yet: the engine cannot run it"),
-            "{e}"
-        ),
-    }
+    assert_eq!(
+        names(r#"context not calls; "caller" { }"#),
+        vec!["caller".to_string()]
+    );
 }

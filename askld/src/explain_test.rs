@@ -2515,8 +2515,8 @@ fn a_set_step_is_explained_over_its_operands() {
 
 /// A line whose relationship expression is decided on the pair (unit PA1)
 /// prints the expression as written and its class in place of `edge=`; its
-/// statement's record quotes the expression; the engine's refusal of a
-/// two-table expression (until unit TT1) is printed after the IR.
+/// statement's record quotes the expression; a two-table expression runs
+/// (unit TT1).
 #[test]
 fn a_pair_expression_is_explained_on_its_line() {
     let text = explain(
@@ -2534,10 +2534,7 @@ fn a_pair_expression_is_explained_on_its_line() {
         text.contains("relates  `refs and not calls`"),
         "the record quotes the expression:\n{text}"
     );
-    assert!(
-        text.contains("`has and not refs` is not supported yet: the engine cannot run it"),
-        "{text}"
-    );
+    assert!(!text.contains("is not supported yet"), "{text}");
     let text = explain(
         crate::test_util::TEST_INPUT_ADVERSARIAL_CASES,
         r#"file("/fs/read_write.c") { some has and not refs func }"#,
@@ -2554,9 +2551,10 @@ fn a_pair_expression_is_explained_on_its_line() {
 /// A LINE DECIDED ON THE PAIR IS READ GROUPED (unit PA2): the compiled read
 /// prints, under the core, what its grouped read decided: how many pairs the
 /// expression is true, unknown and false of.  Fixture R: `x` calls t1 and
-/// t4 (t4 also with no role), names t2 with no role, writes t3: the walk
-/// from `x` reads every reference it makes, so `refs and not calls` is true
-/// of t3, unknown of t2, false of t1 and t4; the line keeps t3.
+/// t4 (t4 also with no role), names t2 with no role, writes t3: the lines
+/// of `x` to its child's symbols are read (unit TT1: both ends in hand, the
+/// lines to the child's symbols), so `refs and not calls` is true of t3,
+/// unknown of t2, false of t1; the line keeps t3.
 #[test]
 fn a_line_decided_on_the_pair_is_read_grouped() {
     let text = explain(
@@ -2566,13 +2564,73 @@ fn a_line_decided_on_the_pair_is_read_grouped() {
     );
     assert!(
         text.lines()
-            .any(|l| l.trim_start().starts_with("grouped %2 pairs=1,1,2")),
+            .any(|l| l.trim_start().starts_with("grouped %2 pairs=1,1,1")),
         "{text}"
     );
     explained(
         "a_line_decided_on_the_pair_is_read_grouped",
         crate::test_util::TEST_INPUT_ADVERSARIAL_CASES,
         r#""x" { refs and not calls "t1" or "t2" or "t3" }"#,
+        None,
+    );
+}
+
+/// A LINE OVER TWO TABLES SAYS WHICH TABLE DROVE IT (unit TT1): read from
+/// the parent's rows (`drove=parent`), both tables are read from them; a
+/// parent of a core found from its child (two names below it) is found by
+/// the line's driver, `has` for `has and not refs` (`drove=containment`).  `read_write.c` holds vfs_read,
+/// rw_verify_area, vfs_write, vfs_readv, ksys_read, vfs_fsync and `ret`
+/// (inside vfs_read); the functions it refers to are not kept.
+#[test]
+fn a_line_over_two_tables_says_which_table_drove_it() {
+    let text = explain(
+        crate::test_util::TEST_INPUT_ADVERSARIAL_CASES,
+        r#"file("/fs/read_write.c") { some has and not refs func }"#,
+        None,
+    );
+    assert!(
+        text.lines().any(|l| {
+            let l = l.trim_start();
+            l.starts_with("grouped %") && l.ends_with("drove=parent")
+        }),
+        "{text}"
+    );
+    let text = explain(
+        crate::test_util::TEST_INPUT_ADVERSARIAL_CASES,
+        r#"file { has and not refs "vfs_write" ; "rw_verify_area" }"#,
+        None,
+    );
+    assert!(
+        text.lines().any(|l| {
+            let l = l.trim_start();
+            l.starts_with("grouped %") && l.ends_with("drove=containment")
+        }),
+        "{text}"
+    );
+    // Both ends in hand (a file and one name below it): the lines to the
+    // child's symbols, read by target from the parent's places.
+    let text = explain(
+        crate::test_util::TEST_INPUT_ADVERSARIAL_CASES,
+        r#"file("/fs/read_write.c") { has and not refs "vfs_write" }"#,
+        None,
+    );
+    assert!(
+        text.lines().any(|l| {
+            let l = l.trim_start();
+            l.starts_with("grouped %") && l.ends_with("drove=child")
+        }),
+        "{text}"
+    );
+    explained(
+        "a_narrow_child_is_read_by_its_symbols",
+        crate::test_util::TEST_INPUT_ADVERSARIAL_CASES,
+        r#"file("/fs/read_write.c") { has and not refs "vfs_write" }"#,
+        None,
+    );
+    explained(
+        "a_line_over_two_tables_says_which_table_drove_it",
+        crate::test_util::TEST_INPUT_ADVERSARIAL_CASES,
+        r#"file("/fs/read_write.c") { some has and not refs func }"#,
         None,
     );
 }

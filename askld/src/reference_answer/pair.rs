@@ -21,6 +21,11 @@
 //! condition): a `no` line under an even number of `no`, or a required line
 //! under an odd number.
 //!
+//! A pair is judged on all its lines at any depth inside its places; a
+//! listing that lists one level (`nested`) chooses which of the pair's rows
+//! are SHOWN, from the lines one level down, never what the pair is (case
+//! 29: `has` is at any depth everywhere).
+//!
 //! WHICH ROWS A TRUE PAIR SHOWS: the target symbol's rows as a line of each
 //! positive word of the expression shows them today, a reference word every
 //! row of the symbol (a reference names a symbol) and `has` the instances
@@ -66,8 +71,10 @@ impl Evaluation<'_> {
                 .and_modify(|s| *s = s.add(fact))
                 .or_insert(fact);
         };
+        // A pair is judged on ALL its lines: `nested` (listing one level)
+        // chooses what is shown, never what a pair is (adversarial case 29).
         for place in decide {
-            let (refs, held) = self.lines_of(place, child, nested);
+            let (refs, held) = self.lines_of(place, child, false);
             for (symbol, roles, relation) in refs {
                 add(symbol, PairSummary::row(roles, relation));
             }

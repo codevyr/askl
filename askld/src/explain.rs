@@ -1985,10 +1985,25 @@ fn compiled_core(
     }
     // What each grouped read decided (unit PA2): its pairs true, unknown
     // and false, by the statement its line reaches.
+    // A line over two tables (unit TT1) says which table drove it.
     for pairs in &core.pairs {
+        let drove = pairs
+            .drove
+            .map(|drove| {
+                use index::db_diesel::PairDrove as D;
+                let word = match drove {
+                    D::Parent => vocab::PairDrove::Parent,
+                    D::Containment => vocab::PairDrove::Containment,
+                    D::References => vocab::PairDrove::References,
+                    D::Both => vocab::PairDrove::Both,
+                    D::Child => vocab::PairDrove::Child,
+                };
+                format!(" {}", kv(Key::Drove, word))
+            })
+            .unwrap_or_default();
         let _ = writeln!(
             out,
-            "{INDENT}{} %{} {}",
+            "{INDENT}{} %{} {}{drove}",
             Op::Grouped,
             pairs.tag,
             kv(
