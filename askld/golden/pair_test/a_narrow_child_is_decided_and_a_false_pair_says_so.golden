@@ -6,7 +6,6 @@ query:
     file("/fs/read_write.c") { has and not refs "vfs_read" }
 answer:
 warnings:
-    Note at 44..54 "\"vfs_read\"": "`has and not refs \"vfs_read\"` matched symbols, but none of them relate to `file(\"/fs/read_write.c\")`" token=None suggestions=[] name_exists=false
     PassedOver at 0..24 "file(\"/fs/read_write.c\")": "nothing `file(\"/fs/read_write.c\")` relates to is `has and not refs`, so `has and not refs` keeps none: `\"vfs_read\"` alone lists what it relates to" token=None suggestions=[] name_exists=false
 layers:
 probes:
@@ -49,7 +48,6 @@ query:
     file("/fs/read_write.c") { refs and not has "vfs_read" }
 answer:
 warnings:
-    Note at 44..54 "\"vfs_read\"": "`refs and not has \"vfs_read\"` matched symbols, but none of them relate to `file(\"/fs/read_write.c\")`" token=None suggestions=[] name_exists=false
     PassedOver at 0..24 "file(\"/fs/read_write.c\")": "nothing `file(\"/fs/read_write.c\")` relates to is `refs and not has`, so `refs and not has` keeps none: `\"vfs_read\"` alone lists what it relates to" token=None suggestions=[] name_exists=false
 layers:
 probes:

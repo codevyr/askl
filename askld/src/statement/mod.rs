@@ -1638,6 +1638,24 @@ impl Statement {
         )
         .await;
         let edge_notices = issued_for(for_notices, notices::notices(&statements, ctx, cfg)).await;
+        // THE REASON ALONE (the owner, 2026-12-25): where a notice says why
+        // a line kept nothing, the plain "none of them relate" note of that
+        // line is not said beside it.
+        for core in &ctx.compiled.cores {
+            let Some((line, notes)) = &core.plain_note else {
+                continue;
+            };
+            if edge_notices.reasoned.contains(line) {
+                warnings.retain(|said| {
+                    !notes.iter().any(|note| {
+                        said.kind == note.kind
+                            && said.start() == note.start()
+                            && said.end() == note.end()
+                            && said.message == note.message
+                    })
+                });
+            }
+        }
         warnings.extend(edge_notices.said);
         warnings.extend(hiding.said);
         // An optional statement that found nothing says so where no notice
