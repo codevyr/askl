@@ -537,11 +537,9 @@ fn a_narrow_child_is_decided_and_a_false_pair_says_so() {
         let res = run_query(TEST_INPUT_ADVERSARIAL_CASES, &query);
         assert!(res.nodes.0.is_empty(), "{query}");
         let said: Vec<String> = res.warnings.iter().map(|w| w.message.clone()).collect();
-        assert!(said.iter().any(|m| m == sentence), "{query}: {said:?}");
-        assert!(
-            said.iter().all(|m| !m.contains("within the read's limit")),
-            "{query}: {said:?}"
-        );
+        // The reason alone (the owner, 12-25): the note "matched symbols,
+        // but none of them also relate to …" is not said beside it.
+        assert_eq!(said, vec![sentence.to_string()], "{query}");
     }
 }
 
@@ -675,5 +673,67 @@ fn an_expression_without_a_role_says_nothing_of_roles() {
             .all(|w| !w.message.contains("without stating a role")),
         "{:?}",
         res.warnings
+    );
+}
+
+/// THE REASON ALONE (the owner, 2026-12-25, "Reason only"): where the engine
+/// says why a pair expression kept nothing (false of every pair, or an
+/// `and` no pair satisfies), the note of the same line, "`S` matched
+/// symbols, but none of them [also] relate to `N`", is not said beside it:
+/// whichever end the note would have stood on, and with statements around
+/// the line.
+#[test]
+fn the_reason_of_an_empty_pair_expression_is_said_alone() {
+    // The note would stand on the parent ("… none of them also relate to
+    // `has and not refs "vfs_read"`"), here below another statement.
+    assert_eq!(
+        messages(
+            TEST_INPUT_ADVERSARIAL_CASES,
+            r#"dir { file("/fs/read_write.c") { has and not refs "vfs_read" } }"#,
+        ),
+        vec![
+            "nothing `file(\"/fs/read_write.c\")` relates to is `has and not refs`, so `has and \
+             not refs` keeps none: `\"vfs_read\"` alone lists what it relates to"
+        ]
+    );
+    // The note would stand on the child ("`calls and has "hook"` matched
+    // symbols, but none of them relate to `"caller"`").
+    assert_eq!(
+        messages(
+            TEST_INPUT_ROLE_WORDS,
+            r#""caller" { calls and has "hook" }"#
+        ),
+        vec![
+            "nothing `\"caller\"` relates to is both `calls` and `has`, so `calls and has` \
+             keeps none: `calls or has \"hook\"` lists either"
+        ]
+    );
+}
+
+/// WITHOUT A REASON THE NOTE OF THE LINE STANDS: `old_caller` has no line to
+/// `hook` at all, so nothing is said of pairs, and where a pair is left
+/// undecided the note stands beside what was passed over.
+#[test]
+fn without_a_reason_the_note_of_the_line_stands() {
+    assert_eq!(
+        messages(
+            TEST_INPUT_ROLE_WORDS,
+            r#""old_caller" { calls and writes "hook" }"#
+        ),
+        vec!["`calls and writes \"hook\"` matched symbols, but none of them relate to `\"old_caller\"`"]
+    );
+    let said = messages(
+        TEST_INPUT_ADVERSARIAL_CASES,
+        r#""ksys_read" { refs and not calls "vfs_read" }"#,
+    );
+    assert_eq!(said.len(), 2, "{said:?}");
+    assert_eq!(
+        said[0],
+        "`refs and not calls \"vfs_read\"` matched symbols, but none of them relate to \
+         `\"ksys_read\"`"
+    );
+    assert!(
+        said[1].starts_with("`refs and not calls` passed over 1 symbol"),
+        "{said:?}"
     );
 }

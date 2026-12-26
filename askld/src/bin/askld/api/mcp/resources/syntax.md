@@ -528,6 +528,10 @@ statements; a `{` must be on the same line as its words to attach.
     not refs` keeps none: `"amdgpu_device_init"` alone lists what it relates
     to": an empty answer whose pairs were all decided false (here: amdgpu
     holds it and refers to it).
+  - Either of these two is the whole reason: the note "… matched symbols,
+    but none of them relate to …" is not said beside it. Where neither is
+    said (no line between the two at all, or a pair left undecided), that
+    note stands.
   - A pair is read from its parent: every line of it starts there, so a
     target with many references (`"kfree"`) costs only the parent's own
     references and what it holds. A parent found from the child is found by

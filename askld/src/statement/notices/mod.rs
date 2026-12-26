@@ -292,6 +292,12 @@ enum Asked {
 pub(super) struct EdgeNotices {
     pub said: Vec<Diagnostic>,
     pub edges: HashSet<usize>,
+    /// The lines, by the identity of the line's child, a notice gave the
+    /// reason of an empty answer for: a pair expression false of every pair
+    /// or an `and` no pair satisfies.  The plain "none of them relate" note
+    /// of such a line gives way to the reason (the owner, 2026-12-25,
+    /// "Reason only"; `compiled::CompiledCore::plain_note`).
+    pub reasoned: HashSet<usize>,
 }
 
 pub(super) async fn notices(
@@ -301,6 +307,7 @@ pub(super) async fn notices(
 ) -> EdgeNotices {
     let mut said: Vec<Diagnostic> = Vec::new();
     let mut edges: HashSet<usize> = HashSet::new();
+    let mut reasoned: HashSet<usize> = HashSet::new();
     // Once: an index that states no roles is one fact, however many scopes
     // carry the word that ran into it.
     let mut messages: HashSet<String> = HashSet::new();
@@ -318,23 +325,29 @@ pub(super) async fn notices(
         // undecided, and an empty `and`; the notices of a row test's words
         // read the line by one row and are not said of it.
         if let Some(nf) = pair_expression(child) {
-            let mut notices: Vec<anyhow::Result<Option<String>>> = Vec::new();
+            // Each with whether it is the reason of an empty answer.
+            let mut notices: Vec<(bool, anyhow::Result<Option<String>>)> = Vec::new();
             match pair_undecided(child, &parent, asked, &nf, ctx, cfg).await {
-                Ok(undecided) => notices.extend(undecided.into_iter().map(|m| Ok(Some(m)))),
-                Err(e) => notices.push(Err(e)),
+                Ok(undecided) => {
+                    notices.extend(undecided.into_iter().map(|m| (false, Ok(Some(m)))))
+                }
+                Err(e) => notices.push((false, Err(e))),
             }
             if answered_nothing(child, ctx) {
                 // Every pair decided: the expression is false of them.
                 let decided = notices.is_empty();
-                notices.push(empty_and(child, &parent, asked, ctx, cfg).await);
+                notices.push((true, empty_and(child, &parent, asked, ctx, cfg).await));
                 if decided {
-                    notices.push(decided_false(child, &parent, asked, ctx, cfg).await);
+                    notices.push((true, decided_false(child, &parent, asked, ctx, cfg).await));
                 }
             }
-            for notice in notices {
+            for (reason, notice) in notices {
                 match notice {
                     Ok(Some(message)) => {
                         edges.insert(statement_key(child));
+                        if reason {
+                            reasoned.insert(statement_key(child));
+                        }
                         if messages.insert(message.clone()) {
                             said.push(Diagnostic::passed_over(
                                 parent.command().place().clone(),
@@ -485,7 +498,11 @@ pub(super) async fn notices(
     let not_tested = not_tested::said(statements, ctx, cfg).await;
     said.extend(not_tested.said);
     edges.extend(not_tested.explained);
-    EdgeNotices { said, edges }
+    EdgeNotices {
+        said,
+        edges,
+        reasoned,
+    }
 }
 
 /// What the hiding notices say ([`hiding`]), and the statements whose empty

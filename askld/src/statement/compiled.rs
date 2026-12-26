@@ -608,6 +608,16 @@ pub struct CompiledCore {
     /// matched with `symbol` written on it.  Empty unless the core said
     /// "none of them relate".
     pub marks: Vec<(Value, bool)>,
+    /// THE PLAIN NOTE OF `emptied`, WHICH GIVES WAY TO A REASON (the owner,
+    /// 2026-12-25, "Reason only"): the "`S` matched symbols, but none of
+    /// them [also] relate to `N`" notes as they were said, with the
+    /// statement at the child end of the line they name (its
+    /// [`statement_key`]).  Where a notice says why that line kept nothing
+    /// (`notices::EdgeNotices::reasoned`), the request says the reason and
+    /// not these.  `None` where the note is another sentence (a `some` that
+    /// found nothing, a statement only declared) or carries an offer (the
+    /// mark that matches).
+    pub plain_note: Option<(usize, Vec<Diagnostic>)>,
     /// How many rows each bounded step of its read walked (unit E8,
     /// [`index::db_diesel::CoreWalked`]).
     pub walked: Vec<index::db_diesel::CoreWalked>,
@@ -2004,6 +2014,7 @@ async fn compile_core(
         // The note said of it read as if the declaration did not name what
         // the braces asked for.
         let mut said_at = note.as_ref().map(|(emptied, _)| emptied.receiver);
+        let mut plain_note: Option<(usize, Vec<Diagnostic>)> = None;
         let note = match note {
             Some((emptied, notes)) if !marks.iter().any(|(_, found)| *found) => {
                 let parent = lines
@@ -2037,7 +2048,21 @@ async fn compile_core(
                         said_at = Some(p);
                         Some((emptied, vec![said]))
                     }
-                    None => Some((emptied, notes)),
+                    None => {
+                        // "None of them relate" as it stands: said of a
+                        // statement whose own words matched, with no offer.
+                        let child = lines
+                            .iter()
+                            .find(|(c, _)| *c == emptied.along)
+                            .map(|(_, line)| line.child);
+                        if let Some(child) = child.filter(|_| {
+                            own_words(ctx, &statements[emptied.receiver - 1]) == OwnWords::Matched
+                        }) {
+                            plain_note =
+                                Some((statement_key(&statements[child - 1]), notes.clone()));
+                        }
+                        Some((emptied, notes))
+                    }
                 }
             }
             note => note,
@@ -2170,6 +2195,7 @@ async fn compile_core(
             kept,
             fact_rows,
             emptied,
+            plain_note,
             marks,
             walked,
             pairs,
